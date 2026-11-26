@@ -363,15 +363,13 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: getProportionateScreenWidth(32),
+                      horizontal: getProportionateScreenWidth(20),
                       vertical: 6,
                     ),
                     child: HomeStartButton(
                       key: _startKey,
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.categories,
-                      ),
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.categories),
+                      onConquestMapTap: () => Navigator.pushNamed(context, AppRoutes.conquestMap),
                     ),
                   ),
                   const SizedBox(height: 70),

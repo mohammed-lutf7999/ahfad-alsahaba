@@ -28,6 +28,8 @@ dependencies:
   # Google Sign-In & Supabase
   google_sign_in: ^6.2.2
   supabase_flutter: ^2.8.4
+  # 2.5D Conquest Map gyroscope tilt
+  sensors_plus: ^6.1.1
 
 dev_dependencies:
   flutter_test:
@@ -50,7 +52,13 @@ flutter:
     - assets/data/library/
     - assets/data/salaf_quotes.json
     - assets/images/
+    - assets/images/conquest/
     - assets/audio/
+
+  shaders:
+    - assets/shaders/fog_of_war.frag
+    - assets/shaders/water_shimmer.frag
+    - assets/shaders/day_night_grade.frag
 
   fonts:
     - family: Cairo

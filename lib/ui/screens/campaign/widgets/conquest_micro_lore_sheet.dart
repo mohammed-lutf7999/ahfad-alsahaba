@@ -1,0 +1,314 @@
+import 'package:flutter/material.dart';
+
+import '../../../../data/models/conquest/conquest_models.dart';
+
+/// Compact RTL Micro-Lore bottom sheet displayed when tapping any stage node.
+///
+/// Shows Hijri date, 2-line Micro-Lore, expandable «اقرأ القصة كاملة 📖»,
+/// guaranteed reward preview, and «⚔️ انطلق للمعركة» action CTA.
+class ConquestMicroLoreSheet extends StatefulWidget {
+  final ConquestStage stage;
+  final int earnedStars;
+  final bool isUnlocked;
+  final bool isComingSoon;
+  final bool isChestClaimed;
+  final String? lockReason;
+  final VoidCallback onStartBattle;
+
+  const ConquestMicroLoreSheet({
+    super.key,
+    required this.stage,
+    required this.earnedStars,
+    required this.isUnlocked,
+    required this.isComingSoon,
+    required this.isChestClaimed,
+    this.lockReason,
+    required this.onStartBattle,
+  });
+
+  @override
+  State<ConquestMicroLoreSheet> createState() => _ConquestMicroLoreSheetState();
+}
+
+class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
+  bool _showFullStory = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final stage = widget.stage;
+    final canPlay = widget.isUnlocked && !widget.isComingSoon;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF0E2F24), Color(0xFF071A14)],
+          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border(
+            top: BorderSide(color: Color(0xFFD4AF37), width: 1.8),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: stage.isBoss
+                            ? const Color(0xFF991B1B)
+                            : const Color(0xFF14532D),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFFFFD700).withValues(alpha: 0.6),
+                        ),
+                      ),
+                      child: Text(
+                        stage.isBoss
+                            ? '⚔️ معركة فاصلة ${stage.stageNumber}'
+                            : 'المرحلة ${stage.stageNumber}',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFFFF8E1),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E3A2F),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '📅 ${stage.hijriDate}',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFFDE68A),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (widget.earnedStars > 0)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(
+                          3,
+                          (i) => Icon(
+                            i < widget.earnedStars
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            size: 18,
+                            color: const Color(0xFFFFD700),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  stage.title,
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFFFF8E1),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        stage.microLore,
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13.5,
+                          height: 1.55,
+                          color: Color(0xFFE7F5EE),
+                        ),
+                      ),
+                      if (_showFullStory) ...[
+                        const Divider(color: Color(0x33D4AF37), height: 18),
+                        Text(
+                          stage.fullStory,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            height: 1.65,
+                            color: Color(0xFFCBD5E1),
+                          ),
+                        ),
+                      ],
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          key: const ValueKey('conquest_expand_story_btn'),
+                          onPressed: () =>
+                              setState(() => _showFullStory = !_showFullStory),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            _showFullStory
+                                ? 'إخفاء التفاصيل ▲'
+                                : 'اقرأ القصة كاملة 📖',
+                            style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFFDE68A),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _rewardChip(
+                      '❓ ${stage.expectedQuestionCount} أسئلة',
+                      const Color(0xFF14532D),
+                    ),
+                    if (stage.isBoss)
+                      _rewardChip(
+                        '🛡️ 3 دروع صمود',
+                        const Color(0xFF7F1D1D),
+                      ),
+                    _rewardChip(
+                      widget.earnedStars >= 3
+                          ? '🪙 مكتمل 3★ (تدريب حر)'
+                          : stage.isBoss
+                              ? '🪙 حتى 150 عملة'
+                              : '🪙 حتى 100 عملة',
+                      const Color(0xFF78350F),
+                    ),
+                    if (stage.hasChest)
+                      _rewardChip(
+                        widget.isChestClaimed
+                            ? '🎁 صندوق مفتوح ✓'
+                            : '🎁 صندوق +${stage.chestCoins}',
+                        const Color(0xFF92400E),
+                      ),
+                    if (stage.bossTitleName != null)
+                      _rewardChip(
+                        '🏅 لقب: ${stage.bossTitleName}',
+                        const Color(0xFF4C1D95),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    key: const ValueKey('conquest_start_battle_btn'),
+                    onPressed: canPlay ? widget.onStartBattle : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      disabledBackgroundColor: const Color(0xFF334155),
+                      foregroundColor: const Color(0xFF1A0F02),
+                      disabledForegroundColor: const Color(0xFFCBD5E1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(
+                      canPlay
+                          ? '⚔️ انطلق للمعركة'
+                          : (widget.lockReason ??
+                              (widget.isComingSoon
+                                  ? 'قريباً ⏳ — المرحلة قيد التجهيز'
+                                  : '🔒 أكمل المرحلة السابقة أولاً')),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rewardChip(String label, Color bg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFFFFD700).withValues(alpha: 0.35),
+        ),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFFFF8E1),
+        ),
+      ),
+    );
+  }
+}

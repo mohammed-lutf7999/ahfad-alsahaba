@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
--- Source: supabase/migrations/001..024 (26 migrations)
+-- Source: supabase/migrations/001..025 (28 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 2 tables | 4 RLS policies | 1 indexes | 2 triggers | 3 functions
+-- Summary: 3 tables | 5 RLS policies | 2 indexes | 2 triggers | 6 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -43,6 +43,25 @@ CREATE TABLE IF NOT EXISTS public.user_inventory (
 -- Effective ALTERs for public.user_inventory:
 --   [009_glory_and_store.sql]
 ALTER TABLE public.user_inventory ENABLE ROW LEVEL SECURITY;
+
+-- Table: public.conquest_campaign_progress (origin: 025a_conquest_campaign_schema.sql)
+CREATE TABLE IF NOT EXISTS public.conquest_campaign_progress (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    highest_chapter_unlocked INTEGER NOT NULL DEFAULT 1
+        CHECK (highest_chapter_unlocked BETWEEN 1 AND 10),
+    stage_stars JSONB NOT NULL DEFAULT '{}'::jsonb,       -- e.g. {"ch1_s1": 3, "ch1_s2": 2}
+    stage_best_scores JSONB NOT NULL DEFAULT '{}'::jsonb, -- e.g. {"ch1_s1": 600}
+    claimed_chests TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    unlocked_titles TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    unlocked_frames TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    unlocked_scrolls TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    processed_event_ids TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    total_campaign_stars INTEGER NOT NULL DEFAULT 0 CHECK (total_campaign_stars >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Effective ALTERs for public.conquest_campaign_progress:
+--   [025a_conquest_campaign_schema.sql]
+ALTER TABLE public.conquest_campaign_progress ENABLE ROW LEVEL SECURITY;
 
 -- ----------------------------------------------------------------------------
 -- 2. ACTIVE RLS POLICIES
@@ -87,6 +106,13 @@ FOR SELECT
 TO authenticated
 USING (auth.uid() = user_id);
 
+-- Policy: "Users can read own conquest progress" ON public.conquest_campaign_progress (latest: 025a_conquest_campaign_schema.sql)
+CREATE POLICY "Users can read own conquest progress"
+    ON public.conquest_campaign_progress
+    FOR SELECT
+    TO authenticated
+    USING (auth.uid() = user_id);
+
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES
 -- ----------------------------------------------------------------------------
@@ -94,6 +120,10 @@ USING (auth.uid() = user_id);
 -- Index: idx_store_items_visible_sort ON public.store_items (origin: 016_dynamic_cms_store_and_hardening.sql)
 CREATE INDEX IF NOT EXISTS idx_store_items_visible_sort
     ON public.store_items (is_visible, category, sort_order, min_level, id);
+
+-- Index: idx_conquest_campaign_total_stars ON public.conquest_campaign_progress (origin: 025a_conquest_campaign_schema.sql)
+CREATE INDEX IF NOT EXISTS idx_conquest_campaign_total_stars
+    ON public.conquest_campaign_progress (total_campaign_stars DESC);
 
 -- ----------------------------------------------------------------------------
 -- 4. ACTIVE TRIGGERS
@@ -161,6 +191,144 @@ END;
 $$;
 -- Effective permission history for public.calculate_level_and_title:
 --   [009_glory_and_store.sql] GRANT EXECUTE ON FUNCTION public.calculate_level_and_title(INT) TO anon, authenticated, service_role;
+
+-- Function: public.claim_conquest_chest | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.claim_conquest_chest(
+    p_chapter_id INTEGER,
+    p_stage_number INTEGER
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_row public.conquest_campaign_progress%ROWTYPE;
+    v_stage_key TEXT;
+    v_chest_key TEXT;
+    v_coins INTEGER := 0;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    IF p_chapter_id IS NULL OR p_chapter_id < 1 OR p_chapter_id > 10 THEN
+        RAISE EXCEPTION 'Invalid chapter_id: %', p_chapter_id;
+    END IF;
+
+    IF p_stage_number NOT IN (4, 7, 10) THEN
+        RAISE EXCEPTION 'No conquest chest exists on stage % (valid: 4, 7, 10)', p_stage_number;
+    END IF;
+
+    INSERT INTO public.conquest_campaign_progress (user_id)
+    VALUES (v_uid)
+    ON CONFLICT (user_id) DO NOTHING;
+
+    SELECT p.* INTO v_row
+    FROM public.conquest_campaign_progress p
+    WHERE p.user_id = v_uid
+    FOR UPDATE;
+
+    v_stage_key := 'ch' || p_chapter_id::TEXT || '_s' || p_stage_number::TEXT;
+    v_chest_key := 'chest_' || v_stage_key;
+
+    IF COALESCE((v_row.stage_stars ->> v_stage_key)::INTEGER, 0) < 1 THEN
+        RAISE EXCEPTION 'Chest % is locked: complete stage % in chapter % first',
+            v_chest_key, p_stage_number, p_chapter_id;
+    END IF;
+
+    IF v_chest_key = ANY(v_row.claimed_chests) THEN
+        RETURN jsonb_build_object(
+            'ok', TRUE,
+            'already_claimed', TRUE,
+            'chest_key', v_chest_key,
+            'coins_awarded', 0
+        );
+    END IF;
+
+    v_coins := CASE p_stage_number
+        WHEN 4 THEN 250
+        WHEN 7 THEN 350
+        WHEN 10 THEN 500
+        ELSE 0
+    END;
+
+    UPDATE public.conquest_campaign_progress p
+    SET claimed_chests = array_append(p.claimed_chests, v_chest_key),
+        updated_at = NOW()
+    WHERE p.user_id = v_uid;
+
+    IF v_coins > 0 THEN
+        UPDATE public.user_progress up
+        SET coins = COALESCE(up.coins, 0) + v_coins,
+            updated_at = NOW()
+        WHERE up.user_id = v_uid;
+    END IF;
+
+    RETURN jsonb_build_object(
+        'ok', TRUE,
+        'already_claimed', FALSE,
+        'chest_key', v_chest_key,
+        'coins_awarded', v_coins
+    );
+END;
+$$;
+-- Effective permission history for public.claim_conquest_chest:
+--   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.claim_conquest_chest(INTEGER, INTEGER) FROM PUBLIC, anon;
+--   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.claim_conquest_chest(INTEGER, INTEGER) TO authenticated, service_role;
+
+-- Function: public.get_conquest_progress | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.get_conquest_progress()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_row public.conquest_campaign_progress%ROWTYPE;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    SELECT p.* INTO v_row
+    FROM public.conquest_campaign_progress p
+    WHERE p.user_id = v_uid;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object(
+            'highest_chapter_unlocked', 1,
+            'stage_stars', '{}'::jsonb,
+            'stage_best_scores', '{}'::jsonb,
+            'claimed_chests', '[]'::jsonb,
+            'unlocked_titles', '[]'::jsonb,
+            'unlocked_frames', '[]'::jsonb,
+            'unlocked_scrolls', '[]'::jsonb,
+            'total_campaign_stars', 0
+        );
+    END IF;
+
+    RETURN jsonb_build_object(
+        'highest_chapter_unlocked', v_row.highest_chapter_unlocked,
+        'stage_stars', v_row.stage_stars,
+        'stage_best_scores', v_row.stage_best_scores,
+        'claimed_chests', to_jsonb(v_row.claimed_chests),
+        'unlocked_titles', to_jsonb(v_row.unlocked_titles),
+        'unlocked_frames', to_jsonb(v_row.unlocked_frames),
+        'unlocked_scrolls', to_jsonb(v_row.unlocked_scrolls),
+        'total_campaign_stars', v_row.total_campaign_stars,
+        'updated_at', v_row.updated_at
+    );
+END;
+$$;
+-- Effective permission history for public.get_conquest_progress:
+--   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.get_conquest_progress() FROM PUBLIC, anon;
+--   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.get_conquest_progress() TO authenticated, service_role;
 
 -- Function: public.purchase_store_item | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.purchase_store_item(p_user_id UUID, p_item_id TEXT)
@@ -237,6 +405,220 @@ $$;
 --   [009_glory_and_store.sql] GRANT EXECUTE ON FUNCTION public.purchase_store_item(UUID, TEXT) TO authenticated, service_role;
 --   [016_dynamic_cms_store_and_hardening.sql] REVOKE ALL ON FUNCTION public.purchase_store_item(UUID, TEXT) FROM PUBLIC;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.purchase_store_item(UUID, TEXT) TO authenticated, service_role;
+
+-- Function: public.record_conquest_stage_result | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.record_conquest_stage_result(
+    p_chapter_id INTEGER,
+    p_stage_number INTEGER,
+    p_stars INTEGER,
+    p_score INTEGER,
+    p_client_event_id TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_event_id TEXT := BTRIM(COALESCE(p_client_event_id, ''));
+    v_row public.conquest_campaign_progress%ROWTYPE;
+    v_stage_key TEXT;
+    v_prev_stage_key TEXT;
+    v_prev_boss_key TEXT;
+    v_prev_chapter_stars INTEGER := 0;
+    v_curr_chapter_stars INTEGER := 0;
+    v_old_stars INTEGER := 0;
+    v_new_stars INTEGER := 0;
+    v_old_score INTEGER := 0;
+    v_new_score INTEGER := 0;
+    v_coins_awarded INTEGER := 0;
+    v_new_title TEXT := NULL;
+    v_new_scroll TEXT := NULL;
+    v_new_frame TEXT := NULL;
+    v_highest_ch INTEGER := 1;
+    v_total_stars INTEGER := 0;
+    v_new_events TEXT[];
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    IF p_chapter_id IS NULL OR p_chapter_id < 1 OR p_chapter_id > 10 THEN
+        RAISE EXCEPTION 'Invalid chapter_id: % (must be 1..10)', p_chapter_id;
+    END IF;
+
+    IF p_stage_number IS NULL OR p_stage_number < 1 OR p_stage_number > 10 THEN
+        RAISE EXCEPTION 'Invalid stage_number: % (must be 1..10)', p_stage_number;
+    END IF;
+
+    IF p_stars IS NULL OR p_stars < 0 OR p_stars > 3 THEN
+        RAISE EXCEPTION 'Invalid stars: % (must be 0..3)', p_stars;
+    END IF;
+
+    IF p_score IS NULL OR p_score < 0 OR p_score > 10000 THEN
+        RAISE EXCEPTION 'Invalid score: % (must be 0..10000)', p_score;
+    END IF;
+
+    IF v_event_id = '' OR length(v_event_id) > 120 THEN
+        RAISE EXCEPTION 'Valid p_client_event_id is required for idempotency';
+    END IF;
+
+    -- Ensure row exists and lock FOR UPDATE to serialize concurrent submissions
+    INSERT INTO public.conquest_campaign_progress (user_id)
+    VALUES (v_uid)
+    ON CONFLICT (user_id) DO NOTHING;
+
+    SELECT p.* INTO v_row
+    FROM public.conquest_campaign_progress p
+    WHERE p.user_id = v_uid
+    FOR UPDATE;
+
+    -- Idempotent replay protection
+    IF v_event_id = ANY(v_row.processed_event_ids) THEN
+        RETURN jsonb_build_object(
+            'ok', TRUE,
+            'idempotent_replay', TRUE,
+            'coins_awarded', 0,
+            'highest_chapter_unlocked', v_row.highest_chapter_unlocked,
+            'total_campaign_stars', v_row.total_campaign_stars,
+            'stage_stars', v_row.stage_stars
+        );
+    END IF;
+
+    -- Strict Chapter Gate: Chapter C > 1 requires Boss 10 (>= 1 star) + >= 18/30 stars in C-1
+    IF p_chapter_id > 1 THEN
+        v_prev_boss_key := 'ch' || (p_chapter_id - 1)::TEXT || '_s10';
+        SELECT COALESCE(SUM(
+            COALESCE((v_row.stage_stars ->> ('ch' || (p_chapter_id - 1)::TEXT || '_s' || s::TEXT))::INTEGER, 0)
+        ), 0)
+        INTO v_prev_chapter_stars
+        FROM generate_series(1, 10) AS s;
+
+        IF COALESCE((v_row.stage_stars ->> v_prev_boss_key)::INTEGER, 0) < 1
+           OR v_prev_chapter_stars < 18 THEN
+            RAISE EXCEPTION 'Chapter % is locked: requires Boss 10 completion and >= 18 stars in chapter %',
+                p_chapter_id, (p_chapter_id - 1);
+        END IF;
+    END IF;
+
+    -- Strict Sequential Stage Gate: Stage N > 1 requires Stage N-1 (>= 1 star)
+    IF p_stage_number > 1 THEN
+        v_prev_stage_key := 'ch' || p_chapter_id::TEXT || '_s' || (p_stage_number - 1)::TEXT;
+        IF COALESCE((v_row.stage_stars ->> v_prev_stage_key)::INTEGER, 0) < 1 THEN
+            RAISE EXCEPTION 'Stage % in chapter % is locked: complete stage % first',
+                p_stage_number, p_chapter_id, (p_stage_number - 1);
+        END IF;
+    END IF;
+
+    v_stage_key := 'ch' || p_chapter_id::TEXT || '_s' || p_stage_number::TEXT;
+    v_old_stars := COALESCE((v_row.stage_stars ->> v_stage_key)::INTEGER, 0);
+    v_new_stars := GREATEST(v_old_stars, p_stars);
+    v_old_score := COALESCE((v_row.stage_best_scores ->> v_stage_key)::INTEGER, 0);
+    v_new_score := GREATEST(v_old_score, p_score);
+
+    -- Fair Anti-Inflation Economy:
+    --  * First pass (>=1 star): 50 + (chapter-1)*10 coins (capped 50..100; Bosses = 100)
+    --  * Upgrading to 3 stars (first time only): +30 coins delta
+    --  * Replaying an already 3-star stage: 0 coins
+    IF v_old_stars = 0 AND v_new_stars >= 1 THEN
+        IF p_stage_number IN (5, 10) THEN
+            v_coins_awarded := 100;
+        ELSE
+            v_coins_awarded := LEAST(100, 50 + ((p_chapter_id - 1) * 10) + ((p_stage_number - 1) * 5));
+        END IF;
+    END IF;
+
+    IF v_old_stars < 3 AND v_new_stars = 3 THEN
+        v_coins_awarded := v_coins_awarded + 30;
+    END IF;
+
+    v_row.stage_stars := jsonb_set(v_row.stage_stars, ARRAY[v_stage_key], to_jsonb(v_new_stars), TRUE);
+    v_row.stage_best_scores := jsonb_set(v_row.stage_best_scores, ARRAY[v_stage_key], to_jsonb(v_new_score), TRUE);
+
+    -- Exclusive Boss 5 & Boss 10 historical title + conquest scroll (Set Union)
+    IF v_new_stars >= 1 AND p_stage_number IN (5, 10) THEN
+        v_new_title := 'title_conquest_ch' || p_chapter_id::TEXT || '_b' || p_stage_number::TEXT;
+        v_new_scroll := 'scroll_conquest_ch' || p_chapter_id::TEXT || '_b' || p_stage_number::TEXT;
+        IF NOT (v_new_title = ANY(v_row.unlocked_titles)) THEN
+            v_row.unlocked_titles := array_append(v_row.unlocked_titles, v_new_title);
+        END IF;
+        IF NOT (v_new_scroll = ANY(v_row.unlocked_scrolls)) THEN
+            v_row.unlocked_scrolls := array_append(v_row.unlocked_scrolls, v_new_scroll);
+        END IF;
+    END IF;
+
+    -- Recalculate current chapter stars & total stars
+    SELECT COALESCE(SUM(
+        COALESCE((v_row.stage_stars ->> ('ch' || p_chapter_id::TEXT || '_s' || s::TEXT))::INTEGER, 0)
+    ), 0)
+    INTO v_curr_chapter_stars
+    FROM generate_series(1, 10) AS s;
+
+    -- Chapter 30/30 mastery exclusive architectural frame
+    IF v_curr_chapter_stars >= 30 THEN
+        v_new_frame := 'frame_conquest_ch' || p_chapter_id::TEXT;
+        IF NOT (v_new_frame = ANY(v_row.unlocked_frames)) THEN
+            v_row.unlocked_frames := array_append(v_row.unlocked_frames, v_new_frame);
+        END IF;
+    END IF;
+
+    -- Unlock next chapter if Boss 10 is passed AND >= 18/30 chapter stars
+    v_highest_ch := v_row.highest_chapter_unlocked;
+    IF COALESCE((v_row.stage_stars ->> ('ch' || p_chapter_id::TEXT || '_s10'))::INTEGER, 0) >= 1
+       AND v_curr_chapter_stars >= 18 THEN
+        v_highest_ch := GREATEST(v_highest_ch, LEAST(10, p_chapter_id + 1));
+    END IF;
+
+    SELECT COALESCE(SUM((val)::INTEGER), 0)
+    INTO v_total_stars
+    FROM jsonb_each_text(v_row.stage_stars) AS kv(k, val);
+
+    -- Keep bounded rolling window of last 200 idempotency keys
+    v_new_events := array_append(v_row.processed_event_ids, v_event_id);
+    IF array_length(v_new_events, 1) > 200 THEN
+        v_new_events := v_new_events[(array_length(v_new_events, 1) - 199):array_length(v_new_events, 1)];
+    END IF;
+
+    UPDATE public.conquest_campaign_progress p
+    SET highest_chapter_unlocked = v_highest_ch,
+        stage_stars = v_row.stage_stars,
+        stage_best_scores = v_row.stage_best_scores,
+        unlocked_titles = v_row.unlocked_titles,
+        unlocked_frames = v_row.unlocked_frames,
+        unlocked_scrolls = v_row.unlocked_scrolls,
+        processed_event_ids = v_new_events,
+        total_campaign_stars = v_total_stars,
+        updated_at = NOW()
+    WHERE p.user_id = v_uid;
+
+    IF v_coins_awarded > 0 THEN
+        UPDATE public.user_progress up
+        SET coins = COALESCE(up.coins, 0) + v_coins_awarded,
+            updated_at = NOW()
+        WHERE up.user_id = v_uid;
+    END IF;
+
+    RETURN jsonb_build_object(
+        'ok', TRUE,
+        'idempotent_replay', FALSE,
+        'chapter_id', p_chapter_id,
+        'stage_number', p_stage_number,
+        'stars', v_new_stars,
+        'coins_awarded', v_coins_awarded,
+        'unlocked_title', v_new_title,
+        'unlocked_scroll', v_new_scroll,
+        'unlocked_frame', v_new_frame,
+        'chapter_stars', v_curr_chapter_stars,
+        'highest_chapter_unlocked', v_highest_ch,
+        'total_campaign_stars', v_total_stars
+    );
+END;
+$$;
+-- Effective permission history for public.record_conquest_stage_result:
+--   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.record_conquest_stage_result(INTEGER, INTEGER, INTEGER, INTEGER, TEXT) FROM PUBLIC, anon;
+--   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.record_conquest_stage_result(INTEGER, INTEGER, INTEGER, INTEGER, TEXT) TO authenticated, service_role;
 
 -- Function: public.trg_fn_guard_store_item_delete | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.trg_fn_guard_store_item_delete()

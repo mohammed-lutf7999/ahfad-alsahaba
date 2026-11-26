@@ -3,11 +3,16 @@ import '../../../../core/app_theme.dart';
 import '../../../../core/size_config.dart';
 import '../../../../core/sound_service.dart';
 
-/// زر «ابدأ التحدي» الرئيسي مع بريق متحرك وشعاع زجاجي وانعكاسات ذهبية
+/// زر «ابدأ التحدي» الرئيسي وزر «خريطة الفتوحات» التفاعلي بصف واحد متوازن
 class HomeStartButton extends StatefulWidget {
   final VoidCallback onTap;
+  final VoidCallback? onConquestMapTap;
 
-  const HomeStartButton({super.key, required this.onTap});
+  const HomeStartButton({
+    super.key,
+    required this.onTap,
+    this.onConquestMapTap,
+  });
 
   @override
   State<HomeStartButton> createState() => _HomeStartButtonState();
@@ -34,10 +39,95 @@ class _HomeStartButtonState extends State<HomeStartButton>
 
   @override
   Widget build(BuildContext context) {
+    final startButton = _buildPrimaryChallengeButton(
+      compact: widget.onConquestMapTap != null,
+    );
+
+    if (widget.onConquestMapTap == null) {
+      return SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: startButton,
+      );
+    }
+
     return SizedBox(
       width: double.infinity,
       height: 52,
-      child: GestureDetector(
+      child: Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          Expanded(flex: 11, child: startButton),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 10,
+            child: _buildConquestMapButton(widget.onConquestMapTap!),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConquestMapButton(VoidCallback onTap) {
+    return GestureDetector(
+      key: const ValueKey('home_conquest_map_btn'),
+      onTap: () {
+        SoundService().playClick();
+        onTap();
+      },
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF14533C), Color(0xFF0A2E22)],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: const Color(0xFFD4AF37).withValues(alpha: 0.85),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          textDirection: TextDirection.rtl,
+          children: [
+            Icon(
+              Icons.map_rounded,
+              color: Color(0xFFFFD700),
+              size: 20,
+            ),
+            SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'خريطة الفتوحات',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFFFF8E1),
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrimaryChallengeButton({required bool compact}) {
+    return GestureDetector(
         onTap: () {
           SoundService().playClick();
           widget.onTap();
@@ -48,7 +138,7 @@ class _HomeStartButtonState extends State<HomeStartButton>
             Container(
               decoration: BoxDecoration(
                 gradient: AppTheme.goldGradient,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(compact ? 18 : 20),
                 boxShadow: [
                   BoxShadow(
                     color: AppTheme.accentColor.withValues(alpha: 0.5),
@@ -68,33 +158,40 @@ class _HomeStartButtonState extends State<HomeStartButton>
                 ),
               ),
               child: Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  textDirection: TextDirection.rtl,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.white24,
-                        shape: BoxShape.circle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          color: Colors.white24,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          color: AppTheme.primaryDark,
+                          size: compact ? 22 : getProportionateScreenWidth(28),
+                        ),
                       ),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        color: AppTheme.primaryDark,
-                        size: getProportionateScreenWidth(28),
+                      SizedBox(width: compact ? 6 : getProportionateScreenWidth(14)),
+                      Flexible(
+                        child: Text(
+                          'ابدأ التحدي',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: compact ? 15.5 : getProportionateScreenWidth(22),
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryDark,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
                       ),
-                    ),
-                    SizedBox(width: getProportionateScreenWidth(14)),
-                    Text(
-                      'ابدأ التحدي',
-                      style: TextStyle(
-                        fontSize: getProportionateScreenWidth(22),
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryDark,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -102,7 +199,7 @@ class _HomeStartButtonState extends State<HomeStartButton>
             // Shimmer Effect
             Positioned.fill(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(compact ? 18 : 20),
                 child: AnimatedBuilder(
                   animation: _shimmerController,
                   builder: (context, child) {
@@ -140,7 +237,9 @@ class _HomeStartButtonState extends State<HomeStartButton>
               right: 0,
               height: 25,
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(compact ? 18 : 20),
+                ),
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -157,7 +256,6 @@ class _HomeStartButtonState extends State<HomeStartButton>
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
