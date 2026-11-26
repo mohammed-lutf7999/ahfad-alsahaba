@@ -41,7 +41,7 @@ class ConquestCampaignService extends ChangeNotifier {
   String? _loadedProfileId;
   bool _initialized = false;
   bool _cloudRpcUnavailable = false;
-  bool _isFlushingQueue = false;
+  Future<void>? _inFlightFlush;
 
   @visibleForTesting
   ConquestRpcInvoker? rpcInvokerOverride;
@@ -49,6 +49,7 @@ class ConquestCampaignService extends ChangeNotifier {
   ConquestProgress get progress => _progress;
   bool get isInitialized => _initialized;
   bool get cloudRpcUnavailable => _cloudRpcUnavailable;
+  int get pendingUnreconciledCoins => _progress.pendingUnreconciledCoins;
 
   @visibleForTesting
   void resetForTesting() {
@@ -56,7 +57,7 @@ class ConquestCampaignService extends ChangeNotifier {
     _loadedProfileId = null;
     _initialized = false;
     _cloudRpcUnavailable = false;
-    _isFlushingQueue = false;
+    _inFlightFlush = null;
     rpcInvokerOverride = null;
     notifyListeners();
   }
@@ -236,6 +237,34 @@ class ConquestCampaignService extends ChangeNotifier {
     return 0;
   }
 
+  /// Canonical anti-inflation stage coin formula — 100% identical to
+  /// `025b_conquest_campaign_rpcs.sql` (`record_conquest_stage_result`).
+  static int computeStageCoins({
+    required bool isBoss,
+    required int prevStars,
+    required int newStars,
+  }) {
+    if (newStars < 1) return 0;
+    if (prevStars == 0) {
+      if (isBoss) {
+        return newStars == 3
+            ? 150
+            : newStars == 2
+                ? 110
+                : 80;
+      }
+      return newStars == 3
+          ? 100
+          : newStars == 2
+              ? 75
+              : 50;
+    }
+    if (prevStars < 3 && newStars == 3) {
+      return 30;
+    }
+    return 0;
+  }
+
   /// Records a completed stage attempt, enforces anti-inflation coin rules,
   /// credits `PlayerProfile`, persists locally, and queues background RPC sync.
   Future<ConquestStageOutcome> recordStageResult({
@@ -258,32 +287,16 @@ class ConquestCampaignService extends ChangeNotifier {
       bossShieldsDepleted: bossShieldsDepleted,
     );
     final passed = starsEarned >= 1;
-    final key = '${chapterId}_$stageNumber';
+    final key = ConquestStage.canonicalStageKey(chapterId, stageNumber);
     final prevStars = _progress.starsForStage(chapterId, stageNumber);
     final prevBestScore = _progress.bestScoreForStage(chapterId, stageNumber);
     final prevHighestChapter = _progress.highestChapterUnlocked;
 
-    // Anti-inflation reward calculation matching 025b_conquest_campaign_rpcs.sql:
-    var coinsAwarded = 0;
-    if (passed) {
-      if (prevStars == 0) {
-        if (isBoss) {
-          coinsAwarded = starsEarned == 3
-              ? 150
-              : starsEarned == 2
-                  ? 110
-                  : 80;
-        } else {
-          coinsAwarded = starsEarned == 3
-              ? 100
-              : starsEarned == 2
-                  ? 75
-                  : 50;
-        }
-      } else if (prevStars < 3 && starsEarned == 3) {
-        coinsAwarded = 30;
-      }
-    }
+    final coinsAwarded = computeStageCoins(
+      isBoss: isBoss,
+      prevStars: prevStars,
+      newStars: starsEarned,
+    );
 
     final bestStars = starsEarned > prevStars ? starsEarned : prevStars;
     final bestScore = score > prevBestScore ? score : prevBestScore;
@@ -318,7 +331,8 @@ class ConquestCampaignService extends ChangeNotifier {
     // Check 30/30 full chapter star mastery for chapter cosmetic frame
     var chStarsAfter = 0;
     for (var s = 1; s <= 10; s++) {
-      chStarsAfter += updatedStars['${chapterId}_$s'] ?? 0;
+      chStarsAfter +=
+          updatedStars[ConquestStage.canonicalStageKey(chapterId, s)] ?? 0;
     }
     if (chStarsAfter >= 30 && updatedFrames.add(chapter.chapterFrameId)) {
       newlyUnlockedFrame = chapter.chapterFrameName;
@@ -328,19 +342,27 @@ class ConquestCampaignService extends ChangeNotifier {
     var newHighest = prevHighestChapter;
     int? newlyUnlockedChapter;
     if (chapterId < 4 &&
-        (updatedStars['${chapterId}_10'] ?? 0) >= 1 &&
+        (updatedStars[ConquestStage.canonicalStageKey(chapterId, 10)] ?? 0) >=
+            1 &&
         chStarsAfter >= ConquestProgress.minStarsToUnlockNextChapter &&
         chapterId + 1 > newHighest) {
       newHighest = chapterId + 1;
       newlyUnlockedChapter = newHighest;
     }
 
+    final hasProgressionDelta = bestStars > prevStars ||
+        bestScore > prevBestScore ||
+        coinsAwarded > 0 ||
+        newlyUnlockedTitle != null ||
+        newlyUnlockedScroll != null ||
+        newlyUnlockedFrame != null;
+
     final eventId =
         'ev_${chapterId}_${stageNumber}_${DateTime.now().microsecondsSinceEpoch}';
     final updatedPending = List<PendingStageEvent>.from(
       _progress.pendingStageEvents,
     );
-    if (passed) {
+    if (passed && hasProgressionDelta) {
       updatedPending.add(
         PendingStageEvent(
           eventId: eventId,
@@ -348,6 +370,7 @@ class ConquestCampaignService extends ChangeNotifier {
           stageNumber: stageNumber,
           stars: starsEarned,
           score: score,
+          coinsPending: coinsAwarded,
         ),
       );
     }
@@ -362,7 +385,9 @@ class ConquestCampaignService extends ChangeNotifier {
       pendingStageEvents: updatedPending,
     );
 
-    // Apply real economy & profile updates immediately (Zero Data Loss rule)
+    // Apply real economy & profile updates locally immediately (0ms).
+    // Note: generic `CloudSyncService` subtracts `pendingUnreconciledCoins`
+    // from `user_progress.coins` so `025b` NEVER double-credits on live sync.
     final profile = ProfileService.instance.activeProfile;
     if (profile != null && passed) {
       if (coinsAwarded > 0) {
@@ -377,7 +402,10 @@ class ConquestCampaignService extends ChangeNotifier {
         ...updatedFrames,
       };
       profile.unlockedItemIds = mergedInventory.toList();
-      unawaited(ProfileService.instance.saveActiveProfileAndSync());
+      await ProfileService.instance.saveActiveProfile();
+      if (scoreAdded > 0) {
+        unawaited(ProfileService.instance.syncActiveProfileInBackground());
+      }
     }
 
     await _persistLocal();
@@ -422,7 +450,7 @@ class ConquestCampaignService extends ChangeNotifier {
         message: 'أكمل المرحلة بنجمة واحدة على الأقل لفتح الصندوق',
       );
     }
-    final key = stage.stageKey;
+    final chestKey = stage.chestKey;
     if (_progress.isChestClaimed(chapterId, stageNumber)) {
       return const ConquestChestOutcome(
         success: false,
@@ -431,10 +459,17 @@ class ConquestCampaignService extends ChangeNotifier {
       );
     }
 
-    final updatedChests = Set<String>.from(_progress.claimedChests)..add(key);
+    final updatedChests = Set<String>.from(_progress.claimedChests)
+      ..add(chestKey);
     final updatedPendingChests = List<PendingChestClaim>.from(
       _progress.pendingChestClaims,
-    )..add(PendingChestClaim(chapterId: chapterId, stageNumber: stageNumber));
+    )..add(
+        PendingChestClaim(
+          chapterId: chapterId,
+          stageNumber: stageNumber,
+          coinsPending: stage.chestCoins,
+        ),
+      );
 
     _progress = _progress.copyWith(
       claimedChests: updatedChests,
@@ -444,7 +479,7 @@ class ConquestCampaignService extends ChangeNotifier {
     final profile = ProfileService.instance.activeProfile;
     if (profile != null) {
       profile.coins += stage.chestCoins;
-      unawaited(ProfileService.instance.saveActiveProfileAndSync());
+      await ProfileService.instance.saveActiveProfile();
     }
 
     await _persistLocal();
@@ -460,84 +495,159 @@ class ConquestCampaignService extends ChangeNotifier {
 
   /// Flushes any queued stage completions or chest claims to Supabase (`025b`).
   ///
-  /// When `025b` is not yet deployed live (`PGRST202` / `42883`), marks
-  /// [cloudRpcUnavailable] silently and retains the queue intact for Gate 4.
+  /// When `025b` succeeds, adopts the authoritative server `new_coins` balance
+  /// (plus any still-pending local items) so coins are NEVER double-credited.
+  /// When `025b` is not yet deployed (`PGRST202` / `42883`), retains the queue
+  /// silently for Gate 4.
   Future<void> flushPendingSync() async {
-    if (_isFlushingQueue || _cloudRpcUnavailable || !_progress.hasPendingSync) {
+    if (_inFlightFlush != null) {
+      return _inFlightFlush!;
+    }
+    if (_cloudRpcUnavailable || !_progress.hasPendingSync) {
       return;
     }
 
     final invoker = _resolveRpcInvoker();
     if (invoker == null) return;
 
-    _isFlushingQueue = true;
+    final future = _executeFlush(invoker);
+    _inFlightFlush = future;
     try {
-      final remainingEvents = <PendingStageEvent>[];
-      for (final ev in _progress.pendingStageEvents) {
-        if (_cloudRpcUnavailable) {
-          remainingEvents.add(ev);
-          continue;
-        }
-        try {
-          await invoker('record_conquest_stage_result', {
-            'p_chapter_id': ev.chapterId,
-            'p_stage_number': ev.stageNumber,
-            'p_stars': ev.stars,
-            'p_score': ev.score,
-            'p_client_event_id': ev.eventId,
-          });
-        } catch (e) {
-          if (isConquestRpcMissingError(e)) {
-            _cloudRpcUnavailable = true;
-            debugPrint(
-              'ConquestCampaignService: 025b RPC not live yet (Graceful Pending Queue active).',
-            );
-          } else {
-            debugPrint('ConquestCampaignService stage sync deferred: $e');
-          }
-          remainingEvents.add(ev);
-        }
-      }
-
-      final remainingChests = <PendingChestClaim>[];
-      for (final ch in _progress.pendingChestClaims) {
-        if (_cloudRpcUnavailable) {
-          remainingChests.add(ch);
-          continue;
-        }
-        try {
-          await invoker('claim_conquest_chest', {
-            'p_chapter_id': ch.chapterId,
-            'p_stage_number': ch.stageNumber,
-          });
-        } catch (e) {
-          if (isConquestRpcMissingError(e)) {
-            _cloudRpcUnavailable = true;
-            debugPrint(
-              'ConquestCampaignService: claim_conquest_chest not live yet (queued).',
-            );
-          } else {
-            debugPrint('ConquestCampaignService chest sync deferred: $e');
-          }
-          remainingChests.add(ch);
-        }
-      }
-
-      _progress = _progress.copyWith(
-        pendingStageEvents: remainingEvents,
-        pendingChestClaims: remainingChests,
-      );
-      await _persistLocal();
-      notifyListeners();
+      await future;
     } finally {
-      _isFlushingQueue = false;
+      if (identical(_inFlightFlush, future)) {
+        _inFlightFlush = null;
+      }
     }
   }
 
-  /// Merges a cloud progress snapshot into local state using `GREATEST` + `Set Union`.
+  Future<void> _executeFlush(ConquestRpcInvoker invoker) async {
+    int? authoritativeServerCoins;
+    final remainingEvents = <PendingStageEvent>[];
+    for (final ev in _progress.pendingStageEvents) {
+      if (_cloudRpcUnavailable) {
+        remainingEvents.add(ev);
+        continue;
+      }
+      try {
+        final res = await invoker('record_conquest_stage_result', {
+          'p_chapter_id': ev.chapterId,
+          'p_stage_number': ev.stageNumber,
+          'p_stars': ev.stars,
+          'p_score': ev.score,
+          'p_client_event_id': ev.eventId,
+        });
+        if (res is Map && res['new_coins'] is num) {
+          authoritativeServerCoins = (res['new_coins'] as num).toInt();
+        }
+      } catch (e) {
+        if (isConquestRpcMissingError(e)) {
+          _cloudRpcUnavailable = true;
+          debugPrint(
+            'ConquestCampaignService: 025b RPC not live yet (Graceful Pending Queue active).',
+          );
+        } else {
+          debugPrint('ConquestCampaignService stage sync deferred: $e');
+        }
+        remainingEvents.add(ev);
+      }
+    }
+
+    final remainingChests = <PendingChestClaim>[];
+    for (final ch in _progress.pendingChestClaims) {
+      if (_cloudRpcUnavailable) {
+        remainingChests.add(ch);
+        continue;
+      }
+      try {
+        final res = await invoker('claim_conquest_chest', {
+          'p_chapter_id': ch.chapterId,
+          'p_stage_number': ch.stageNumber,
+        });
+        if (res is Map && res['new_coins'] is num) {
+          authoritativeServerCoins = (res['new_coins'] as num).toInt();
+        }
+      } catch (e) {
+        if (isConquestRpcMissingError(e)) {
+          _cloudRpcUnavailable = true;
+          debugPrint(
+            'ConquestCampaignService: claim_conquest_chest not live yet (queued).',
+          );
+        } else {
+          debugPrint('ConquestCampaignService chest sync deferred: $e');
+        }
+        remainingChests.add(ch);
+      }
+    }
+
+    _progress = _progress.copyWith(
+      pendingStageEvents: remainingEvents,
+      pendingChestClaims: remainingChests,
+    );
+
+    // Reconcile local profile coins with authoritative server balance (zero double-credit)
+    final profile = ProfileService.instance.activeProfile;
+    if (profile != null && authoritativeServerCoins != null) {
+      final reconciled =
+          authoritativeServerCoins + _progress.pendingUnreconciledCoins;
+      if (profile.coins != reconciled) {
+        profile.coins = reconciled;
+        await ProfileService.instance.saveActiveProfile();
+      }
+    }
+
+    await _persistLocal();
+    notifyListeners();
+  }
+
+  /// Fetches authenticated player's cloud conquest progress (`get_conquest_progress`)
+  /// and merges it losslessly via `GREATEST` + `Set Union` (without re-crediting coins).
+  Future<bool> syncFromCloud() async {
+    await init();
+    if (_cloudRpcUnavailable) return false;
+    final invoker = _resolveRpcInvoker();
+    if (invoker == null) return false;
+
+    try {
+      final raw = await invoker('get_conquest_progress', const {});
+      if (raw is Map) {
+        final cloud = ConquestProgress.fromJson(Map<String, dynamic>.from(raw));
+        await mergeCloudSnapshot(cloud);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      if (isConquestRpcMissingError(e)) {
+        _cloudRpcUnavailable = true;
+        debugPrint(
+          'ConquestCampaignService: get_conquest_progress not live yet (local-first active).',
+        );
+      } else {
+        debugPrint('ConquestCampaignService cloud pull deferred: $e');
+      }
+      return false;
+    }
+  }
+
+  /// Merges a cloud progress snapshot into local state using `GREATEST` + `Set Union`
+  /// and mirrors unlocked conquest titles/frames into `PlayerProfile.unlockedItemIds`.
   Future<void> mergeCloudSnapshot(ConquestProgress cloudProgress) async {
     await init();
     _progress = _progress.mergeWith(cloudProgress);
+
+    final profile = ProfileService.instance.activeProfile;
+    if (profile != null) {
+      final mergedItems = <String>{
+        ...profile.unlockedItemIds,
+        ..._progress.unlockedTitles,
+        ..._progress.unlockedFrames,
+      };
+      if (mergedItems.length != profile.unlockedItemIds.length) {
+        profile.unlockedItemIds = mergedItems.toList();
+        await ProfileService.instance.saveActiveProfile();
+      }
+    }
+
     await _persistLocal();
     notifyListeners();
   }

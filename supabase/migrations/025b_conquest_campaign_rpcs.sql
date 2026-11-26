@@ -94,7 +94,9 @@ DECLARE
     v_new_stars INTEGER := 0;
     v_old_score INTEGER := 0;
     v_new_score INTEGER := 0;
+    v_score_delta INTEGER := 0;
     v_coins_awarded INTEGER := 0;
+    v_new_coins INTEGER := 0;
     v_new_title TEXT := NULL;
     v_new_scroll TEXT := NULL;
     v_new_frame TEXT := NULL;
@@ -138,10 +140,15 @@ BEGIN
 
     -- Idempotent replay protection
     IF v_event_id = ANY(v_row.processed_event_ids) THEN
+        SELECT COALESCE(up.coins, 0) INTO v_new_coins
+        FROM public.user_progress up
+        WHERE up.user_id = v_uid;
+
         RETURN jsonb_build_object(
             'ok', TRUE,
             'idempotent_replay', TRUE,
             'coins_awarded', 0,
+            'new_coins', COALESCE(v_new_coins, 0),
             'highest_chapter_unlocked', v_row.highest_chapter_unlocked,
             'total_campaign_stars', v_row.total_campaign_stars,
             'stage_stars', v_row.stage_stars
@@ -178,21 +185,30 @@ BEGIN
     v_new_stars := GREATEST(v_old_stars, p_stars);
     v_old_score := COALESCE((v_row.stage_best_scores ->> v_stage_key)::INTEGER, 0);
     v_new_score := GREATEST(v_old_score, p_score);
+    v_score_delta := GREATEST(0, v_new_score - v_old_score);
 
-    -- Fair Anti-Inflation Economy:
-    --  * First pass (>=1 star): 50 + (chapter-1)*10 coins (capped 50..100; Bosses = 100)
-    --  * Upgrading to 3 stars (first time only): +30 coins delta
-    --  * Replaying an already 3-star stage: 0 coins
+    -- Fair Anti-Inflation Economy (100% unified with ConquestCampaignService):
+    --  * First pass (>=1 star):
+    --      - Normal stages (1..4, 6..9): 1★=50, 2★=75, 3★=100
+    --      - Boss stages (5, 10):        1★=80, 2★=110, 3★=150
+    --  * Upgrading an already cleared stage (1★/2★ -> 3★) once only: +30 coins
+    --  * Replaying an already 3★ stage: 0 coins
     IF v_old_stars = 0 AND v_new_stars >= 1 THEN
         IF p_stage_number IN (5, 10) THEN
-            v_coins_awarded := 100;
+            v_coins_awarded := CASE v_new_stars
+                WHEN 3 THEN 150
+                WHEN 2 THEN 110
+                ELSE 80
+            END;
         ELSE
-            v_coins_awarded := LEAST(100, 50 + ((p_chapter_id - 1) * 10) + ((p_stage_number - 1) * 5));
+            v_coins_awarded := CASE v_new_stars
+                WHEN 3 THEN 100
+                WHEN 2 THEN 75
+                ELSE 50
+            END;
         END IF;
-    END IF;
-
-    IF v_old_stars < 3 AND v_new_stars = 3 THEN
-        v_coins_awarded := v_coins_awarded + 30;
+    ELSIF v_old_stars >= 1 AND v_old_stars < 3 AND v_new_stars = 3 THEN
+        v_coins_awarded := 30;
     END IF;
 
     v_row.stage_stars := jsonb_set(v_row.stage_stars, ARRAY[v_stage_key], to_jsonb(v_new_stars), TRUE);
@@ -258,7 +274,25 @@ BEGIN
         UPDATE public.user_progress up
         SET coins = COALESCE(up.coins, 0) + v_coins_awarded,
             updated_at = NOW()
+        WHERE up.user_id = v_uid
+        RETURNING up.coins INTO v_new_coins;
+    ELSE
+        SELECT COALESCE(up.coins, 0) INTO v_new_coins
+        FROM public.user_progress up
         WHERE up.user_id = v_uid;
+    END IF;
+
+    -- Safely mirror unlocked conquest items into user_inventory if present in store_items
+    IF v_new_title IS NOT NULL AND EXISTS (SELECT 1 FROM public.store_items si WHERE si.id = v_new_title) THEN
+        INSERT INTO public.user_inventory (user_id, item_id)
+        VALUES (v_uid, v_new_title)
+        ON CONFLICT (user_id, item_id) DO NOTHING;
+    END IF;
+
+    IF v_new_frame IS NOT NULL AND EXISTS (SELECT 1 FROM public.store_items si WHERE si.id = v_new_frame) THEN
+        INSERT INTO public.user_inventory (user_id, item_id)
+        VALUES (v_uid, v_new_frame)
+        ON CONFLICT (user_id, item_id) DO NOTHING;
     END IF;
 
     RETURN jsonb_build_object(
@@ -267,7 +301,9 @@ BEGIN
         'chapter_id', p_chapter_id,
         'stage_number', p_stage_number,
         'stars', v_new_stars,
+        'score_delta', v_score_delta,
         'coins_awarded', v_coins_awarded,
+        'new_coins', COALESCE(v_new_coins, 0),
         'unlocked_title', v_new_title,
         'unlocked_scroll', v_new_scroll,
         'unlocked_frame', v_new_frame,
@@ -300,6 +336,7 @@ DECLARE
     v_stage_key TEXT;
     v_chest_key TEXT;
     v_coins INTEGER := 0;
+    v_new_coins INTEGER := 0;
 BEGIN
     IF v_uid IS NULL THEN
         RAISE EXCEPTION 'Authentication required';
@@ -331,11 +368,16 @@ BEGIN
     END IF;
 
     IF v_chest_key = ANY(v_row.claimed_chests) THEN
+        SELECT COALESCE(up.coins, 0) INTO v_new_coins
+        FROM public.user_progress up
+        WHERE up.user_id = v_uid;
+
         RETURN jsonb_build_object(
             'ok', TRUE,
             'already_claimed', TRUE,
             'chest_key', v_chest_key,
-            'coins_awarded', 0
+            'coins_awarded', 0,
+            'new_coins', COALESCE(v_new_coins, 0)
         );
     END IF;
 
@@ -355,14 +397,16 @@ BEGIN
         UPDATE public.user_progress up
         SET coins = COALESCE(up.coins, 0) + v_coins,
             updated_at = NOW()
-        WHERE up.user_id = v_uid;
+        WHERE up.user_id = v_uid
+        RETURNING up.coins INTO v_new_coins;
     END IF;
 
     RETURN jsonb_build_object(
         'ok', TRUE,
         'already_claimed', FALSE,
         'chest_key', v_chest_key,
-        'coins_awarded', v_coins
+        'coins_awarded', v_coins,
+        'new_coins', COALESCE(v_new_coins, 0)
     );
 END;
 $$;

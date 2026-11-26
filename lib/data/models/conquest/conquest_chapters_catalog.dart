@@ -94,7 +94,7 @@ class ConquestChaptersCatalog {
       subtitle: 'من غار حراء ودار الأرقم إلى بدر والفتح الأعظم لمكة',
       hijriSpan: '13 ق.هـ — 8 هـ',
       biomeAssetPath: _baseHijazBiome,
-      chapterFrameId: 'frame_conquest_ch1_hijaz',
+      chapterFrameId: 'frame_conquest_ch1',
       chapterFrameName: 'إطار راية الحجاز الذهبي',
       stages: [
         _stage(
@@ -147,9 +147,9 @@ class ConquestChaptersCatalog {
               'يوم الفرقان الذي التقى فيه ثلاثمائة وثلاثة عشر مؤمناً بجيش قريش فأيدهم الله بنصره.',
           fullStory:
               'استشار النبي ﷺ أصحابه فنزلوا عند أدنى ماء بدر برأي الحباب بن المنذر، ورفع العريش بمشورة سعد بن معاذ، وتنزلت الملائكة تثبّت المؤمنين حتى كُسرت شوكة قريش، وجعل النبي ﷺ فداء الأسرى المتعلمين تعليم أبناء المدينة القراءة والكتابة.',
-          bossTitleId: 'title_conquest_badr',
+          bossTitleId: 'title_conquest_ch1_b5',
           bossTitleName: 'فارس يوم الفرقان',
-          bossScrollId: 'scroll_conquest_badr',
+          bossScrollId: 'scroll_conquest_ch1_b5',
           bossScrollTitle: 'مخطوطة بدر ويوم الفرقان',
         ),
         _stage(
@@ -203,9 +203,9 @@ class ConquestChaptersCatalog {
           fullStory:
               'بعد نقض قريش عهد الحديبية، زحف النبي ﷺ بعشرة آلاف صحابي بنظام مذهل ففتح مكة سلماً، وطهّر الكعبة من الأصنام وهو يتلو «جاء الحق وزهق الباطل»، وردّ مفتاحها لبني شيبة، وصدح بلال بالأذان من فوق الكعبة.',
           isLandmark: true,
-          bossTitleId: 'title_conquest_makkah',
+          bossTitleId: 'title_conquest_ch1_b10',
           bossTitleName: 'حامل راية الفتح الأعظم',
-          bossScrollId: 'scroll_conquest_makkah',
+          bossScrollId: 'scroll_conquest_ch1_b10',
           bossScrollTitle: 'مخطوطة الفتح الأعظم والعفو النبوي',
         ),
       ],
@@ -221,7 +221,7 @@ class ConquestChaptersCatalog {
       hijriSpan: '12 هـ — 16 هـ',
       biomeAssetPath: _baseHijazBiome,
       biomeTintColor: const Color(0xFFD5E6D3),
-      chapterFrameId: 'frame_conquest_ch2_levant',
+      chapterFrameId: 'frame_conquest_ch2',
       chapterFrameName: 'إطار زيتون الشام والقدس',
       stages: [
         _stage(
@@ -274,9 +274,9 @@ class ConquestChaptersCatalog {
               'قاد خالد بن الوليد كراديس الجيش الستة والثلاثين فكانت أكبر ملحمة فتحت أبواب الشام.',
           fullStory:
               'في رجب سنة 15 هـ التقى نحو أربعين ألف مسلم بجحافل الروم عند نهر اليرموك. ونظم خالد الجيش بنظام الكراديس وثبت عكرمة بن أبي جهل وأبو عبيدة حتى انكسر جيش الروم ودخلت الشام عهد الإسلام.',
-          bossTitleId: 'title_conquest_yarmouk',
+          bossTitleId: 'title_conquest_ch2_b5',
           bossTitleName: 'بطل كراديس اليرموك',
-          bossScrollId: 'scroll_conquest_yarmouk',
+          bossScrollId: 'scroll_conquest_ch2_b5',
           bossScrollTitle: 'مخطوطة عبقرية اليرموك',
         ),
         _stage(
@@ -330,9 +330,9 @@ class ConquestChaptersCatalog {
           fullStory:
               'في سنة 16 هـ تسلم الفاروق مفاتيح بيت المقدس وكتب العهدة العمرية التاريخية التي كفلت لأهل إيلياء أمان أنفسهم وأموالهم وكنائسهم، ورفض الصلاة داخل كنيسة القيامة خشية أن تُتخذ مسجداً بعده.',
           isLandmark: true,
-          bossTitleId: 'title_conquest_quds',
+          bossTitleId: 'title_conquest_ch2_b10',
           bossTitleName: 'حارس العهدة العمرية',
-          bossScrollId: 'scroll_conquest_quds',
+          bossScrollId: 'scroll_conquest_ch2_b10',
           bossScrollTitle: 'مخطوطة العهدة العمرية وفتح القدس',
         ),
       ],
@@ -348,7 +348,7 @@ class ConquestChaptersCatalog {
       hijriSpan: '19 هـ — 89 هـ',
       biomeAssetPath: _baseHijazBiome,
       biomeTintColor: const Color(0xFFD2E2EF),
-      chapterFrameId: 'frame_conquest_ch3_maghreb',
+      chapterFrameId: 'frame_conquest_ch3',
       chapterFrameName: 'إطار منارة الفسطاط والقيروان',
       stages: [
         _stage(
@@ -401,9 +401,9 @@ class ConquestChaptersCatalog {
               'سقطت أعظم حواضر البحر المتوسط في يد المسلمين دون هدم أو نهب، وعاد للأقباط حريتهم.',
           fullStory:
               'عقد عمرو بن العاص صلح الإسكندرية الذي أنهى الوجود البيزنطي في مصر، وأعاد البطريرك بنيامين بعد ثلاث عشرة سنة من الاختباء، فدخلت مصر عهداً جديداً من التسامح والعمران.',
-          bossTitleId: 'title_conquest_fustat',
+          bossTitleId: 'title_conquest_ch3_b5',
           bossTitleName: 'باني الفسطاط وفاتح النيل',
-          bossScrollId: 'scroll_conquest_fustat',
+          bossScrollId: 'scroll_conquest_ch3_b5',
           bossScrollTitle: 'مخطوطة فتح مصر وعدالة الفسطاط',
         ),
         _stage(
@@ -457,9 +457,9 @@ class ConquestChaptersCatalog {
           fullStory:
               'استقرت بلاد المغرب في أمن وازدهار تحت قيادة موسى بن نصير، وأصبح طارق بن زياد والياً على طنجة مهيئاً الصفحة التالية المشرقة في تاريخ الحضارة الإسلامية: فتح الأندلس.',
           isLandmark: true,
-          bossTitleId: 'title_conquest_qayrawan',
+          bossTitleId: 'title_conquest_ch3_b10',
           bossTitleName: 'فارس القيروان والأطلسي',
-          bossScrollId: 'scroll_conquest_qayrawan',
+          bossScrollId: 'scroll_conquest_ch3_b10',
           bossScrollTitle: 'مخطوطة عقبة والقيروان وتوحيد المغرب',
         ),
       ],
@@ -475,7 +475,7 @@ class ConquestChaptersCatalog {
       hijriSpan: '92 هـ — 350 هـ',
       biomeAssetPath: _baseHijazBiome,
       biomeTintColor: const Color(0xFFEBDAB6),
-      chapterFrameId: 'frame_conquest_ch4_andalus',
+      chapterFrameId: 'frame_conquest_ch4',
       chapterFrameName: 'إطار قصر قرطبة الأندلسي',
       stages: [
         _stage(
@@ -528,9 +528,9 @@ class ConquestChaptersCatalog {
               'عبر موسى بن نصير ففتح إشبيلية وماردة والتقى بطارق في طليطلة لتوحيد الأندلس.',
           fullStory:
               'عبر القائد المخضرم موسى بن نصير في ثمانية عشر ألف مقاتل وفتح إشبيلية وماردة وسرقسطة، والتقى بطارق بن زياد ليرسّخا أركان الإدارة والأمن في ربوع الأندلس.',
-          bossTitleId: 'title_conquest_tariq',
+          bossTitleId: 'title_conquest_ch4_b5',
           bossTitleName: 'فاتح المضيق والأندلس',
-          bossScrollId: 'scroll_conquest_tariq',
+          bossScrollId: 'scroll_conquest_ch4_b5',
           bossScrollTitle: 'مخطوطة عبور طارق وملحمة وادي لكة',
         ),
         _stage(
@@ -584,9 +584,9 @@ class ConquestChaptersCatalog {
           fullStory:
               'خاتمة رحلة الفتوحات الكبرى حيث تلتقي أصالة الرسالة في الحجاز بعدل الفاروق في القدس وعلم القيروان بإبداع قرطبة والزهراء، ليحمل أحفاد الصحابة مشعل المعرفة للأجيال.',
           isLandmark: true,
-          bossTitleId: 'title_conquest_andalus',
+          bossTitleId: 'title_conquest_ch4_b10',
           bossTitleName: 'سلطان منارة قرطبة',
-          bossScrollId: 'scroll_conquest_andalus',
+          bossScrollId: 'scroll_conquest_ch4_b10',
           bossScrollTitle: 'مخطوطة منارة قرطبة ورواد الأندلس',
         ),
       ],

@@ -22,7 +22,8 @@ class StoreItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOwned = StoreService.instance.isItemOwned(item);
     final isEquipped = StoreService.instance.isItemEquipped(item);
-    final isLevelLocked = !isOwned && playerLevel < item.minLevel;
+    final isConquest = item.isConquestExclusive;
+    final isLevelLocked = !isOwned && !isConquest && playerLevel < item.minLevel;
 
     final String buttonText;
     if (isEquipped) {
@@ -31,6 +32,8 @@ class StoreItemCard extends StatelessWidget {
           : 'مُفعّل حالياً ✓';
     } else if (isOwned) {
       buttonText = 'تفعيل مجاناً';
+    } else if (isConquest) {
+      buttonText = 'يُفتح بالفتح ⚔️';
     } else if (item.priceGems > 0) {
       buttonText = '${item.priceCoins} 🪙 + ${item.priceGems} 💎';
     } else {
@@ -102,18 +105,25 @@ class StoreItemCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: isLevelLocked
-                            ? const Color(0xFFBE123C).withValues(alpha: 0.22)
-                            : Colors.white.withValues(alpha: 0.08),
+                        color: isConquest
+                            ? const Color(0xFF065F46).withValues(alpha: 0.45)
+                            : isLevelLocked
+                                ? const Color(0xFFBE123C)
+                                    .withValues(alpha: 0.22)
+                                : Colors.white.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'يتطلب المستوى ${item.minLevel}',
+                        isConquest
+                            ? '⚔️ مكافأة فتوحات'
+                            : 'يتطلب المستوى ${item.minLevel}',
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          color: isLevelLocked
-                              ? const Color(0xFFFDA4AF)
-                              : Colors.white70,
+                          color: isConquest
+                              ? const Color(0xFFFDE68A)
+                              : isLevelLocked
+                                  ? const Color(0xFFFDA4AF)
+                                  : Colors.white70,
                           fontWeight: FontWeight.w700,
                           fontSize: 10,
                           height: 1.15,

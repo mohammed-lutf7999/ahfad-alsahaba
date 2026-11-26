@@ -40,7 +40,14 @@ class ConquestStage {
     this.bossScrollTitle,
   });
 
-  String get stageKey => '${chapterId}_$stageNumber';
+  static String canonicalStageKey(int chapterId, int stageNumber) =>
+      'ch${chapterId}_s$stageNumber';
+
+  static String canonicalChestKey(int chapterId, int stageNumber) =>
+      'chest_ch${chapterId}_s$stageNumber';
+
+  String get stageKey => canonicalStageKey(chapterId, stageNumber);
+  String get chestKey => canonicalChestKey(chapterId, stageNumber);
   bool get hasChest => chestCoins > 0;
   int get expectedQuestionCount => isBoss ? 8 : 6;
   int get bossShields => isBoss ? 3 : 0;
@@ -84,6 +91,7 @@ class PendingStageEvent {
   final int stageNumber;
   final int stars;
   final int score;
+  final int coinsPending;
 
   const PendingStageEvent({
     required this.eventId,
@@ -91,6 +99,7 @@ class PendingStageEvent {
     required this.stageNumber,
     required this.stars,
     required this.score,
+    this.coinsPending = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -99,6 +108,7 @@ class PendingStageEvent {
         'stageNumber': stageNumber,
         'stars': stars,
         'score': score,
+        'coinsPending': coinsPending,
       };
 
   factory PendingStageEvent.fromJson(Map<String, dynamic> json) {
@@ -108,6 +118,7 @@ class PendingStageEvent {
       stageNumber: (json['stageNumber'] as num?)?.toInt() ?? 1,
       stars: (json['stars'] as num?)?.toInt() ?? 0,
       score: (json['score'] as num?)?.toInt() ?? 0,
+      coinsPending: (json['coinsPending'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -116,23 +127,27 @@ class PendingStageEvent {
 class PendingChestClaim {
   final int chapterId;
   final int stageNumber;
+  final int coinsPending;
 
   const PendingChestClaim({
     required this.chapterId,
     required this.stageNumber,
+    this.coinsPending = 0,
   });
 
-  String get key => '${chapterId}_$stageNumber';
+  String get key => ConquestStage.canonicalChestKey(chapterId, stageNumber);
 
   Map<String, dynamic> toJson() => {
         'chapterId': chapterId,
         'stageNumber': stageNumber,
+        'coinsPending': coinsPending,
       };
 
   factory PendingChestClaim.fromJson(Map<String, dynamic> json) {
     return PendingChestClaim(
       chapterId: (json['chapterId'] as num?)?.toInt() ?? 1,
       stageNumber: (json['stageNumber'] as num?)?.toInt() ?? 4,
+      coinsPending: (json['coinsPending'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -166,13 +181,31 @@ class ConquestProgress {
   factory ConquestProgress.initial() => const ConquestProgress();
 
   int starsForStage(int chapterId, int stageNumber) =>
-      stageStars['${chapterId}_$stageNumber'] ?? 0;
+      stageStars[ConquestStage.canonicalStageKey(chapterId, stageNumber)] ?? 0;
 
   int bestScoreForStage(int chapterId, int stageNumber) =>
-      stageBestScores['${chapterId}_$stageNumber'] ?? 0;
+      stageBestScores[
+          ConquestStage.canonicalStageKey(chapterId, stageNumber)] ??
+      0;
 
   bool isChestClaimed(int chapterId, int stageNumber) =>
-      claimedChests.contains('${chapterId}_$stageNumber');
+      claimedChests.contains(
+        ConquestStage.canonicalChestKey(chapterId, stageNumber),
+      );
+
+  /// Total provisional conquest coins credited locally awaiting `025b` server
+  /// reconciliation (subtracted from generic `user_progress.coins` writes to
+  /// prevent double-crediting when `025b` adds coins server-side).
+  int get pendingUnreconciledCoins {
+    var total = 0;
+    for (final ev in pendingStageEvents) {
+      total += ev.coinsPending;
+    }
+    for (final ch in pendingChestClaims) {
+      total += ch.coinsPending;
+    }
+    return total;
+  }
 
   int starsInChapter(int chapterId) {
     var total = 0;
@@ -252,16 +285,49 @@ class ConquestProgress {
   static int _computeHighestUnlocked(Map<String, int> stars, int currentMax) {
     var highest = currentMax.clamp(1, 4);
     for (var ch = 1; ch < 4; ch++) {
-      final boss10 = stars['${ch}_10'] ?? 0;
+      final boss10 = stars[ConquestStage.canonicalStageKey(ch, 10)] ?? 0;
       var chStars = 0;
       for (var s = 1; s <= 10; s++) {
-        chStars += stars['${ch}_$s'] ?? 0;
+        chStars += stars[ConquestStage.canonicalStageKey(ch, s)] ?? 0;
       }
       if (boss10 >= 1 && chStars >= minStarsToUnlockNextChapter) {
         if (ch + 1 > highest) highest = ch + 1;
       }
     }
     return highest.clamp(1, 4);
+  }
+
+  static String normalizeStageKey(String rawKey) {
+    final trimmed = rawKey.trim();
+    if (trimmed.startsWith('ch') && trimmed.contains('_s')) return trimmed;
+    final parts = trimmed.split('_');
+    if (parts.length == 2) {
+      final ch = int.tryParse(parts[0]);
+      final st = int.tryParse(parts[1]);
+      if (ch != null && st != null) {
+        return ConquestStage.canonicalStageKey(ch, st);
+      }
+    }
+    return trimmed;
+  }
+
+  static String normalizeChestKey(String rawKey) {
+    final trimmed = rawKey.trim();
+    if (trimmed.startsWith('chest_ch') && trimmed.contains('_s')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('ch') && trimmed.contains('_s')) {
+      return 'chest_$trimmed';
+    }
+    final parts = trimmed.split('_');
+    if (parts.length == 2) {
+      final ch = int.tryParse(parts[0]);
+      final st = int.tryParse(parts[1]);
+      if (ch != null && st != null) {
+        return ConquestStage.canonicalChestKey(ch, st);
+      }
+    }
+    return trimmed;
   }
 
   ConquestProgress copyWith({
@@ -316,22 +382,27 @@ class ConquestProgress {
     final stars = <String, int>{};
     if (rawStars is Map) {
       for (final e in rawStars.entries) {
-        stars[e.key.toString()] = (e.value as num?)?.toInt().clamp(0, 3) ?? 0;
+        final k = normalizeStageKey(e.key.toString());
+        final v = (e.value as num?)?.toInt().clamp(0, 3) ?? 0;
+        if (v > (stars[k] ?? 0)) stars[k] = v;
       }
     }
 
     final scores = <String, int>{};
     if (rawScores is Map) {
       for (final e in rawScores.entries) {
-        scores[e.key.toString()] = (e.value as num?)?.toInt() ?? 0;
+        final k = normalizeStageKey(e.key.toString());
+        final v = (e.value as num?)?.toInt() ?? 0;
+        if (v > (scores[k] ?? 0)) scores[k] = v;
       }
     }
 
-    Set<String> parseStringSet(dynamic raw) {
+    Set<String> parseStringSet(dynamic raw, {bool isChest = false}) {
       if (raw is List) {
         return raw
             .map((e) => e.toString().trim())
             .where((s) => s.isNotEmpty)
+            .map((s) => isChest ? normalizeChestKey(s) : s)
             .toSet();
       }
       return <String>{};
@@ -345,7 +416,7 @@ class ConquestProgress {
           1,
       stageStars: stars,
       stageBestScores: scores,
-      claimedChests: parseStringSet(rawChests),
+      claimedChests: parseStringSet(rawChests, isChest: true),
       unlockedTitles: parseStringSet(rawTitles),
       unlockedFrames: parseStringSet(rawFrames),
       unlockedScrolls: parseStringSet(rawScrolls),

@@ -7,6 +7,7 @@ import '../models/arena_model.dart';
 import '../models/player_level_model.dart';
 import '../models/player_profile_model.dart';
 import '../models/store_item_model.dart';
+import 'conquest/conquest_campaign_service.dart';
 import 'store_service.dart';
 
 /// Service for syncing user progress, levels, arenas, and store inventory to/from Supabase.
@@ -132,13 +133,18 @@ class CloudSyncService {
         'updated_at': DateTime.now().toIso8601String(),
       };
 
+      final pendingConquestCoins =
+          ConquestCampaignService.instance.pendingUnreconciledCoins;
+      final syncSafeCoins = (profile.coins - pendingConquestCoins)
+          .clamp(0, 1 << 30);
+
       final fullData = <String, dynamic>{
         ...baseData,
         'player_level': levelInfo.level,
         'player_title': profile.effectiveTitle,
         'current_level_xp': levelInfo.currentLevelXp,
         'next_level_xp': levelInfo.nextLevelXp,
-        'coins': profile.coins,
+        'coins': syncSafeCoins,
         'gems': profile.gems,
         'win_streak': profile.winStreak,
         'equipped_theme': profile.equippedTheme,

@@ -8,8 +8,10 @@ class ConquestHudOverlay extends StatelessWidget {
   final int coins;
   final int totalStars;
   final int maxStars;
+  final int unlockedScrollsCount;
   final ConquestStage activeStage;
   final VoidCallback onBack;
+  final VoidCallback onTapScrolls;
   final VoidCallback onTapPrimaryBattle;
   final VoidCallback onTapMissions;
   final VoidCallback onTapStore;
@@ -19,8 +21,10 @@ class ConquestHudOverlay extends StatelessWidget {
     required this.coins,
     required this.totalStars,
     required this.maxStars,
+    required this.unlockedScrollsCount,
     required this.activeStage,
     required this.onBack,
+    required this.onTapScrolls,
     required this.onTapPrimaryBattle,
     required this.onTapMissions,
     required this.onTapStore,
@@ -72,6 +76,13 @@ class ConquestHudOverlay extends StatelessWidget {
                         ),
                       ),
                     ),
+                    _circleButton(
+                      key: const ValueKey('conquest_scrolls_btn'),
+                      icon: Icons.menu_book_rounded,
+                      tooltip: 'مخطوطات الفتوحات ($unlockedScrollsCount/8)',
+                      onTap: onTapScrolls,
+                    ),
+                    const SizedBox(width: 6),
                     _statPill(
                       icon: Icons.star_rounded,
                       iconColor: const Color(0xFFFFD700),

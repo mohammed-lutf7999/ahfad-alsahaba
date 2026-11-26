@@ -12,12 +12,15 @@ import 'package:ahfad_alsahaba/data/models/conquest/conquest_chapters_catalog.da
 import 'package:ahfad_alsahaba/data/models/conquest/conquest_models.dart';
 import 'package:ahfad_alsahaba/data/models/player_profile_model.dart';
 import 'package:ahfad_alsahaba/data/models/question_model.dart';
+import 'package:ahfad_alsahaba/data/models/store_item_model.dart';
 import 'package:ahfad_alsahaba/data/services/cms_cache_service.dart';
 import 'package:ahfad_alsahaba/data/services/conquest/conquest_campaign_service.dart';
 import 'package:ahfad_alsahaba/data/services/profile_service.dart';
+import 'package:ahfad_alsahaba/data/services/store_service.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_battle_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_map_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_shader_controller.dart';
+import 'package:ahfad_alsahaba/ui/widgets/avatar_frame/royal_frame_style.dart';
 
 void _configureAndroid15PortraitViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -202,24 +205,28 @@ void main() {
         expect(svc.progress.starsInChapter(1), 30);
         expect(
           svc.progress.unlockedFrames,
-          contains('frame_conquest_ch1_hijaz'),
+          contains('frame_conquest_ch1'),
         );
         expect(
           svc.progress.unlockedTitles,
-          containsAll(['title_conquest_badr', 'title_conquest_makkah']),
+          containsAll(['title_conquest_ch1_b5', 'title_conquest_ch1_b10']),
+        );
+        expect(
+          svc.progress.unlockedScrolls,
+          containsAll(['scroll_conquest_ch1_b5', 'scroll_conquest_ch1_b10']),
         );
         expect(
           ProfileService.instance.activeProfile!.unlockedItemIds,
-          contains('frame_conquest_ch1_hijaz'),
+          contains('frame_conquest_ch1'),
         );
 
-        // Merge with an older cloud snapshot having lower stars & another chest
+        // Merge with an older cloud snapshot having canonical chX_sY keys & chest_ch1_s7
         final olderCloud = ConquestProgress(
           highestChapterUnlocked: 1,
-          stageStars: const {'1_1': 1, '2_1': 2},
-          stageBestScores: const {'1_1': 100, '2_1': 800},
-          claimedChests: const {'1_7'},
-          unlockedTitles: const {'title_conquest_yarmouk'},
+          stageStars: const {'ch1_s1': 1, 'ch2_s1': 2},
+          stageBestScores: const {'ch1_s1': 100, 'ch2_s1': 800},
+          claimedChests: const {'chest_ch1_s7'},
+          unlockedTitles: const {'title_conquest_ch2_b5'},
         );
         await svc.mergeCloudSnapshot(olderCloud);
         expect(svc.progress.starsForStage(1, 1), 3); // GREATEST kept 3!
@@ -227,8 +234,155 @@ void main() {
         expect(svc.progress.isChestClaimed(1, 7), isTrue); // Set Union!
         expect(
           svc.progress.unlockedTitles,
-          containsAll(['title_conquest_badr', 'title_conquest_yarmouk']),
+          containsAll(['title_conquest_ch1_b5', 'title_conquest_ch2_b5']),
         );
+        expect(
+          ProfileService.instance.activeProfile!.unlockedItemIds,
+          contains('title_conquest_ch2_b5'),
+        );
+      },
+    );
+
+    test(
+      'Zero Double-Credit reconciliation with 025b RPCs & cross-device syncFromCloud()',
+      () async {
+        final svc = ConquestCampaignService.instance;
+        final profile = ProfileService.instance.activeProfile!;
+        expect(profile.coins, 100);
+
+        // Step 1: Offline/queued stage 1 clear (+75) + stage 4 clear (+100) + chest 4 (+250)
+        // Total provisional conquest coins = 425 -> local profile.coins = 525
+        var serverUserCoins = 100; // CloudSync holds back pendingUnreconciledCoins!
+        final serverStars = <String, int>{};
+        var stageRpcCalls = 0;
+        svc.rpcInvokerOverride = (fn, params) async {
+          if (fn == 'record_conquest_stage_result') {
+            stageRpcCalls++;
+            final ch = params['p_chapter_id'] as int;
+            final st = params['p_stage_number'] as int;
+            final stars = params['p_stars'] as int;
+            final key = ConquestStage.canonicalStageKey(ch, st);
+            final prev = serverStars[key] ?? 0;
+            final delta = ConquestCampaignService.computeStageCoins(
+              isBoss: st == 5 || st == 10,
+              prevStars: prev,
+              newStars: stars,
+            );
+            if (stars > prev) serverStars[key] = stars;
+            serverUserCoins += delta;
+            return {'ok': true, 'coins_awarded': delta, 'new_coins': serverUserCoins};
+          }
+          if (fn == 'claim_conquest_chest') {
+            serverUserCoins += 250;
+            return {'ok': true, 'coins_awarded': 250, 'new_coins': serverUserCoins};
+          }
+          if (fn == 'get_conquest_progress') {
+            return {
+              'highest_chapter_unlocked': 2,
+              'stage_stars': {'ch2_s5': 3},
+              'stage_best_scores': {'ch2_s5': 1200},
+              'claimed_chests': ['chest_ch1_s4'],
+              'unlocked_titles': ['title_conquest_ch2_b5'],
+              'unlocked_frames': ['frame_conquest_ch2'],
+              'unlocked_scrolls': ['scroll_conquest_ch2_b5'],
+            };
+          }
+          return {'ok': true};
+        };
+
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 5,
+          totalQuestions: 6,
+          score: 50,
+        );
+        await svc.flushPendingSync();
+        expect(svc.pendingUnreconciledCoins, 0);
+        expect(profile.coins, 175); // EXACT 100 + 75 (zero double-credit!)
+
+        // Repeat same stage with same score => 0 stage coins, 0 addScore coins, 0 wasted RPCs!
+        final callsBeforeReplay = stageRpcCalls;
+        final replay = await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 5,
+          totalQuestions: 6,
+          score: 50,
+        );
+        await svc.flushPendingSync();
+        expect(replay.coinsAwarded, 0);
+        expect(replay.scoreAdded, 0);
+        expect(stageRpcCalls, callsBeforeReplay);
+        expect(profile.coins, 175);
+
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 4,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 60,
+        );
+        await svc.flushPendingSync();
+        expect(profile.coins, 275); // EXACT 175 + 100
+
+        await svc.claimChest(1, 4);
+        await svc.flushPendingSync();
+        expect(svc.pendingUnreconciledCoins, 0);
+        expect(profile.coins, 525); // EXACT 275 + 250 (zero double-credit!)
+
+        // Cross-device pull via get_conquest_progress() merges rewards without changing coins
+        final pulled = await svc.syncFromCloud();
+        expect(pulled, isTrue);
+        expect(profile.coins, 525);
+        expect(svc.progress.starsForStage(2, 5), 3);
+        expect(profile.unlockedItemIds, contains('title_conquest_ch2_b5'));
+        expect(profile.unlockedItemIds, contains('frame_conquest_ch2'));
+        expect(svc.progress.unlockedScrolls, contains('scroll_conquest_ch2_b5'));
+      },
+    );
+
+    test(
+      'Knights Store integrates & equips Conquest Titles/Frames exclusively via victory (no coin purchase)',
+      () async {
+        StoreService.instance.resetForTesting();
+        final svc = ConquestCampaignService.instance;
+        final profile = ProfileService.instance.activeProfile!;
+
+        // Existing classic store catalog & RoyalFrameStyle.styles remain exact (20 & 10)
+        expect(StoreItemModel.defaultCatalog.length, 20);
+        expect(RoyalFrameStyle.styles.length, 10);
+
+        final badrTitleItem = StoreService.instance.catalog.firstWhere(
+          (i) => i.id == 'title_conquest_ch1_b5',
+        );
+        final hijazFrameItem = StoreService.instance.catalog.firstWhere(
+          (i) => i.id == 'frame_conquest_ch1',
+        );
+
+        // Locked before victory -> cannot buy with coins!
+        expect(StoreService.instance.isItemOwned(badrTitleItem), isFalse);
+        final blocked = await StoreService.instance.purchaseOrEquip(badrTitleItem);
+        expect(blocked.success, isFalse);
+
+        // Defeat Boss 5 -> unlocks & equips title in Knights Store!
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 5,
+          correctCount: 8,
+          totalQuestions: 8,
+          score: 80,
+        );
+        expect(StoreService.instance.isItemOwned(badrTitleItem), isTrue);
+        final equippedTitle =
+            await StoreService.instance.purchaseOrEquip(badrTitleItem);
+        expect(equippedTitle.success, isTrue);
+        expect(profile.effectiveTitle, 'فارس يوم الفرقان');
+
+        // Conquest frame resolves custom RoyalFrameStyle
+        final frameStyle = RoyalFrameStyle.resolve(frameKey: hijazFrameItem.assetKey);
+        expect(frameStyle.frameKey, 'frame_conquest_ch1');
+        expect(frameStyle.name, 'إطار راية الحجاز الذهبي');
       },
     );
 
@@ -335,6 +489,29 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('إخفاء التفاصيل ▲'), findsOneWidget);
+
+        // Close Micro-Lore sheet & open Historical Conquest Scrolls Reader
+        Navigator.of(tester.element(find.text('إخفاء التفاصيل ▲'))).pop();
+        await tester.pumpAndSettle();
+
+        await ConquestCampaignService.instance.recordStageResult(
+          chapterId: 1,
+          stageNumber: 5,
+          correctCount: 8,
+          totalQuestions: 8,
+          score: 80,
+        );
+        await tester.tap(find.byKey(const ValueKey('conquest_scrolls_btn')));
+        await tester.pumpAndSettle();
+        expect(find.text('مخطوطات الفتوحات التاريخية'), findsOneWidget);
+        expect(find.text('1 / 8'), findsOneWidget);
+
+        // Tap unlocked Badr scroll to read full historical manuscript
+        await tester.tap(
+          find.byKey(const ValueKey('conquest_scroll_scroll_conquest_ch1_b5')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('الحباب بن المنذر'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       },

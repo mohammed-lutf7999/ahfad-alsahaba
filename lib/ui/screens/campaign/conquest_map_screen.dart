@@ -15,6 +15,7 @@ import 'conquest_shader_controller.dart';
 import 'widgets/conquest_hud_overlay.dart';
 import 'widgets/conquest_map_viewport.dart';
 import 'widgets/conquest_micro_lore_sheet.dart';
+import 'widgets/conquest_scrolls_sheet.dart';
 
 /// Main Portrait-First 2.5D Interactive Conquest Map Screen («طاولة القائد 2.5D»).
 class ConquestMapScreen extends StatefulWidget {
@@ -53,6 +54,7 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
   Future<void> _bootstrap() async {
     await ConquestCampaignService.instance.init();
     unawaited(_shaderController.loadShaders());
+    unawaited(ConquestCampaignService.instance.syncFromCloud());
     if (!mounted) return;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -213,6 +215,18 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     }
   }
 
+  void _openScrollsSheet() {
+    unawaited(SoundService().playClick());
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ConquestScrollsSheet(
+        unlockedScrollIds: ConquestCampaignService.instance.progress.unlockedScrolls,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = ConquestCampaignService.instance;
@@ -244,8 +258,10 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
               coins: profile?.coins ?? 0,
               totalStars: service.progress.totalStars,
               maxStars: 120,
+              unlockedScrollsCount: service.progress.unlockedScrolls.length,
               activeStage: activeStage,
               onBack: () => Navigator.pop(context),
+              onTapScrolls: _openScrollsSheet,
               onTapPrimaryBattle: () => _handleTapStage(activeStage),
               onTapMissions: () =>
                   Navigator.pushNamed(context, AppRoutes.achievements),
