@@ -652,6 +652,72 @@ class ConquestCampaignService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Zero-Data-Loss migration called when a guest signs into Google (and their
+  /// `activeProfile.id` changes from a local timestamp ID to the cloud profile ID)
+  /// or when an authenticated session boots on a new device.
+  ///
+  /// Losslessly merges any local Conquest progress from [previousProfileId] and
+  /// `guest` into [targetProfileId] via `GREATEST` + `Set Union`, mirrors unlocked
+  /// titles/frames into `activeProfile.unlockedItemIds`, and triggers background
+  /// cloud pull + pending queue flush.
+  Future<void> migrateAndSyncForProfile({
+    String? previousProfileId,
+    required String targetProfileId,
+    bool syncWithCloud = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    ConquestProgress readKey(String id) {
+      final raw = prefs.getString('$_prefsPrefix$id');
+      if (raw == null || raw.isEmpty) return ConquestProgress.initial();
+      try {
+        return ConquestProgress.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
+      } catch (e) {
+        debugPrint('ConquestCampaignService migration decode ($id): $e');
+        return ConquestProgress.initial();
+      }
+    }
+
+    var merged = readKey(targetProfileId);
+    if (previousProfileId != null &&
+        previousProfileId.isNotEmpty &&
+        previousProfileId != targetProfileId) {
+      merged = merged.mergeWith(readKey(previousProfileId));
+    }
+    if (targetProfileId != 'guest') {
+      merged = merged.mergeWith(readKey('guest'));
+    }
+
+    _progress = merged;
+    _loadedProfileId = targetProfileId;
+    _initialized = true;
+    await prefs.setString(
+      '$_prefsPrefix$targetProfileId',
+      jsonEncode(_progress.toJson()),
+    );
+
+    final profile = ProfileService.instance.activeProfile;
+    if (profile != null && profile.id == targetProfileId) {
+      final mergedItems = <String>{
+        ...profile.unlockedItemIds,
+        ..._progress.unlockedTitles,
+        ..._progress.unlockedFrames,
+      };
+      if (mergedItems.length != profile.unlockedItemIds.length) {
+        profile.unlockedItemIds = mergedItems.toList();
+        await ProfileService.instance.saveActiveProfile();
+      }
+    }
+
+    notifyListeners();
+
+    if (syncWithCloud) {
+      unawaited(syncFromCloud().then((_) => flushPendingSync()));
+    }
+  }
+
   ConquestRpcInvoker? _resolveRpcInvoker() {
     if (rpcInvokerOverride != null) return rpcInvokerOverride;
     try {

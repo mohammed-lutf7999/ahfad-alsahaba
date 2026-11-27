@@ -590,14 +590,76 @@ void main() {
   });
 
   group('M28 Plan 13 v2 — Asset Budget, Pubspec & Historical Bank Audit', () {
-    test('assets/images/conquest/ includes Ch1 & Ch2 biomes, total < 2 MB, and assets_raw/ excluded', () {
+    test(
+      'Zero Data Loss: migrateAndSyncForProfile preserves offline guest conquest progress across Google sign-in ID change',
+      () async {
+        final svc = ConquestCampaignService.instance;
+        final guestId = ProfileService.instance.activeProfile!.id;
+
+        // Guest clears Stage 1 & Boss 5 offline before signing in
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 600,
+        );
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 5,
+          correctCount: 8,
+          totalQuestions: 8,
+          score: 1200,
+        );
+        expect(svc.progress.starsForStage(1, 1), 3);
+        expect(svc.progress.unlockedTitles, contains('title_conquest_ch1_b5'));
+
+        // Simulate signing in with Google -> activeProfile switches to a different cloud ID
+        const cloudProfileId = 'cloud_google_profile_999';
+        await svc.migrateAndSyncForProfile(
+          previousProfileId: guestId,
+          targetProfileId: cloudProfileId,
+          syncWithCloud: false,
+        );
+
+        // Reload cleanly for cloudProfileId -> zero data loss!
+        svc.resetForTesting();
+        final cloudProfile = PlayerProfile(
+          id: cloudProfileId,
+          name: 'فارس السحابة',
+          linkedUserId: 'uid-google-999',
+        );
+        await SharedPrefsService.saveProfilesJson(
+          PlayerProfile.profilesToJson([cloudProfile]),
+        );
+        await SharedPrefsService.setActiveProfileId(cloudProfileId);
+        await ProfileService.instance.init();
+        await svc.init(forceReload: true);
+
+        expect(svc.progress.starsForStage(1, 1), 3);
+        expect(svc.progress.starsForStage(1, 5), 3);
+        expect(svc.progress.unlockedTitles, contains('title_conquest_ch1_b5'));
+        expect(svc.progress.unlockedScrolls, contains('scroll_conquest_ch1_b5'));
+        expect(svc.progress.pendingStageEvents.length, 2);
+      },
+    );
+
+    test('assets/images/conquest/ includes all 4 bespoke biomes (zero temporary tint), total < 2 MB, and assets_raw/ excluded', () {
       final conquestDir = Directory('assets/images/conquest');
       expect(conquestDir.existsSync(), isTrue);
       expect(File('assets/images/conquest/ch1_hijaz_biome.webp').existsSync(), isTrue);
       expect(File('assets/images/conquest/ch2_levant_iraq_biome.webp').existsSync(), isTrue);
+      expect(File('assets/images/conquest/ch3_egypt_maghreb_biome.webp').existsSync(), isTrue);
+      expect(File('assets/images/conquest/ch4_andalus_biome.webp').existsSync(), isTrue);
+
+      for (final ch in ConquestChaptersCatalog.chapters) {
+        expect(ch.biomeTintColor, isNull,
+            reason: 'Chapter ${ch.id} should use bespoke biome art without temporary tint');
+        expect(File(ch.biomeAssetPath).existsSync(), isTrue);
+      }
 
       final files = conquestDir.listSync().whereType<File>().toList();
-      expect(files.length, greaterThanOrEqualTo(6));
+      expect(files.length, greaterThanOrEqualTo(8));
 
       var totalBytes = 0;
       for (final f in files) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/player_profile_model.dart';
 import '../local/shared_prefs_service.dart';
 import 'cloud_sync_service.dart';
+import 'conquest/conquest_campaign_service.dart';
 import 'profile/profile_merger.dart';
 
 /// Service for managing player profiles with cloud sync support.
@@ -208,8 +209,10 @@ class ProfileService extends ChangeNotifier {
         // Merge legacy SharedPrefs if any
         _mergeLegacySharedPrefsInto(cloudProfile);
 
+        String? previousLocalId;
         if (localIndex >= 0) {
           final localProfile = _profiles[localIndex];
+          previousLocalId = localProfile.id;
           // Preserve local ID and custom name if user customized it
           final scoreBeforeMerge = cloudProfile.totalScore;
           final starsBeforeMerge = cloudProfile.levelStars.length;
@@ -233,6 +236,12 @@ class ProfileService extends ChangeNotifier {
         _activeProfileId = cloudProfile.id;
         await _saveProfiles();
         await SharedPrefsService.setActiveProfileId(cloudProfile.id);
+
+        // Zero-Data-Loss: migrate any offline guest Conquest Map progress into cloudProfile.id
+        await ConquestCampaignService.instance.migrateAndSyncForProfile(
+          previousProfileId: previousLocalId,
+          targetProfileId: cloudProfile.id,
+        );
         
         debugPrint('Loaded & merged profile from cloud: ${cloudProfile.name}, score: ${cloudProfile.totalScore}');
         
@@ -256,6 +265,9 @@ class ProfileService extends ChangeNotifier {
         
         // Sync local progress to cloud
         await _cloudSync.syncProfileToCloud(existingLocal);
+        await ConquestCampaignService.instance.migrateAndSyncForProfile(
+          targetProfileId: existingLocal.id,
+        );
         
         _isSyncing = false;
         notifyListeners();
@@ -462,6 +474,7 @@ class ProfileService extends ChangeNotifier {
     if (_profiles.any((p) => p.id == profileId)) {
       _activeProfileId = profileId;
       await SharedPrefsService.setActiveProfileId(profileId);
+      await ConquestCampaignService.instance.init(forceReload: true);
       notifyListeners();
     }
   }
