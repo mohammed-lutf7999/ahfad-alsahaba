@@ -133,6 +133,7 @@ class CloudSyncService {
         'updated_at': DateTime.now().toIso8601String(),
       };
 
+      await ConquestCampaignService.instance.init();
       final pendingConquestCoins =
           ConquestCampaignService.instance.pendingUnreconciledCoins;
       final syncSafeCoins = (profile.coins - pendingConquestCoins)

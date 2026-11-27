@@ -203,8 +203,12 @@ class _ConquestMapViewportState extends State<ConquestMapViewport>
             ? widget.revealProgress
             : (isUnlocked ? 1.0 : 0.0);
 
+    final visibleStages = chapter.stages
+        .where((s) => !service.isStageHidden(chapter.id, s.stageNumber))
+        .toList();
+
     final starsByStage = <int, int>{
-      for (final s in chapter.stages)
+      for (final s in visibleStages)
         s.stageNumber: progress.starsForStage(chapter.id, s.stageNumber),
     };
 
@@ -258,7 +262,7 @@ class _ConquestMapViewportState extends State<ConquestMapViewport>
                       offset: Offset(parallaxOffsetX * 0.25, parallaxOffsetY * 0.25),
                       child: CustomPaint(
                         painter: ConquestPathPainter(
-                          stages: chapter.stages,
+                          stages: visibleStages,
                           starsByStage: starsByStage,
                           activeStageNumber:
                               widget.activeStage.chapterId == chapter.id
@@ -272,8 +276,7 @@ class _ConquestMapViewportState extends State<ConquestMapViewport>
                   ),
 
                   // LAYER 3: Elevated 2.5D Stage Nodes, Boss Shields & Chests
-                  ...chapter.stages.where((s) =>
-                      !service.isStageHidden(chapter.id, s.stageNumber)).map((stage) {
+                  ...visibleStages.map((stage) {
                     final nodeX = stage.x * width + parallaxOffsetX * 0.6;
                     final nodeY = stage.y * height + parallaxOffsetY * 0.6;
                     final stageComingSoon =

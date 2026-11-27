@@ -88,6 +88,9 @@ DECLARE
     v_stage_key TEXT;
     v_prev_stage_key TEXT;
     v_prev_boss_key TEXT;
+    v_level_overrides JSONB := '{}'::jsonb;
+    v_prev_idx INTEGER;
+    v_prev_status TEXT;
     v_prev_chapter_stars INTEGER := 0;
     v_curr_chapter_stars INTEGER := 0;
     v_old_stars INTEGER := 0;
@@ -171,13 +174,26 @@ BEGIN
         END IF;
     END IF;
 
-    -- Strict Sequential Stage Gate: Stage N > 1 requires Stage N-1 (>= 1 star)
+    -- Strict Sequential Stage Gate: Stage N > 1 requires previous non-hidden Stage (>= 1 star)
+    -- Automatically honors 024 CMS hidden level_overrides so players never hit a dead end.
     IF p_stage_number > 1 THEN
-        v_prev_stage_key := 'ch' || p_chapter_id::TEXT || '_s' || (p_stage_number - 1)::TEXT;
-        IF COALESCE((v_row.stage_stars ->> v_prev_stage_key)::INTEGER, 0) < 1 THEN
-            RAISE EXCEPTION 'Stage % in chapter % is locked: complete stage % first',
-                p_stage_number, p_chapter_id, (p_stage_number - 1);
-        END IF;
+        SELECT COALESCE(qc.level_overrides, '{}'::jsonb)
+        INTO v_level_overrides
+        FROM public.quiz_categories qc
+        WHERE qc.id = 'campaign_ch' || p_chapter_id::TEXT;
+
+        FOR v_prev_idx IN REVERSE (p_stage_number - 1)..1 LOOP
+            v_prev_status := COALESCE(v_level_overrides -> v_prev_idx::TEXT ->> 'status', 'open');
+            IF v_prev_status = 'hidden' THEN
+                CONTINUE;
+            END IF;
+            v_prev_stage_key := 'ch' || p_chapter_id::TEXT || '_s' || v_prev_idx::TEXT;
+            IF COALESCE((v_row.stage_stars ->> v_prev_stage_key)::INTEGER, 0) < 1 THEN
+                RAISE EXCEPTION 'Stage % in chapter % is locked: complete stage % first',
+                    p_stage_number, p_chapter_id, v_prev_idx;
+            END IF;
+            EXIT;
+        END LOOP;
     END IF;
 
     v_stage_key := 'ch' || p_chapter_id::TEXT || '_s' || p_stage_number::TEXT;
@@ -211,8 +227,12 @@ BEGIN
         v_coins_awarded := 30;
     END IF;
 
-    v_row.stage_stars := jsonb_set(v_row.stage_stars, ARRAY[v_stage_key], to_jsonb(v_new_stars), TRUE);
-    v_row.stage_best_scores := jsonb_set(v_row.stage_best_scores, ARRAY[v_stage_key], to_jsonb(v_new_score), TRUE);
+    IF v_new_stars > 0 THEN
+        v_row.stage_stars := jsonb_set(v_row.stage_stars, ARRAY[v_stage_key], to_jsonb(v_new_stars), TRUE);
+    END IF;
+    IF v_new_score > 0 THEN
+        v_row.stage_best_scores := jsonb_set(v_row.stage_best_scores, ARRAY[v_stage_key], to_jsonb(v_new_score), TRUE);
+    END IF;
 
     -- Exclusive Boss 5 & Boss 10 historical title + conquest scroll (Set Union)
     IF v_new_stars >= 1 AND p_stage_number IN (5, 10) THEN
@@ -269,6 +289,11 @@ BEGIN
         total_campaign_stars = v_total_stars,
         updated_at = NOW()
     WHERE p.user_id = v_uid;
+
+    -- Ensure user_progress row exists so brand-new players never drop first conquest coins
+    INSERT INTO public.user_progress (user_id)
+    VALUES (v_uid)
+    ON CONFLICT (user_id) DO NOTHING;
 
     IF v_coins_awarded > 0 THEN
         UPDATE public.user_progress up
@@ -392,6 +417,10 @@ BEGIN
     SET claimed_chests = array_append(p.claimed_chests, v_chest_key),
         updated_at = NOW()
     WHERE p.user_id = v_uid;
+
+    INSERT INTO public.user_progress (user_id)
+    VALUES (v_uid)
+    ON CONFLICT (user_id) DO NOTHING;
 
     IF v_coins > 0 THEN
         UPDATE public.user_progress up

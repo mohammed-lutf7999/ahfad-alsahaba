@@ -28,7 +28,8 @@ void main() {
 
   vec3 aqua = vec3(0.32, 0.85, 0.82);
   vec3 gold = vec3(0.95, 0.80, 0.42);
-  vec3 col = aqua * shimmer + gold * dust;
-  float alpha = clamp((shimmer + dust) * uIntensity, 0.0, 0.28);
+  float energy = shimmer + dust;
+  vec3 col = mix(aqua, gold, clamp(dust / max(energy, 0.0001), 0.0, 1.0));
+  float alpha = clamp(energy * uIntensity, 0.0, 0.28);
   fragColor = vec4(col * alpha, alpha);
 }

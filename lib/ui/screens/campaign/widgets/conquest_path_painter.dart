@@ -216,7 +216,7 @@ class _AtmospherePainter extends CustomPainter {
       canvas.drawRect(rect, Paint()..shader = shader);
     }
 
-    if (dayNightProgram != null && nightFactor > 0.02) {
+    if (dayNightProgram != null) {
       final shader = dayNightProgram!.fragmentShader();
       shader.setFloat(0, size.width);
       shader.setFloat(1, size.height);
