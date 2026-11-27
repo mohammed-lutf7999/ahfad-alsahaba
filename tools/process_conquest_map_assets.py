@@ -195,18 +195,72 @@ def seamless_vertical_blend(
     return out
 
 
-def save_biome_webp(src: Path, dst: Path, *, max_width: int = 720, max_kb: int = 220) -> int:
-    img = Image.open(src).convert("RGB")
-    if img.width > max_width:
-        new_h = int(round(img.height * max_width / img.width))
-        img = img.resize((max_width, new_h), Image.Resampling.LANCZOS)
+def _resize_biome(img: Image.Image, max_width: int = 720) -> Image.Image:
+    rgb = img.convert("RGB")
+    if rgb.width > max_width:
+        new_h = int(round(rgb.height * max_width / rgb.width))
+        rgb = rgb.resize((max_width, new_h), Image.Resampling.LANCZOS)
+    return rgb
 
+
+def feather_adjacent_seam(
+    lower_chapter: Image.Image,
+    upper_chapter: Image.Image,
+    *,
+    band_px: int = 48,
+) -> tuple[Image.Image, Image.Image]:
+    """Softly harmonizes the touching boundary between two stacked chapter tiles.
+
+    In the Portrait Conquest Map, Chapter N sits below Chapter N+1, so
+    `lower_chapter`'s TOP edge meets `upper_chapter`'s BOTTOM edge.
+    We blend each edge toward their shared midpoint strip (`alpha 0 -> 0.5`) so
+    the vertical scroll transition has zero harsh seam line while preserving
+    each tile's exact height and aspect ratio.
+    """
+    low = lower_chapter.copy()
+    up = upper_chapter.copy()
+    w = min(low.width, up.width)
+    band = max(12, min(band_px, low.height // 8, up.height // 8))
+
+    low_top = low.crop((0, 0, w, band))
+    up_bot = up.crop((0, up.height - band, w, up.height))
+    # Mirror-align the opposing seam rows to build a smooth meeting average
+    mid = Image.blend(low_top, up_bot, 0.5)
+
+    # For lower chapter top edge (y=0 meets seam -> 0.5 blend, fades to 0 at y=band)
+    mask_low = Image.new("L", (w, band))
+    ml = mask_low.load()
+    for y in range(band):
+        t = 1.0 - (y / max(1, band - 1))
+        val = int(round(255 * t))
+        for x in range(w):
+            ml[x, y] = val
+    low.paste(Image.composite(mid, low_top, mask_low), (0, 0))
+
+    # For upper chapter bottom edge (y=band-1 meets seam -> 0.5 blend, fades to 0 at y=0)
+    mask_up = Image.new("L", (w, band))
+    mu = mask_up.load()
+    for y in range(band):
+        t = y / max(1, band - 1)
+        val = int(round(255 * t))
+        for x in range(w):
+            mu[x, y] = val
+    up.paste(Image.composite(mid, up_bot, mask_up), (0, up.height - band))
+    return low, up
+
+
+def save_biome_image_webp(img: Image.Image, dst: Path, *, max_kb: int = 220) -> int:
     for quality in (84, 80, 76, 72, 68, 62):
         img.save(dst, format="WEBP", quality=quality, method=6)
         size = dst.stat().st_size
         if size <= max_kb * 1024:
             return size
     return dst.stat().st_size
+
+
+def save_biome_webp(src: Path, dst: Path, *, max_width: int = 720, max_kb: int = 220) -> int:
+    img = _resize_biome(Image.open(src), max_width=max_width)
+    return save_biome_image_webp(img, dst, max_kb=max_kb)
 
 
 def save_icon_webp(
@@ -232,15 +286,34 @@ def save_icon_webp(
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    biome_src = RAW_DIR / "ch1_hijaz_biome_9x16.jpg"
-    if not biome_src.exists():
-        print(f"Missing biome source: {biome_src}", file=sys.stderr)
+    biome_specs = [
+        ("ch1_hijaz_biome_9x16.jpg", "ch1_hijaz_biome.webp"),
+        ("ch2_levant_iraq_biome_9x16.jpg", "ch2_levant_iraq_biome.webp"),
+        ("ch3_egypt_maghreb_biome_9x16.jpg", "ch3_egypt_maghreb_biome.webp"),
+        ("ch4_andalus_biome_9x16.jpg", "ch4_andalus_biome.webp"),
+    ]
+
+    loaded_biomes: list[tuple[str, Image.Image]] = []
+    for raw_name, out_name in biome_specs:
+        src = RAW_DIR / raw_name
+        if src.exists():
+            loaded_biomes.append((out_name, _resize_biome(Image.open(src), max_width=720)))
+
+    if not loaded_biomes:
+        print(f"Missing biome sources in: {RAW_DIR}", file=sys.stderr)
         return 1
 
+    # Harmonize adjacent chapter seams seamlessly (Ch1 top <-> Ch2 bottom, etc.)
+    for i in range(len(loaded_biomes) - 1):
+        low_name, low_img = loaded_biomes[i]
+        up_name, up_img = loaded_biomes[i + 1]
+        low_img, up_img = feather_adjacent_seam(low_img, up_img, band_px=42)
+        loaded_biomes[i] = (low_name, low_img)
+        loaded_biomes[i + 1] = (up_name, up_img)
+
     sizes: dict[str, int] = {}
-    sizes["ch1_hijaz_biome.webp"] = save_biome_webp(
-        biome_src, OUT_DIR / "ch1_hijaz_biome.webp", max_width=720, max_kb=220
-    )
+    for out_name, img in loaded_biomes:
+        sizes[out_name] = save_biome_image_webp(img, OUT_DIR / out_name, max_kb=220)
 
     icon_specs = [
         ("icon_citadel_25d.jpg", "icon_citadel_25d.webp", 384, 24.0, 62.0),

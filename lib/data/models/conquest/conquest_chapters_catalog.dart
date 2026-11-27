@@ -8,10 +8,12 @@ import 'conquest_models.dart';
 class ConquestChaptersCatalog {
   ConquestChaptersCatalog._();
 
-  static const String _baseHijazBiome =
+  static const String _ch1HijazBiome =
       'assets/images/conquest/ch1_hijaz_biome.webp';
+  static const String _ch2LevantBiome =
+      'assets/images/conquest/ch2_levant_iraq_biome.webp';
 
-  static const List<Offset> _sCurveCoords = [
+  static const List<Offset> _ch1Coords = [
     Offset(0.34, 0.92), // Stage 1
     Offset(0.48, 0.83), // Stage 2
     Offset(0.58, 0.74), // Stage 3
@@ -22,6 +24,19 @@ class ConquestChaptersCatalog {
     Offset(0.39, 0.31), // Stage 8
     Offset(0.56, 0.21), // Stage 9
     Offset(0.52, 0.10), // Stage 10 (Boss 10 + Chest 500)
+  ];
+
+  static const List<Offset> _ch2Coords = [
+    Offset(0.32, 0.92), // Stage 1
+    Offset(0.42, 0.83), // Stage 2
+    Offset(0.55, 0.74), // Stage 3
+    Offset(0.50, 0.65), // Stage 4 (Chest 250)
+    Offset(0.44, 0.56), // Stage 5 (Boss Yarmouk)
+    Offset(0.57, 0.47), // Stage 6
+    Offset(0.49, 0.39), // Stage 7 (Chest Qadisiyah)
+    Offset(0.42, 0.30), // Stage 8
+    Offset(0.60, 0.21), // Stage 9
+    Offset(0.54, 0.11), // Stage 10 (Boss Jerusalem + Chest 500)
   ];
 
   static final List<ConquestChapter> chapters = [
@@ -59,7 +74,8 @@ class ConquestChaptersCatalog {
     String? bossScrollId,
     String? bossScrollTitle,
   }) {
-    final pos = _sCurveCoords[(num - 1).clamp(0, _sCurveCoords.length - 1)];
+    final coords = (ch == 2 || ch == 4) ? _ch2Coords : _ch1Coords;
+    final pos = coords[(num - 1).clamp(0, coords.length - 1)];
     final chestCoins = num == 4
         ? 250
         : num == 7
@@ -93,7 +109,7 @@ class ConquestChaptersCatalog {
       title: 'فجر الرسالة وبناء الدولة في الحجاز',
       subtitle: 'من غار حراء ودار الأرقم إلى بدر والفتح الأعظم لمكة',
       hijriSpan: '13 ق.هـ — 8 هـ',
-      biomeAssetPath: _baseHijazBiome,
+      biomeAssetPath: _ch1HijazBiome,
       chapterFrameId: 'frame_conquest_ch1',
       chapterFrameName: 'إطار راية الحجاز الذهبي',
       stages: [
@@ -219,8 +235,7 @@ class ConquestChaptersCatalog {
       title: 'فتوحات الشام والعراق وبيت المقدس',
       subtitle: 'عبقرية اليرموك والقادسية والعهدة العمرية في القدس',
       hijriSpan: '12 هـ — 16 هـ',
-      biomeAssetPath: _baseHijazBiome,
-      biomeTintColor: const Color(0xFFD5E6D3),
+      biomeAssetPath: _ch2LevantBiome,
       chapterFrameId: 'frame_conquest_ch2',
       chapterFrameName: 'إطار زيتون الشام والقدس',
       stages: [
@@ -346,7 +361,7 @@ class ConquestChaptersCatalog {
       title: 'مصر والمغرب الإسلامي',
       subtitle: 'من الفسطاط والإسكندرية إلى القيروان وشواطئ الأطلسي',
       hijriSpan: '19 هـ — 89 هـ',
-      biomeAssetPath: _baseHijazBiome,
+      biomeAssetPath: _ch1HijazBiome,
       biomeTintColor: const Color(0xFFD2E2EF),
       chapterFrameId: 'frame_conquest_ch3',
       chapterFrameName: 'إطار منارة الفسطاط والقيروان',
@@ -473,8 +488,8 @@ class ConquestChaptersCatalog {
       title: 'الأندلس وقرطبة: منارة الحضارة',
       subtitle: 'من عبور طارق بن زياد إلى ازدهار قرطبة والعلوم الأندلسية',
       hijriSpan: '92 هـ — 350 هـ',
-      biomeAssetPath: _baseHijazBiome,
-      biomeTintColor: const Color(0xFFEBDAB6),
+      biomeAssetPath: _ch2LevantBiome,
+      biomeTintColor: const Color(0xFFF3E2C6),
       chapterFrameId: 'frame_conquest_ch4',
       chapterFrameName: 'إطار قصر قرطبة الأندلسي',
       stages: [

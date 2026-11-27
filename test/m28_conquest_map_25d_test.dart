@@ -590,12 +590,14 @@ void main() {
   });
 
   group('M28 Plan 13 v2 — Asset Budget, Pubspec & Historical Bank Audit', () {
-    test('assets/images/conquest/ total < 2 MB and assets_raw/ excluded from pubspec.yaml', () {
+    test('assets/images/conquest/ includes Ch1 & Ch2 biomes, total < 2 MB, and assets_raw/ excluded', () {
       final conquestDir = Directory('assets/images/conquest');
       expect(conquestDir.existsSync(), isTrue);
+      expect(File('assets/images/conquest/ch1_hijaz_biome.webp').existsSync(), isTrue);
+      expect(File('assets/images/conquest/ch2_levant_iraq_biome.webp').existsSync(), isTrue);
 
       final files = conquestDir.listSync().whereType<File>().toList();
-      expect(files.length, greaterThanOrEqualTo(5));
+      expect(files.length, greaterThanOrEqualTo(6));
 
       var totalBytes = 0;
       for (final f in files) {
@@ -611,42 +613,46 @@ void main() {
       expect(pubspec.contains('assets/shaders/day_night_grade.frag'), isTrue);
     });
 
-    test('campaign_ch1.json contains >= 60 unique verified questions across stages 1..10 with explanations', () {
-      final bankFile = File('assets/questions/campaign_ch1.json');
-      expect(bankFile.existsSync(), isTrue);
-
-      final json = jsonDecode(bankFile.readAsStringSync()) as Map<String, dynamic>;
-      final levels = json['levels'] as Map<String, dynamic>;
-      expect(levels.keys.length, 10);
-
+    test('All 4 campaign chapter banks (ch1..ch4) contain 256 unique verified questions across 40 stages', () {
       final seenIds = <String>{};
       final seenTexts = <String>{};
       var totalCount = 0;
 
-      for (var lv = 1; lv <= 10; lv++) {
-        final list = levels['$lv'] as List<dynamic>;
-        final expectedMin = (lv == 5 || lv == 10) ? 8 : 6;
-        expect(list.length, greaterThanOrEqualTo(expectedMin));
-        for (final raw in list) {
-          final q = raw as Map<String, dynamic>;
-          final id = (q['id'] ?? '').toString().trim();
-          final text = (q['question'] ?? '').toString().trim();
-          final options = (q['options'] as List).cast<String>();
-          final correct = q['correct'] as int;
-          final explanation = (q['explanation'] ?? '').toString().trim();
+      for (var ch = 1; ch <= 4; ch++) {
+        final bankFile = File('assets/questions/campaign_ch$ch.json');
+        expect(bankFile.existsSync(), isTrue, reason: 'Missing campaign_ch$ch.json');
 
-          expect(id, isNotEmpty);
-          expect(seenIds.add(id), isTrue, reason: 'Duplicate question id: $id');
-          expect(text, isNotEmpty);
-          expect(seenTexts.add(text), isTrue, reason: 'Duplicate question text: $text');
-          expect(options.length, 4);
-          expect(correct, inInclusiveRange(0, 3));
-          expect(explanation, isNotEmpty, reason: 'Missing explanation for $id');
-          totalCount++;
+        final json =
+            jsonDecode(bankFile.readAsStringSync()) as Map<String, dynamic>;
+        final levels = json['levels'] as Map<String, dynamic>;
+        expect(levels.keys.length, 10);
+
+        for (var lv = 1; lv <= 10; lv++) {
+          final list = levels['$lv'] as List<dynamic>;
+          final expectedMin = (lv == 5 || lv == 10) ? 8 : 6;
+          expect(list.length, greaterThanOrEqualTo(expectedMin));
+          for (final raw in list) {
+            final q = raw as Map<String, dynamic>;
+            final id = (q['id'] ?? '').toString().trim();
+            final text = (q['question'] ?? '').toString().trim();
+            final options = (q['options'] as List).cast<String>();
+            final correct = q['correct'] as int;
+            final explanation = (q['explanation'] ?? '').toString().trim();
+
+            expect(id, isNotEmpty);
+            expect(seenIds.add(id), isTrue, reason: 'Duplicate question id: $id');
+            expect(text, isNotEmpty);
+            expect(seenTexts.add(text), isTrue, reason: 'Duplicate question text: $text');
+            expect(options.length, 4);
+            expect(options.toSet().length, 4, reason: 'Duplicate options in $id');
+            expect(correct, inInclusiveRange(0, 3));
+            expect(explanation, isNotEmpty, reason: 'Missing explanation for $id');
+            totalCount++;
+          }
         }
       }
 
-      expect(totalCount, greaterThanOrEqualTo(60));
+      expect(totalCount, 256);
     });
   });
 }
