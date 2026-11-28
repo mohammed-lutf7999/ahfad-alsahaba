@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 /// Floating overlay layer rendering incoming chivalric quick phrases & animated emoji reactions.
 class OnlineReactionsOverlay extends StatelessWidget {
@@ -19,6 +19,7 @@ class OnlineReactionsOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Stack(
       children: [
         if (incomingQuickPhrase != null)
@@ -29,19 +30,19 @@ class OnlineReactionsOverlay extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppTheme.primaryDark.withValues(alpha: 0.92),
+                color: customTheme.surfaceCard.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppTheme.accentColor.withValues(alpha: 0.7),
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.7),
                 ),
               ),
               child: Text(
                 incomingQuickPhrase!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Cairo',
-                  color: Colors.white,
+                  color: customTheme.textLight,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -62,10 +63,10 @@ class OnlineReactionsOverlay extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black87,
+                    color: customTheme.deepBackground.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: Colors.amberAccent.withValues(alpha: 0.5),
+                      color: customTheme.sovereignAccent.withValues(alpha: 0.55),
                     ),
                   ),
                   child: Text(

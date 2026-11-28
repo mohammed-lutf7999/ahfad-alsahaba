@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../chat/widgets/quick_phrases_bar.dart';
@@ -42,6 +42,8 @@ class OnlineQuestionBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final quickPhrasesEnabled =
         AppControlService.instance.featureFlagsNotifier.value.quickPhrases;
 
@@ -49,7 +51,7 @@ class OnlineQuestionBoard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Column(
         children: [
-          _buildQuestionCard(question.questionText),
+          _buildQuestionCard(question.questionText, customTheme),
           const SizedBox(height: 10),
           GameTacticalPowerUpsBar(
             question: question,
@@ -79,19 +81,18 @@ class OnlineQuestionBoard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: showQuickPhrases
-                            ? AppTheme.accentColor
-                            : Colors.white.withValues(alpha: 0.1),
+                            ? accent
+                            : customTheme.surfaceCard.withValues(alpha: 0.72),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: AppTheme.accentColor.withValues(alpha: 0.5),
+                          color: accent.withValues(alpha: 0.55),
                         ),
                       ),
                       child: Icon(
                         Icons.chat_rounded,
                         size: 18,
-                        color: showQuickPhrases
-                            ? AppTheme.primaryDark
-                            : AppTheme.accentColor,
+                        color:
+                            showQuickPhrases ? customTheme.onAccent : accent,
                       ),
                     ),
                   ),
@@ -114,6 +115,7 @@ class OnlineQuestionBoard extends StatelessWidget {
               i,
               question.options[i],
               question.correctAnswerIndex,
+              customTheme,
             );
           }),
         ],
@@ -121,19 +123,19 @@ class OnlineQuestionBoard extends StatelessWidget {
     );
   }
 
-  Widget _buildQuestionCard(String text) {
+  Widget _buildQuestionCard(String text, AppCustomTheme customTheme) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: customTheme.surfaceElevated.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+        border: Border.all(color: customTheme.borderAccent),
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: customTheme.textLight,
           fontSize: 20,
           height: 1.5,
           fontFamily: 'Cairo',
@@ -143,23 +145,30 @@ class OnlineQuestionBoard extends StatelessWidget {
     );
   }
 
-  Widget _buildOptionButton(int index, String text, int correctIndex) {
+  Widget _buildOptionButton(
+    int index,
+    String text,
+    int correctIndex,
+    AppCustomTheme customTheme,
+  ) {
+    final accent = customTheme.sovereignAccent;
     final isSelected = selectedAnswer == index;
     final isCorrect = index == correctIndex;
 
-    Color color = Colors.white.withValues(alpha: 0.05);
-    Color borderColor = Colors.white.withValues(alpha: 0.1);
+    Color color = customTheme.surfaceCard.withValues(alpha: 0.75);
+    Color borderColor = customTheme.borderSubtle;
 
     if (isAnswered) {
       if (isCorrect) {
-        color = Colors.green.withValues(alpha: 0.3);
-        borderColor = Colors.green;
+        color = const Color(0xFF10B981).withValues(alpha: 0.28);
+        borderColor = const Color(0xFF4ADE80);
       } else if (isSelected) {
-        color = Colors.red.withValues(alpha: 0.3);
-        borderColor = Colors.red;
+        color = const Color(0xFFEF4444).withValues(alpha: 0.28);
+        borderColor = const Color(0xFFF87171);
       }
     } else if (isSelected) {
-      color = AppTheme.accentColor.withValues(alpha: 0.3);
+      color = accent.withValues(alpha: 0.28);
+      borderColor = accent;
     }
 
     return GestureDetector(
@@ -180,13 +189,15 @@ class OnlineQuestionBoard extends StatelessWidget {
               height: 30,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: borderColor.withValues(alpha: 0.3),
+                color: borderColor.withValues(alpha: 0.25),
               ),
               child: Center(
                 child: Text(
                   String.fromCharCode(65 + index),
                   style: TextStyle(
-                    color: borderColor,
+                    color: isAnswered || isSelected
+                        ? borderColor
+                        : customTheme.textLight,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -196,13 +207,13 @@ class OnlineQuestionBoard extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
+                style: TextStyle(color: customTheme.textLight, fontSize: 16),
               ),
             ),
             if (isAnswered && isCorrect)
-              const Icon(Icons.check_circle, color: Colors.green),
+              const Icon(Icons.check_circle, color: Color(0xFF4ADE80)),
             if (isAnswered && isSelected && !isCorrect)
-              const Icon(Icons.cancel, color: Colors.red),
+              const Icon(Icons.cancel, color: Color(0xFFF87171)),
           ],
         ),
       ),

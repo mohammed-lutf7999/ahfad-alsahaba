@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import 'pin_code_boxes_widget.dart';
 
 /// Create-room & Join-room cards rendered inside [PrivateRoomHubScreen].
@@ -16,13 +16,15 @@ class PrivateRoomCreateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.primaryDark.withValues(alpha: 0.6),
+        color: customTheme.surfaceCard.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+        border: Border.all(color: customTheme.borderAccent),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10),
         ],
@@ -31,7 +33,7 @@ class PrivateRoomCreateCard extends StatelessWidget {
         children: [
           _HubCardHeader(
             icon: Icons.add_home_work_rounded,
-            color: AppTheme.accentColor,
+            color: accent,
             title: 'إنشاء غرفة جديدة',
             subtitle: 'أنشئ كوداً وادعُ صديقك عبر واتساب',
           ),
@@ -41,8 +43,8 @@ class PrivateRoomCreateCard extends StatelessWidget {
             height: 48,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.accentColor,
-                foregroundColor: AppTheme.primaryDark,
+                backgroundColor: accent,
+                foregroundColor: customTheme.onAccent,
                 elevation: 3,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -52,12 +54,12 @@ class PrivateRoomCreateCard extends StatelessWidget {
               ),
               onPressed: isCreating ? null : onCreate,
               icon: isCreating
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppTheme.primaryDark,
+                        color: customTheme.onAccent,
                       ),
                     )
                   : const Icon(Icons.castle_rounded, size: 20),
@@ -101,13 +103,15 @@ class PrivateRoomJoinCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.primaryDark.withValues(alpha: 0.6),
+        color: customTheme.surfaceCard.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: customTheme.borderSubtle),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10),
         ],
@@ -131,15 +135,15 @@ class PrivateRoomJoinCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: onPasteCode,
-              icon: const Icon(
+              icon: Icon(
                 Icons.paste_rounded,
                 size: 16,
-                color: AppTheme.accentColor,
+                color: accent,
               ),
-              label: const Text(
+              label: Text(
                 'لصق الكود من الحافظة',
                 style: TextStyle(
-                  color: AppTheme.accentColor,
+                  color: accent,
                   fontSize: 12,
                   fontFamily: 'Cairo',
                 ),

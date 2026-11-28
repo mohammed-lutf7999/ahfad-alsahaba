@@ -7,13 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:ahfad_alsahaba/core/size_config.dart';
+import 'package:ahfad_alsahaba/core/app_theme.dart';
+import 'package:ahfad_alsahaba/core/theme/app_custom_theme.dart';
 import 'package:ahfad_alsahaba/data/local/shared_prefs_service.dart';
+import 'package:ahfad_alsahaba/data/models/app_control_models.dart';
 import 'package:ahfad_alsahaba/data/models/cms_models.dart';
 import 'package:ahfad_alsahaba/data/models/conquest/conquest_chapters_catalog.dart';
 import 'package:ahfad_alsahaba/data/models/conquest/conquest_models.dart';
 import 'package:ahfad_alsahaba/data/models/player_profile_model.dart';
 import 'package:ahfad_alsahaba/data/models/question_model.dart';
 import 'package:ahfad_alsahaba/data/models/store_item_model.dart';
+import 'package:ahfad_alsahaba/data/services/app_control_service.dart';
 import 'package:ahfad_alsahaba/data/services/cloud_sync_service.dart';
 import 'package:ahfad_alsahaba/data/services/cms_cache_service.dart';
 import 'package:ahfad_alsahaba/data/services/conquest/conquest_campaign_service.dart';
@@ -23,7 +28,10 @@ import 'package:ahfad_alsahaba/logic/game_controller.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_battle_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_map_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_shader_controller.dart';
+import 'package:ahfad_alsahaba/ui/screens/campaign/widgets/conquest_map_viewport.dart';
+import 'package:ahfad_alsahaba/ui/screens/home/widgets/home_start_button.dart';
 import 'package:ahfad_alsahaba/ui/widgets/avatar_frame/royal_frame_style.dart';
+import 'package:ahfad_alsahaba/ui/widgets/royal_coin_icon.dart';
 
 void _configureAndroid15PortraitViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -980,6 +988,136 @@ void main() {
           ConquestCampaignService.instance.progress.pendingStageEvents.length,
           1,
         );
+      },
+    );
+
+    test(
+      'All 40 Conquest stages stay on 9:16 caravan roads with zero Stage 9/10 clamp collision',
+      () {
+        const h = ConquestMapViewport.chapterHeight;
+        expect(h, inInclusiveRange(820.0, 860.0));
+
+        for (final chapter in ConquestChaptersCatalog.chapters) {
+          expect(chapter.stages.length, 10);
+          double? prevTop;
+          for (final stage in chapter.stages) {
+            expect(
+              stage.y,
+              inInclusiveRange(0.17, 0.91),
+              reason: 'Ch${chapter.id} S${stage.stageNumber} y out of [0.17..0.91]',
+            );
+            final rawTop = stage.y * h - (stage.isBoss ? 59.0 : 51.0);
+            final clampedTop = rawTop.clamp(82.0, h - 108.0);
+            if (stage.stageNumber == 10) {
+              expect(
+                rawTop,
+                greaterThan(82.0),
+                reason: 'Ch${chapter.id} Boss Stage 10 must not hit top clamp 82.0',
+              );
+            }
+            if (prevTop != null) {
+              final verticalGap = prevTop - clampedTop;
+              expect(
+                verticalGap,
+                greaterThanOrEqualTo(stage.stageNumber == 10 ? 70.0 : 59.5),
+                reason:
+                    'Ch${chapter.id} S${stage.stageNumber - 1}->S${stage.stageNumber} vertical separation too tight ($verticalGap dp)',
+              );
+            }
+            prevTop = clampedTop;
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'ConquestMapScreen HUD displays RoyalCoinIcon and zero legacy dollar icons',
+      (WidgetTester tester) async {
+        _configureAndroid15PortraitViewport(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.andalusianGold),
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: ConquestMapScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(RoyalCoinIcon), findsWidgets);
+        expect(find.byIcon(Icons.monetization_on_rounded), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'HomeStartButton Pyramid 1+2 renders zero-overflow on 360x800dp RTL and respects onlineAllowed guard',
+      (WidgetTester tester) async {
+        _configureAndroid15PortraitViewport(tester);
+        final prevFlags = AppControlService.instance.featureFlagsNotifier.value;
+        addTearDown(() {
+          AppControlService.instance.featureFlagsNotifier.value = prevFlags;
+        });
+
+        var startTapped = false;
+        var mapTapped = false;
+        var onlineTapped = false;
+
+        AppControlService.instance.featureFlagsNotifier.value =
+            const AppFeatureFlags(onlineMultiplayer: true);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.emeraldBanner),
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Builder(
+                builder: (context) {
+                  SizeConfig().init(context);
+                  return Scaffold(
+                    body: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: HomeStartButton(
+                          onTap: () => startTapped = true,
+                          onConquestMapTap: () => mapTapped = true,
+                          onOnlineBattleTap: () => onlineTapped = true,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(find.byKey(const ValueKey('home_start_challenge_btn')), findsOneWidget);
+        expect(find.byKey(const ValueKey('home_conquest_map_btn')), findsOneWidget);
+        expect(find.byKey(const ValueKey('home_online_battle_btn')), findsOneWidget);
+        expect(find.byKey(const ValueKey('home_online_live_dot')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const ValueKey('home_start_challenge_btn')));
+        await tester.tap(find.byKey(const ValueKey('home_conquest_map_btn')));
+        await tester.tap(find.byKey(const ValueKey('home_online_battle_btn')));
+        expect(startTapped, isTrue);
+        expect(mapTapped, isTrue);
+        expect(onlineTapped, isTrue);
+
+        // Disable onlineMultiplayer flag -> live dot hides & callback is blocked!
+        onlineTapped = false;
+        AppControlService.instance.featureFlagsNotifier.value =
+            const AppFeatureFlags(onlineMultiplayer: false);
+        await tester.pump(const Duration(milliseconds: 150));
+
+        expect(find.byKey(const ValueKey('home_online_live_dot')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('home_online_battle_btn')));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(onlineTapped, isFalse);
+        expect(tester.takeException(), isNull);
       },
     );
   });

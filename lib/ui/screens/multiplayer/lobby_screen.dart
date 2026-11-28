@@ -2,9 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/app_constants.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/network_error_formatter.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/player_level_model.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/multiplayer_service.dart';
@@ -327,9 +327,11 @@ class _LobbyScreenState extends State<LobbyScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: LobbyRadarView(
             radarController: _radarController,

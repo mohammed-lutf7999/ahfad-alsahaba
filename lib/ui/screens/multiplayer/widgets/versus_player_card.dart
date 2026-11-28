@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/arena_model.dart';
 import '../../../../data/models/player_level_model.dart';
 import '../../../widgets/animated_avatar_frame.dart';
@@ -41,12 +42,13 @@ class VersusPlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Container(
       width: double.infinity,
       color: tintColor.withValues(alpha: 0.08),
       child: Center(
         child: isLoading
-            ? const CircularProgressIndicator(color: Colors.white)
+            ? CircularProgressIndicator(color: customTheme.sovereignAccent)
             : SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(
@@ -63,8 +65,8 @@ class VersusPlayerCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Text(
                         name,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: customTheme.textLight,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Cairo',
@@ -82,8 +84,8 @@ class VersusPlayerCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'النقاط: $score  •  🏆 $trophies (${arena.name})',
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: customTheme.textMuted,
                         fontSize: 12,
                         fontFamily: 'Cairo',
                       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ahfad_alsahaba/data/services/multiplayer_service.dart';
 import 'package:ahfad_alsahaba/ui/screens/multiplayer/widgets/game_match_result_dialog.dart';
+import 'package:ahfad_alsahaba/ui/widgets/royal_coin_icon.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,7 +65,8 @@ void main() {
       expect(find.text('انتهت المباراة!'), findsOneWidget);
       expect(find.text('🎉 أنت الفائز!'), findsOneWidget);
       expect(find.text('+25 كأساً 🏆 (1250)'), findsOneWidget);
-      expect(find.text('+50 🪙 دنانير الفتح'), findsOneWidget);
+      expect(find.byType(RoyalCoinIcon), findsOneWidget);
+      expect(find.text('+50 دنانير الفتح'), findsOneWidget);
 
       // Verify Score cards
       expect(find.text('أنت'), findsOneWidget);

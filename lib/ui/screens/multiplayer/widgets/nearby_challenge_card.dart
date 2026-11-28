@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/nearby_service.dart' as nearby;
 
 class NearbySearchIndicator extends StatelessWidget {
@@ -14,6 +14,8 @@ class NearbySearchIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: Column(
@@ -33,8 +35,7 @@ class NearbySearchIndicator extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppTheme.accentColor
-                              .withValues(alpha: 1 - progress),
+                          color: accent.withValues(alpha: 1 - progress),
                           width: 2,
                         ),
                       ),
@@ -44,11 +45,11 @@ class NearbySearchIndicator extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.accentColor.withValues(alpha: 0.2),
+                      color: accent.withValues(alpha: 0.2),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.search_rounded,
-                      color: AppTheme.accentColor,
+                      color: accent,
                       size: 40,
                     ),
                   ),
@@ -60,7 +61,7 @@ class NearbySearchIndicator extends StatelessWidget {
           Text(
             isSearching ? 'جاري البحث...' : 'ابحث عن تحديات قريبة',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
+              color: customTheme.textMuted,
               fontSize: 14,
             ),
           ),
@@ -84,6 +85,8 @@ class NearbyChallengeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: GestureDetector(
@@ -93,14 +96,12 @@ class NearbyChallengeCard extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                AppTheme.accentColor.withValues(alpha: 0.15),
-                AppTheme.accentColor.withValues(alpha: 0.05),
+                customTheme.surfaceElevated.withValues(alpha: 0.85),
+                customTheme.surfaceCard.withValues(alpha: 0.85),
               ],
             ),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppTheme.accentColor.withValues(alpha: 0.3),
-            ),
+            border: Border.all(color: customTheme.borderAccent),
           ),
           child: Row(
             children: [
@@ -109,7 +110,7 @@ class NearbyChallengeCard extends StatelessWidget {
                 height: 50,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppTheme.accentColor.withValues(alpha: 0.2),
+                  color: accent.withValues(alpha: 0.2),
                 ),
                 child: const Center(
                   child: Text('👤', style: TextStyle(fontSize: 24)),
@@ -122,8 +123,8 @@ class NearbyChallengeCard extends StatelessWidget {
                   children: [
                     Text(
                       challenge.hostName,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: customTheme.textLight,
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
                       ),
@@ -134,14 +135,14 @@ class NearbyChallengeCard extends StatelessWidget {
                         Icon(
                           Icons.wifi_rounded,
                           size: 14,
-                          color: Colors.green.withValues(alpha: 0.8),
+                          color: const Color(0xFF4ADE80).withValues(alpha: 0.9),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           'متاح للانضمام',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.5),
+                            color: customTheme.textMuted,
                           ),
                         ),
                       ],
@@ -153,24 +154,22 @@ class NearbyChallengeCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.accentLight, AppTheme.accentColor],
-                  ),
+                  gradient: customTheme.buttonGradient,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: isConnecting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                          color: AppTheme.primaryDark,
+                          color: customTheme.onAccent,
                           strokeWidth: 2,
                         ),
                       )
-                    : const Text(
+                    : Text(
                         'انضم',
                         style: TextStyle(
-                          color: AppTheme.primaryDark,
+                          color: customTheme.onAccent,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

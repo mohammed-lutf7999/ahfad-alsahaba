@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 /// Styled menu card for a multiplayer/challenge mode entry on [ChallengeMenuScreen].
 class ChallengeModeCard extends StatelessWidget {
@@ -110,6 +110,8 @@ class ChallengeVsEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       width: 120,
       height: 120,
@@ -117,13 +119,13 @@ class ChallengeVsEmblem extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            AppTheme.accentColor.withValues(alpha: 0.3),
+            accent.withValues(alpha: 0.3),
             Colors.transparent,
           ],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.accentColor.withValues(alpha: 0.3),
+            color: accent.withValues(alpha: 0.3),
             blurRadius: 30,
             spreadRadius: 5,
           ),
@@ -131,8 +133,8 @@ class ChallengeVsEmblem extends StatelessWidget {
       ),
       child: Center(
         child: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [AppTheme.accentLight, AppTheme.accentColor],
+          shaderCallback: (bounds) => LinearGradient(
+            colors: [customTheme.secondaryAccent, accent],
           ).createShader(bounds),
           child: const Text(
             'VS',

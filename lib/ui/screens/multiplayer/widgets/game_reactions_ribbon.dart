@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 /// شريط التفاعلات والإيموجي التنافسي المباشر
 class GameReactionsRibbon extends StatelessWidget {
@@ -11,14 +12,15 @@ class GameReactionsRibbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     const emojis = ['🔥', '👏', '🎯', '🤝', '😂'];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: customTheme.surfaceCard.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: customTheme.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

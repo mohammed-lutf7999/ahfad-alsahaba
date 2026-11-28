@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/challenge_config.dart';
 import '../../../data/services/challenge_game_service.dart';
 import 'multiplayer_quiz_screen.dart';
@@ -66,32 +66,39 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen>
   }
 
   Future<void> _showExitDialog() async {
+    final customTheme = AppCustomTheme.of(context);
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.primaryColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        backgroundColor: customTheme.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: customTheme.borderAccent),
+        ),
+        title: Text(
           'مغادرة الغرفة؟',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: customTheme.textLight),
           textAlign: TextAlign.center,
         ),
-        content: const Text(
+        content: Text(
           'سيتم إلغاء التحدي وإخراج جميع اللاعبين',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: customTheme.textMuted),
           textAlign: TextAlign.center,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
+            child: Text(
               'البقاء',
-              style: TextStyle(color: AppTheme.accentColor),
+              style: TextStyle(color: customTheme.sovereignAccent),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('مغادرة', style: TextStyle(color: Colors.red)),
+            child: const Text(
+              'مغادرة',
+              style: TextStyle(color: Color(0xFFF87171)),
+            ),
           ),
         ],
       ),
@@ -106,6 +113,7 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final gameService = ChallengeGameService.instance;
     final config = gameService.config;
     final players = gameService.players;
@@ -117,12 +125,13 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen>
         await _showExitDialog();
       },
       child: Scaffold(
+        backgroundColor: customTheme.deepBackground,
         body: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+          decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
           child: SafeArea(
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(customTheme),
                 if (config != null) WaitingRoomChallengeInfo(config: config),
                 const SizedBox(height: 20),
                 Expanded(
@@ -143,7 +152,8 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(AppCustomTheme customTheme) {
+    final accent = customTheme.sovereignAccent;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
@@ -155,18 +165,18 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.goldGradient,
+                    gradient: customTheme.buttonGradient,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.accentColor.withAlpha(80),
+                        color: accent.withAlpha(80),
                         blurRadius: 10,
                       ),
                     ],
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.people_rounded,
-                    color: AppTheme.primaryDark,
+                    color: customTheme.onAccent,
                     size: 22,
                   ),
                 ),
@@ -176,8 +186,8 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen>
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: ShaderMask(
-                      shaderCallback: (bounds) => const LinearGradient(
-                        colors: [AppTheme.accentLight, AppTheme.accentColor],
+                      shaderCallback: (bounds) => LinearGradient(
+                        colors: [customTheme.secondaryAccent, accent],
                       ).createShader(bounds),
                       child: const Text(
                         'غرفة الانتظار',

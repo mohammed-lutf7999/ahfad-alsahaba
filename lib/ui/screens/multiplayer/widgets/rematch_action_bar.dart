@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 enum RematchUIState {
   idle,
@@ -31,6 +31,9 @@ class RematchActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
+    final onAccent = customTheme.onAccent;
     if (rematchState == RematchUIState.receivedOffer) {
       return Row(
         children: [
@@ -105,15 +108,15 @@ class RematchActionBar extends StatelessWidget {
         height: 48,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.accentColor,
-            foregroundColor: AppTheme.primaryDark,
+            backgroundColor: accent,
+            foregroundColor: onAccent,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
           ),
           onPressed: null,
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SizedBox(
@@ -121,10 +124,10 @@ class RematchActionBar extends StatelessWidget {
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppTheme.primaryDark,
+                  color: onAccent,
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -133,7 +136,7 @@ class RematchActionBar extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Cairo',
-                      color: AppTheme.primaryDark,
+                      color: onAccent,
                       height: 1.2,
                     ),
                   ),
@@ -154,8 +157,8 @@ class RematchActionBar extends StatelessWidget {
             height: 48,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.accentColor.withValues(alpha: 0.8),
-                foregroundColor: AppTheme.primaryDark,
+                backgroundColor: accent.withValues(alpha: 0.8),
+                foregroundColor: onAccent,
                 elevation: 2,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -166,12 +169,12 @@ class RematchActionBar extends StatelessWidget {
                 ),
               ),
               onPressed: null,
-              icon: const SizedBox(
+              icon: SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppTheme.primaryDark,
+                  color: onAccent,
                 ),
               ),
               label: Text(
@@ -191,8 +194,8 @@ class RematchActionBar extends StatelessWidget {
             height: 48,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.accentColor,
-                foregroundColor: AppTheme.primaryDark,
+                backgroundColor: accent,
+                foregroundColor: onAccent,
                 elevation: 3,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

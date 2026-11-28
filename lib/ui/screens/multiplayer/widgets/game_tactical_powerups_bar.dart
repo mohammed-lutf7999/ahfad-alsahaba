@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 import '../../../../data/services/progression_service.dart';
 
@@ -24,6 +25,7 @@ class GameTacticalPowerUpsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppCustomTheme.of(context).sovereignAccent;
     final hasInsight = ProgressionService.instance.hasItem('powerup_insight');
     final hasShield = ProgressionService.instance.hasItem('powerup_shield');
     final hasXpBanner = ProgressionService.instance.hasItem('powerup_xp_banner');
@@ -67,12 +69,10 @@ class GameTacticalPowerUpsBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: isInsightDisabled
                   ? Colors.white.withValues(alpha: 0.06)
-                  : const Color(0xFFFFD700).withValues(alpha: 0.2),
+                  : accent.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isInsightDisabled
-                    ? Colors.white24
-                    : const Color(0xFFFFD700),
+                color: isInsightDisabled ? Colors.white24 : accent,
               ),
             ),
             child: Row(
@@ -81,17 +81,13 @@ class GameTacticalPowerUpsBar extends StatelessWidget {
                 Icon(
                   Icons.lightbulb_rounded,
                   size: 16,
-                  color: isInsightDisabled
-                      ? Colors.white38
-                      : const Color(0xFFFFD700),
+                  color: isInsightDisabled ? Colors.white38 : accent,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   hasInsight ? 'بصيرة القائد (متاحة)' : 'بصيرة القائد (نفدت)',
                   style: TextStyle(
-                    color: isInsightDisabled
-                        ? Colors.white38
-                        : const Color(0xFFFFD700),
+                    color: isInsightDisabled ? Colors.white38 : accent,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Cairo',

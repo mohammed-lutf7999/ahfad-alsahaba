@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../widgets/animated_avatar_frame.dart';
 import '../../../widgets/avatar_selector.dart';
 
@@ -39,13 +39,15 @@ class OnlineScoreboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final isUrgent = timeLeft <= 5;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          color: Colors.black26,
+          color: customTheme.surfaceCard.withValues(alpha: 0.55),
           child: Row(
             children: [
               // Me
@@ -66,8 +68,8 @@ class OnlineScoreboardHeader extends StatelessWidget {
                         children: [
                           Text(
                             myName,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: customTheme.textLight,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                               fontFamily: 'Cairo',
@@ -77,8 +79,8 @@ class OnlineScoreboardHeader extends StatelessWidget {
                           ),
                           Text(
                             '$myScore',
-                            style: const TextStyle(
-                              color: AppTheme.accentColor,
+                            style: TextStyle(
+                              color: accent,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -103,17 +105,21 @@ class OnlineScoreboardHeader extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: isUrgent
-                            ? Colors.red.withValues(alpha: 0.3)
-                            : Colors.white.withValues(alpha: 0.12),
+                            ? const Color(0xFFEF4444).withValues(alpha: 0.3)
+                            : customTheme.surfaceElevated.withValues(alpha: 0.72),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isUrgent ? Colors.red : Colors.white30,
+                          color: isUrgent
+                              ? const Color(0xFFF87171)
+                              : customTheme.borderAccent,
                         ),
                       ),
                       child: Text(
                         '$timeLeft',
                         style: TextStyle(
-                          color: isUrgent ? Colors.red : Colors.white,
+                          color: isUrgent
+                              ? const Color(0xFFF87171)
+                              : customTheme.textLight,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -122,8 +128,8 @@ class OnlineScoreboardHeader extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'سؤال ${currentQuestionIndex + 1}/$totalQuestions',
-                      style: const TextStyle(
-                        color: Colors.white60,
+                      style: TextStyle(
+                        color: customTheme.textMuted,
                         fontSize: 11,
                         fontFamily: 'Cairo',
                       ),
@@ -144,8 +150,8 @@ class OnlineScoreboardHeader extends StatelessWidget {
                         children: [
                           Text(
                             opponentName,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: customTheme.textLight,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                               fontFamily: 'Cairo',
@@ -157,7 +163,7 @@ class OnlineScoreboardHeader extends StatelessWidget {
                           Text(
                             '$opponentScore',
                             style: const TextStyle(
-                              color: Colors.redAccent,
+                              color: Color(0xFFF87171),
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -170,7 +176,7 @@ class OnlineScoreboardHeader extends StatelessWidget {
                                   ? (opponentQuestionIndex / totalQuestions)
                                   : 0,
                               backgroundColor: Colors.white10,
-                              color: Colors.redAccent,
+                              color: const Color(0xFFF87171),
                             ),
                           ),
                         ],
@@ -191,7 +197,7 @@ class OnlineScoreboardHeader extends StatelessWidget {
             return LinearProgressIndicator(
               value: 1 - progressAnimation.value,
               backgroundColor: Colors.white10,
-              color: isUrgent ? Colors.red : AppTheme.accentColor,
+              color: isUrgent ? const Color(0xFFF87171) : accent,
               minHeight: 4,
             );
           },

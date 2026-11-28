@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../chat/widgets/quick_phrases_bar.dart';
 
@@ -31,6 +31,8 @@ class VersusCountdownBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final quickPhrasesEnabled =
         AppControlService.instance.featureFlagsNotifier.value.quickPhrases;
 
@@ -38,9 +40,9 @@ class VersusCountdownBadge extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.25),
-        border: const Border.symmetric(
-          horizontal: BorderSide(color: Colors.white12, width: 1),
+        color: customTheme.surfaceCard.withValues(alpha: 0.45),
+        border: Border.symmetric(
+          horizontal: BorderSide(color: customTheme.borderSubtle, width: 1),
         ),
       ),
       child: Column(
@@ -55,7 +57,7 @@ class VersusCountdownBadge extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: AppTheme.goldGradient,
+                    gradient: customTheme.buttonGradient,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.5),
@@ -63,10 +65,10 @@ class VersusCountdownBadge extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Text(
+                  child: Text(
                     'VS',
                     style: TextStyle(
-                      color: AppTheme.primaryDark,
+                      color: customTheme.onAccent,
                       fontSize: 28,
                       fontWeight: FontWeight.w900,
                       fontStyle: FontStyle.italic,
@@ -78,19 +80,19 @@ class VersusCountdownBadge extends StatelessWidget {
               if (bothReady)
                 Text(
                   '$countdown',
-                  style: const TextStyle(
-                    color: AppTheme.accentColor,
+                  style: TextStyle(
+                    color: accent,
                     fontSize: 44,
                     fontWeight: FontWeight.bold,
-                    shadows: [Shadow(color: Colors.black, blurRadius: 10)],
+                    shadows: const [Shadow(color: Colors.black, blurRadius: 10)],
                   ),
                 )
               else if (waitingForOpponent)
-                const Flexible(
+                Flexible(
                   child: Text(
                     'في انتظار تأكيد الخصم...',
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: customTheme.textMuted,
                       fontSize: 16,
                       fontFamily: 'Cairo',
                     ),
@@ -104,11 +106,11 @@ class VersusCountdownBadge extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
                 color: phraseIsMine
-                    ? AppTheme.accentColor.withValues(alpha: 0.18)
-                    : Colors.black54,
+                    ? accent.withValues(alpha: 0.18)
+                    : customTheme.surfaceCard.withValues(alpha: 0.8),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppTheme.accentColor.withValues(alpha: 0.65),
+                  color: accent.withValues(alpha: 0.65),
                 ),
               ),
               child: Text(
