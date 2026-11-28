@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,10 +14,12 @@ import 'package:ahfad_alsahaba/data/models/conquest/conquest_models.dart';
 import 'package:ahfad_alsahaba/data/models/player_profile_model.dart';
 import 'package:ahfad_alsahaba/data/models/question_model.dart';
 import 'package:ahfad_alsahaba/data/models/store_item_model.dart';
+import 'package:ahfad_alsahaba/data/services/cloud_sync_service.dart';
 import 'package:ahfad_alsahaba/data/services/cms_cache_service.dart';
 import 'package:ahfad_alsahaba/data/services/conquest/conquest_campaign_service.dart';
 import 'package:ahfad_alsahaba/data/services/profile_service.dart';
 import 'package:ahfad_alsahaba/data/services/store_service.dart';
+import 'package:ahfad_alsahaba/logic/game_controller.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_battle_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_map_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_shader_controller.dart';
@@ -716,5 +719,268 @@ void main() {
 
       expect(totalCount, 256);
     });
+
+    test(
+      'Deterministic flush-then-profileSync order, waitForInFlightFlush, and immediate halt on transient network error',
+      () async {
+        final svc = ConquestCampaignService.instance;
+        final profile = ProfileService.instance.activeProfile!;
+        final callOrder = <String>[];
+        final stageGate = Completer<void>();
+        final stageProfileSynced = Completer<void>();
+        final chestProfileSynced = Completer<void>();
+
+        var serverCoins = profile.coins;
+        svc.rpcInvokerOverride = (fn, params) async {
+          callOrder.add('rpc_start:$fn');
+          if (fn == 'record_conquest_stage_result') {
+            await stageGate.future;
+            serverCoins += 100;
+          } else if (fn == 'claim_conquest_chest') {
+            serverCoins += 250;
+          }
+          callOrder.add('rpc_done:$fn');
+          return {'ok': true, 'new_coins': serverCoins};
+        };
+        svc.profileSyncInvokerOverride = ({bool syncInventory = true}) async {
+          callOrder.add('profile_sync:$syncInventory');
+          if (!stageProfileSynced.isCompleted) {
+            stageProfileSynced.complete();
+          } else if (!chestProfileSynced.isCompleted) {
+            chestProfileSynced.complete();
+          }
+        };
+
+        // 1. Trigger stage 4 clear (3★ => +100 coins): flush starts asynchronously
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 4,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 60,
+        );
+
+        // Concurrent external CloudSyncService.computeSyncSafeCoins MUST wait
+        // for the in-flight 025b flush before reading pendingUnreconciledCoins!
+        final safeCoinsFuture = CloudSyncService.computeSyncSafeCoins(profile);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(callOrder, ['rpc_start:record_conquest_stage_result']);
+
+        stageGate.complete();
+        await stageProfileSynced.future;
+        final safeCoins = await safeCoinsFuture;
+
+        expect(callOrder, [
+          'rpc_start:record_conquest_stage_result',
+          'rpc_done:record_conquest_stage_result',
+          'profile_sync:false',
+        ]);
+        expect(svc.pendingUnreconciledCoins, 0);
+        expect(safeCoins, 200); // Exact 100 + 100 reconciled!
+
+        // 2. Claim chest 4 (+250): must ALSO run claim_conquest_chest BEFORE profileSync!
+        callOrder.clear();
+        await svc.claimChest(1, 4);
+        await chestProfileSynced.future;
+        expect(callOrder, [
+          'rpc_start:claim_conquest_chest',
+          'rpc_done:claim_conquest_chest',
+          'profile_sync:false',
+        ]);
+        expect(profile.coins, 450);
+
+        // 3. Transient network error on first queued stage MUST halt the loop immediately
+        //    so stage 2 is NOT dispatched out-of-order and both stay queued in FIFO order!
+        svc.rpcInvokerOverride = null;
+        svc.profileSyncInvokerOverride = null;
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 60,
+        );
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 2,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 60,
+        );
+        expect(svc.progress.pendingStageEvents.length, 2);
+
+        final attemptedStages = <int>[];
+        svc.rpcInvokerOverride = (fn, params) async {
+          attemptedStages.add(params['p_stage_number'] as int);
+          throw TimeoutException('Simulated transient network drop');
+        };
+        await svc.flushPendingSync();
+
+        expect(attemptedStages, [1]); // Halted immediately — stage 2 NOT sent!
+        expect(svc.cloudRpcUnavailable, isFalse); // Transient error != PGRST202
+        expect(
+          svc.progress.pendingStageEvents.map((e) => e.stageNumber).toList(),
+          [1, 2],
+        );
+      },
+    );
+
+    test(
+      'GameController.initializeCategories() strictly excludes campaign_* CMS categories from classic CategoriesScreen',
+      () {
+        CmsCacheService.instance.setSnapshotForTesting(
+          CmsCacheSnapshot(
+            cmsVersion: 15,
+            quizCategories: {
+              'campaign_ch1': const DynamicQuizCategoryData(
+                id: 'campaign_ch1',
+                name: 'الحجاز وبدايات الفتح',
+                isVisible: true,
+                availabilityStatus: 'open',
+              ),
+              'campaign_ch2': const DynamicQuizCategoryData(
+                id: 'campaign_ch2',
+                name: 'الشام والعراق',
+                isVisible: true,
+                availabilityStatus: 'open',
+              ),
+              'custom_companion_history': const DynamicQuizCategoryData(
+                id: 'custom_companion_history',
+                name: 'مآثر الصحابة',
+                isVisible: true,
+                availabilityStatus: 'open',
+                sortOrder: 70,
+              ),
+            },
+          ),
+        );
+
+        final controller = GameController();
+        controller.initializeCategories();
+
+        final ids = controller.categories.map((c) => c.id).toList();
+        expect(ids.any((id) => id.startsWith('campaign_')), isFalse);
+        expect(ids, contains('quran'));
+        expect(ids, contains('custom_companion_history'));
+      },
+    );
+
+    test(
+      '025a store_items Conquest rows stay invisible/unowned on legacy clients while remaining conquest-exclusive on new client',
+      () {
+        final cloudRow = <String, dynamic>{
+          'id': 'frame_conquest_ch1',
+          'title': 'إطار راية الحجاز الذهبي',
+          'description': 'يُفتح بإكمال 30/30 نجمة في الفصل الأول (الحجاز)',
+          'category': 'frame',
+          'price_coins': 999999,
+          'price_gems': 0,
+          'min_level': 999,
+          'asset_key': 'frame_conquest_ch1',
+          'is_visible': false,
+          'sort_order': 140,
+          'metadata': {
+            'source': 'conquest_campaign',
+            'unlockHint': 'اجمع 30/30 نجمة في الفصل الأول على خريطة الفتوحات',
+          },
+        };
+
+        // Simulated legacy 1.2.1 parse (no conquestRewardsCatalog fallback):
+        final legacyParsed = StoreItemModel.fromCloudJson(cloudRow);
+        expect(legacyParsed.isVisible, isFalse);
+        expect(legacyParsed.isDefaultFree, isFalse);
+        expect(legacyParsed.minLevel, 999);
+        expect(legacyParsed.priceCoins, 999999);
+
+        // New Conquest-capable client merge via CmsCacheService + StoreService:
+        CmsCacheService.instance.setSnapshotForTesting(
+          CmsCacheSnapshot(
+            cmsVersion: 16,
+            storeItems: {'frame_conquest_ch1': legacyParsed},
+          ),
+        );
+        StoreService.instance.resetForTesting();
+
+        final frames = StoreService.instance.itemsByCategory(StoreItemCategory.frame);
+        expect(frames.length, 14); // 10 classic + 4 Conquest frames
+        final mergedFrame = frames.firstWhere((f) => f.id == 'frame_conquest_ch1');
+        expect(mergedFrame.isConquestExclusive, isTrue);
+        expect(mergedFrame.isVisible, isTrue);
+        expect(mergedFrame.priceCoins, 0);
+        expect(StoreService.instance.isItemOwned(mergedFrame), isFalse);
+      },
+    );
+
+    testWidgets(
+      'ConquestBattleScreen back-press during 850ms final-question delay saves outcome exactly once before popping',
+      (WidgetTester tester) async {
+        _configureAndroid15PortraitViewport(tester);
+        final stage1 = ConquestChaptersCatalog.stageById(1, 1)!;
+        final questions = List.generate(
+          2,
+          (i) => Question(
+            id: 'q_exit_$i',
+            categoryId: 'campaign_ch1',
+            levelNumber: 1,
+            questionText: 'سؤال اختبار الرجوع السريع رقم ${i + 1}؟',
+            options: const ['الإجابة الصحيحة', 'خطأ أ', 'خطأ ب', 'خطأ ج'],
+            correctAnswerIndex: 0,
+            explanation: 'توضيح تاريخي مختصر',
+          ),
+        );
+
+        ConquestStageOutcome? poppedOutcome;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    key: const ValueKey('open_battle_btn'),
+                    onPressed: () async {
+                      poppedOutcome = await Navigator.of(context)
+                          .push<ConquestStageOutcome>(
+                        MaterialPageRoute(
+                          builder: (_) => ConquestBattleScreen(
+                            stage: stage1,
+                            questionsOverride: questions,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Start'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('open_battle_btn')));
+        await tester.pumpAndSettle();
+
+        // Answer Question 1 correctly & let 850ms timer advance to Question 2
+        await tester.tap(find.byKey(const ValueKey('battle_option_0')));
+        await tester.pump(const Duration(milliseconds: 950));
+
+        // Answer Question 2 (FINAL question) correctly -> starts 850ms auto-finish timer
+        await tester.tap(find.byKey(const ValueKey('battle_option_0')));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Immediately press back BEFORE the 850ms timer completes!
+        await tester.tap(find.byKey(const ValueKey('battle_back_btn')));
+        await tester.pumpAndSettle();
+
+        // Outcome MUST be saved & returned (not lost!), recorded exactly ONCE!
+        expect(poppedOutcome, isNotNull);
+        expect(poppedOutcome!.passed, isTrue);
+        expect(poppedOutcome!.starsEarned, 3);
+        expect(ConquestCampaignService.instance.progress.starsForStage(1, 1), 3);
+        expect(
+          ConquestCampaignService.instance.progress.pendingStageEvents.length,
+          1,
+        );
+      },
+    );
   });
 }

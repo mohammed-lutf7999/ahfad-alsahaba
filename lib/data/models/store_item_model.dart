@@ -565,22 +565,33 @@ class StoreItemModel {
   StoreItemModel withFallback(StoreItemModel? fallback) {
     if (fallback == null) return this;
     final hasMeta = metadata.isNotEmpty;
+    final isConquest = fallback.isConquestExclusive || isConquestExclusive;
+    final mergedMeta = isConquest
+        ? <String, dynamic>{
+            ...fallback.metadata,
+            ...metadata,
+            'source': 'conquest_campaign',
+          }
+        : (hasMeta ? metadata : fallback.metadata);
     return StoreItemModel(
       id: id,
       title: title.isNotEmpty ? title : fallback.title,
       description: description.isNotEmpty ? description : fallback.description,
       category: category,
-      priceCoins: priceCoins,
-      priceGems: priceGems,
-      minLevel: minLevel,
+      // Conquest rewards are stored in `store_items` with is_visible=FALSE,
+      // price_coins=999999, min_level=999 strictly to protect older Play Store
+      // clients; on Conquest-capable builds keep them conquest-exclusive!
+      priceCoins: isConquest ? 0 : priceCoins,
+      priceGems: isConquest ? 0 : priceGems,
+      minLevel: isConquest ? 1 : minLevel,
       assetKey: assetKey.isNotEmpty ? assetKey : fallback.assetKey,
       previewColor:
-          hasMeta ? previewColor : fallback.previewColor,
+          isConquest ? fallback.previewColor : (hasMeta ? previewColor : fallback.previewColor),
       icon: metaIconOr(fallback.icon),
       isDefaultFree: fallback.isDefaultFree,
-      isVisible: isVisible,
+      isVisible: isConquest ? fallback.isVisible : isVisible,
       sortOrder: sortOrder,
-      metadata: hasMeta ? metadata : fallback.metadata,
+      metadata: mergedMeta,
       cmsRevision: cmsRevision,
     );
   }

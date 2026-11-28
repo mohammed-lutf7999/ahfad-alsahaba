@@ -81,6 +81,12 @@ class _KnightsStoreScreenState extends State<KnightsStoreScreen>
     final gems = profile?.gems ?? 10;
     final equippedFrame = profile?.equippedFrame ?? levelInfo.frameKey;
     final winStreak = profile?.winStreak ?? 0;
+    final themesCount = StoreService.instance
+        .itemsByCategory(StoreItemCategory.theme)
+        .length;
+    final framesCount = StoreService.instance
+        .itemsByCategory(StoreItemCategory.frame)
+        .length;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -126,20 +132,20 @@ class _KnightsStoreScreenState extends State<KnightsStoreScreen>
               fontWeight: FontWeight.w800,
               fontSize: 13,
             ),
-            tabs: const [
+            tabs: [
               Tab(
-                icon: Icon(Icons.palette_rounded, size: 18),
-                text: 'الثيمات الملكية (4)',
+                icon: const Icon(Icons.palette_rounded, size: 18),
+                text: 'الثيمات الملكية ($themesCount)',
               ),
               Tab(
-                icon: Icon(Icons.filter_frames_rounded, size: 18),
-                text: 'الأطر المتوهجة (10)',
+                icon: const Icon(Icons.filter_frames_rounded, size: 18),
+                text: 'الأطر المتوهجة ($framesCount)',
               ),
-              Tab(
+              const Tab(
                 icon: Icon(Icons.workspace_premium_rounded, size: 18),
                 text: 'أوسمة الفرسان',
               ),
-              Tab(
+              const Tab(
                 icon: Icon(Icons.shield_rounded, size: 18),
                 text: 'وسائل المساعدة',
               ),

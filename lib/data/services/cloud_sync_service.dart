@@ -77,6 +77,17 @@ class CloudSyncService {
     return null;
   }
 
+  /// Computes cloud-safe coins by awaiting any in-flight Conquest `025b` flush
+  /// first and subtracting only still-unreconciled provisional Conquest coins.
+  @visibleForTesting
+  static Future<int> computeSyncSafeCoins(PlayerProfile profile) async {
+    await ConquestCampaignService.instance.init();
+    await ConquestCampaignService.instance.waitForInFlightFlush();
+    final pendingConquestCoins =
+        ConquestCampaignService.instance.pendingUnreconciledCoins;
+    return (profile.coins - pendingConquestCoins).clamp(0, 1 << 30);
+  }
+
   /// Sync complete profile data (including 100-Level Mastery, Economy & Inventory) to cloud.
   /// Set [syncInventory] to `false` when completing a game round where no inventory items changed.
   Future<bool> syncProfileToCloud(
@@ -133,11 +144,7 @@ class CloudSyncService {
         'updated_at': DateTime.now().toIso8601String(),
       };
 
-      await ConquestCampaignService.instance.init();
-      final pendingConquestCoins =
-          ConquestCampaignService.instance.pendingUnreconciledCoins;
-      final syncSafeCoins = (profile.coins - pendingConquestCoins)
-          .clamp(0, 1 << 30);
+      final syncSafeCoins = await computeSyncSafeCoins(profile);
 
       final fullData = <String, dynamic>{
         ...baseData,

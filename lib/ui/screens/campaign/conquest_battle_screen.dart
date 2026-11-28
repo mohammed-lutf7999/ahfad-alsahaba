@@ -42,6 +42,8 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
   bool _isAnswered = false;
   String? _activeQuickCorrection;
   bool _bossShieldsDepleted = false;
+  bool _isFinishing = false;
+  Future<void>? _finishFuture;
   ConquestStageOutcome? _outcome;
 
   Timer? _autoAdvanceTimer;
@@ -90,12 +92,17 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
       _isAnswered = false;
       _activeQuickCorrection = null;
       _bossShieldsDepleted = false;
+      _isFinishing = false;
+      _finishFuture = null;
       _outcome = null;
     });
   }
 
   Future<void> _handleSelectOption(int index) async {
-    if (_isAnswered || _outcome != null || _currentIndex >= _questions.length) {
+    if (_isAnswered ||
+        _outcome != null ||
+        _isFinishing ||
+        _currentIndex >= _questions.length) {
       return;
     }
 
@@ -153,25 +160,48 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
     await _finishBattle();
   }
 
-  Future<void> _finishBattle() async {
+  Future<void> _finishBattle() {
+    if (_outcome != null) return Future<void>.value();
+    if (_isFinishing && _finishFuture != null) return _finishFuture!;
+    _isFinishing = true;
     _autoAdvanceTimer?.cancel();
     _autoAdvanceTimer = null;
-    final outcome = await ConquestCampaignService.instance.recordStageResult(
-      chapterId: widget.stage.chapterId,
-      stageNumber: widget.stage.stageNumber,
-      correctCount: _correctCount,
-      totalQuestions: _questions.length,
-      score: _score,
-      bossShieldsDepleted: _bossShieldsDepleted,
-    );
-    if (!mounted) return;
-    if (outcome.passed) {
-      unawaited(SoundService().playLevelComplete());
-      unawaited(HapticFeedback.mediumImpact());
+    final future = _executeFinishBattle();
+    _finishFuture = future;
+    return future;
+  }
+
+  Future<void> _executeFinishBattle() async {
+    try {
+      final outcome = await ConquestCampaignService.instance.recordStageResult(
+        chapterId: widget.stage.chapterId,
+        stageNumber: widget.stage.stageNumber,
+        correctCount: _correctCount,
+        totalQuestions: _questions.length,
+        score: _score,
+        bossShieldsDepleted: _bossShieldsDepleted,
+      );
+      if (!mounted) return;
+      if (outcome.passed) {
+        unawaited(SoundService().playLevelComplete());
+        unawaited(HapticFeedback.mediumImpact());
+      }
+      setState(() => _outcome = outcome);
+    } finally {
+      _isFinishing = false;
+      _finishFuture = null;
     }
-    setState(() {
-      _outcome = outcome;
-    });
+  }
+
+  Future<void> _handleExit() async {
+    final awaitingFinalFinish = _outcome == null &&
+        _questions.isNotEmpty &&
+        ((_isAnswered && _currentIndex + 1 >= _questions.length) ||
+            _isFinishing);
+    if (awaitingFinalFinish) {
+      await _finishBattle();
+    }
+    if (mounted) Navigator.pop(context, _outcome);
   }
 
   @override
@@ -179,9 +209,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && mounted) {
-          Navigator.pop(context, _outcome);
-        }
+        if (!didPop) unawaited(_handleExit());
       },
       child: Directionality(
         textDirection: TextDirection.rtl,
@@ -216,7 +244,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
         children: [
           IconButton(
             key: const ValueKey('battle_back_btn'),
-            onPressed: () => Navigator.pop(context, _outcome),
+            onPressed: () => unawaited(_handleExit()),
             icon: const Icon(
               Icons.close_rounded,
               color: Color(0xFFFFF8E1),

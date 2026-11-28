@@ -46,10 +46,27 @@ class ConquestCampaignService extends ChangeNotifier {
   @visibleForTesting
   ConquestRpcInvoker? rpcInvokerOverride;
 
+  @visibleForTesting
+  Future<void> Function({bool syncInventory})? profileSyncInvokerOverride;
+
   ConquestProgress get progress => _progress;
   bool get isInitialized => _initialized;
   bool get cloudRpcUnavailable => _cloudRpcUnavailable;
   int get pendingUnreconciledCoins => _progress.pendingUnreconciledCoins;
+
+  /// Awaits any currently executing `025b` flush so external cloud syncs
+  /// (e.g., `CloudSyncService.syncProfileToCloud`) never race with an
+  /// in-flight conquest coin reconciliation.
+  Future<void> waitForInFlightFlush() async {
+    while (_inFlightFlush != null) {
+      try {
+        await _inFlightFlush!;
+      } catch (e) {
+        debugPrint('ConquestCampaignService waitForInFlightFlush notice: $e');
+        break;
+      }
+    }
+  }
 
   @visibleForTesting
   void resetForTesting() {
@@ -59,6 +76,7 @@ class ConquestCampaignService extends ChangeNotifier {
     _cloudRpcUnavailable = false;
     _inFlightFlush = null;
     rpcInvokerOverride = null;
+    profileSyncInvokerOverride = null;
     notifyListeners();
   }
 
@@ -403,16 +421,24 @@ class ConquestCampaignService extends ChangeNotifier {
       };
       profile.unlockedItemIds = mergedInventory.toList();
       await ProfileService.instance.saveActiveProfile();
-      if (scoreAdded > 0) {
-        unawaited(ProfileService.instance.syncActiveProfileInBackground());
-      }
     }
 
     await _persistLocal();
     notifyListeners();
 
     if (passed) {
-      unawaited(flushPendingSync());
+      final hasProfileDelta = profile != null &&
+          (scoreAdded > 0 ||
+              coinsAwarded > 0 ||
+              newlyUnlockedTitle != null ||
+              newlyUnlockedFrame != null);
+      unawaited(
+        _flushThenSyncProfile(
+          shouldSyncProfile: hasProfileDelta,
+          syncInventory:
+              newlyUnlockedTitle != null || newlyUnlockedFrame != null,
+        ),
+      );
     }
 
     return ConquestStageOutcome(
@@ -484,7 +510,12 @@ class ConquestCampaignService extends ChangeNotifier {
 
     await _persistLocal();
     notifyListeners();
-    unawaited(flushPendingSync());
+    unawaited(
+      _flushThenSyncProfile(
+        shouldSyncProfile: profile != null,
+        syncInventory: false,
+      ),
+    );
 
     return ConquestChestOutcome(
       success: true,
@@ -493,12 +524,32 @@ class ConquestCampaignService extends ChangeNotifier {
     );
   }
 
+  /// Deterministic sequential sync pipeline: flushes `025b` conquest RPCs FIRST
+  /// so authoritative coins are reconciled before `CloudSyncService` writes
+  /// `user_progress` / `leaderboard` / `user_inventory`.
+  Future<void> _flushThenSyncProfile({
+    required bool shouldSyncProfile,
+    required bool syncInventory,
+  }) async {
+    await flushPendingSync();
+    if (!shouldSyncProfile) return;
+    final syncInvoker = profileSyncInvokerOverride;
+    if (syncInvoker != null) {
+      await syncInvoker(syncInventory: syncInventory);
+    } else {
+      await ProfileService.instance.syncActiveProfileInBackground(
+        syncInventory: syncInventory,
+      );
+    }
+  }
+
   /// Flushes any queued stage completions or chest claims to Supabase (`025b`).
   ///
   /// When `025b` succeeds, adopts the authoritative server `new_coins` balance
   /// (plus any still-pending local items) so coins are NEVER double-credited.
   /// When `025b` is not yet deployed (`PGRST202` / `42883`), retains the queue
-  /// silently for Gate 4.
+  /// silently for Gate 4. Halts immediately on any transient network error to
+  /// preserve strict sequential stage ordering on the server.
   Future<void> flushPendingSync() async {
     if (_inFlightFlush != null) {
       return _inFlightFlush!;
@@ -523,11 +574,19 @@ class ConquestCampaignService extends ChangeNotifier {
 
   Future<void> _executeFlush(ConquestRpcInvoker invoker) async {
     int? authoritativeServerCoins;
-    final remainingEvents = <PendingStageEvent>[];
-    for (final ev in _progress.pendingStageEvents) {
-      if (_cloudRpcUnavailable) {
-        remainingEvents.add(ev);
-        continue;
+    final snapshotEvents = List<PendingStageEvent>.from(
+      _progress.pendingStageEvents,
+    );
+    final snapshotChests = List<PendingChestClaim>.from(
+      _progress.pendingChestClaims,
+    );
+    final processedEventIds = <String>{};
+    final processedChestKeys = <String>{};
+
+    var haltedOnError = false;
+    for (final ev in snapshotEvents) {
+      if (_cloudRpcUnavailable || haltedOnError) {
+        break;
       }
       try {
         final res = await invoker('record_conquest_stage_result', {
@@ -537,6 +596,7 @@ class ConquestCampaignService extends ChangeNotifier {
           'p_score': ev.score,
           'p_client_event_id': ev.eventId,
         });
+        processedEventIds.add(ev.eventId);
         if (res is Map && res['new_coins'] is num) {
           authoritativeServerCoins = (res['new_coins'] as num).toInt();
         }
@@ -547,23 +607,23 @@ class ConquestCampaignService extends ChangeNotifier {
             'ConquestCampaignService: 025b RPC not live yet (Graceful Pending Queue active).',
           );
         } else {
-          debugPrint('ConquestCampaignService stage sync deferred: $e');
+          debugPrint('ConquestCampaignService stage sync halted on error: $e');
         }
-        remainingEvents.add(ev);
+        haltedOnError = true;
+        break;
       }
     }
 
-    final remainingChests = <PendingChestClaim>[];
-    for (final ch in _progress.pendingChestClaims) {
-      if (_cloudRpcUnavailable) {
-        remainingChests.add(ch);
-        continue;
+    for (final ch in snapshotChests) {
+      if (_cloudRpcUnavailable || haltedOnError) {
+        break;
       }
       try {
         final res = await invoker('claim_conquest_chest', {
           'p_chapter_id': ch.chapterId,
           'p_stage_number': ch.stageNumber,
         });
+        processedChestKeys.add(ch.key);
         if (res is Map && res['new_coins'] is num) {
           authoritativeServerCoins = (res['new_coins'] as num).toInt();
         }
@@ -574,11 +634,19 @@ class ConquestCampaignService extends ChangeNotifier {
             'ConquestCampaignService: claim_conquest_chest not live yet (queued).',
           );
         } else {
-          debugPrint('ConquestCampaignService chest sync deferred: $e');
+          debugPrint('ConquestCampaignService chest sync halted on error: $e');
         }
-        remainingChests.add(ch);
+        haltedOnError = true;
+        break;
       }
     }
+
+    final remainingEvents = _progress.pendingStageEvents
+        .where((ev) => !processedEventIds.contains(ev.eventId))
+        .toList();
+    final remainingChests = _progress.pendingChestClaims
+        .where((ch) => !processedChestKeys.contains(ch.key))
+        .toList();
 
     _progress = _progress.copyWith(
       pendingStageEvents: remainingEvents,
