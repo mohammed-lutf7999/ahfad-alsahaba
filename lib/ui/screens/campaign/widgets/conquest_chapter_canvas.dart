@@ -194,8 +194,8 @@ class ConquestChapterCanvas extends StatelessWidget {
 
                     return Positioned(
                       left: (nodeX - 69).clamp(4.0, (width - 142).clamp(4.0, width)),
-                      top: (nodeY - (stage.isBoss ? 64 : 57))
-                          .clamp(78.0, (height - 122).clamp(78.0, height)),
+                      top: (nodeY - (stage.isBoss ? 59 : 51))
+                          .clamp(82.0, (height - 108).clamp(82.0, height)),
                       child: needsPulse
                           ? AnimatedBuilder(
                               animation: ambientAnimation,

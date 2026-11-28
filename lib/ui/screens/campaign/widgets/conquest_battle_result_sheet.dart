@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/conquest/conquest_models.dart';
+import '../../../widgets/royal_coin_icon.dart';
 
 /// Post-battle result view for Conquest Campaign stages (victory, 3-shield boss
 /// defeat with 1-line Quick Correction Card, and instant «أعد الكرّة ⚔️»).
@@ -28,6 +30,7 @@ class ConquestBattleResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final passed = outcome.passed;
 
     return SingleChildScrollView(
@@ -42,13 +45,13 @@ class ConquestBattleResultView extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: passed
-                    ? const [Color(0xFF134E3A), Color(0xFF08221A)]
+                    ? [customTheme.surfaceElevated, customTheme.deepBackground]
                     : const [Color(0xFF5C1515), Color(0xFF220909)],
               ),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: passed
-                    ? const Color(0xFFFFD700)
+                    ? customTheme.sovereignAccent
                     : const Color(0xFFF87171),
                 width: 1.8,
               ),
@@ -109,10 +112,9 @@ class ConquestBattleResultView extends StatelessWidget {
                 const SizedBox(height: 16),
                 if (passed)
                   _rewardRow(
-                    icon: Icons.monetization_on_rounded,
-                    color: const Color(0xFFFBBF24),
+                    leading: const RoyalCoinIcon(size: 18),
                     text: outcome.coinsAwarded > 0
-                        ? '+${outcome.coinsAwarded} عملة ذهبية أُضيفت لرصيدك'
+                        ? '+${outcome.coinsAwarded} دينار ذهبي أُضيفت لرصيدك'
                         : 'مرحلة مكتملة بـ 3 نجوم — تدريب حر بلا تضخم عملات',
                   ),
                 if (outcome.newlyUnlockedTitle != null) ...[
@@ -214,8 +216,8 @@ class ConquestBattleResultView extends StatelessWidget {
               key: const ValueKey('conquest_retry_btn'),
               onPressed: onRetry,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD97706),
-                foregroundColor: const Color(0xFF1A0F02),
+                backgroundColor: customTheme.sovereignAccent,
+                foregroundColor: customTheme.onAccent,
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -241,7 +243,7 @@ class ConquestBattleResultView extends StatelessWidget {
                 foregroundColor: const Color(0xFFFFF8E1),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 side: BorderSide(
-                  color: const Color(0xFFD4AF37).withValues(alpha: 0.7),
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.7),
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -263,8 +265,9 @@ class ConquestBattleResultView extends StatelessWidget {
   }
 
   Widget _rewardRow({
-    required IconData icon,
-    required Color color,
+    IconData? icon,
+    Color? color,
+    Widget? leading,
     required String text,
   }) {
     return Container(
@@ -275,7 +278,7 @@ class ConquestBattleResultView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 20),
+          leading ?? Icon(icon, color: color, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

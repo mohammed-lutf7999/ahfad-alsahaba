@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/app_routes.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/cms_models.dart';
 import '../../../data/models/conquest/conquest_chapters_catalog.dart';
 import '../../../data/models/conquest/conquest_models.dart';
@@ -179,18 +180,45 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     } else {
       unawaited(SoundService().playClick());
     }
+    final customTheme = AppCustomTheme.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            result.message,
-            style: const TextStyle(fontFamily: 'Cairo'),
+          content: Row(
+            children: [
+              Icon(
+                result.success
+                    ? Icons.card_giftcard_rounded
+                    : Icons.lock_outline_rounded,
+                color: customTheme.sovereignAccent,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  result.message,
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
           backgroundColor: result.success
               ? const Color(0xFF14532D)
-              : const Color(0xFF334155),
+              : customTheme.surfaceCard,
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: customTheme.sovereignAccent.withValues(alpha: 0.78),
+              width: 1.2,
+            ),
+          ),
         ),
       );
   }
@@ -229,6 +257,7 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final service = ConquestCampaignService.instance;
     final profile = ProfileService.instance.activeProfile;
     final activeStage = service.resolveActiveStage();
@@ -236,7 +265,7 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF071A14),
+        backgroundColor: customTheme.deepBackground,
         body: Stack(
           fit: StackFit.expand,
           children: [

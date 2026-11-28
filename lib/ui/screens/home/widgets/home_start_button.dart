@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/size_config.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
+import '../../../../data/models/app_control_models.dart';
+import '../../../../data/services/app_control_service.dart';
+import '../../../widgets/top_notification.dart';
+import '../../multiplayer/lobby_screen.dart';
 
-/// زر «ابدأ التحدي» الرئيسي وزر «خريطة الفتوحات» التفاعلي بصف واحد متوازن
+/// تخطيط الهرم (`1 + 2`) للشاشة الرئيسية:
+/// - الصف العلوي (Full Width `52dp`): زر «ابدأ التحدي» اللامع بلون الثيم المفعّل
+/// - الصف السفلي (`50% / 50%` بارتفاع `46dp`): «خريطة الفتوحات» يميناً + «تحدي أونلاين» يساراً
 class HomeStartButton extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback? onConquestMapTap;
+  final VoidCallback? onOnlineBattleTap;
 
   const HomeStartButton({
     super.key,
     required this.onTap,
     this.onConquestMapTap,
+    this.onOnlineBattleTap,
   });
 
   @override
@@ -20,7 +28,7 @@ class HomeStartButton extends StatefulWidget {
 
 class _HomeStartButtonState extends State<HomeStartButton>
     with SingleTickerProviderStateMixin {
-  late AnimationController _shimmerController;
+  late final AnimationController _shimmerController;
 
   @override
   void initState() {
@@ -28,7 +36,20 @@ class _HomeStartButtonState extends State<HomeStartButton>
     _shimmerController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat(reverse: false);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      if (_shimmerController.isAnimating) {
+        _shimmerController.stop();
+        _shimmerController.value = 0.0;
+      }
+    } else if (!_shimmerController.isAnimating) {
+      _shimmerController.repeat(reverse: false);
+    }
   }
 
   @override
@@ -39,155 +60,248 @@ class _HomeStartButtonState extends State<HomeStartButton>
 
   @override
   Widget build(BuildContext context) {
-    final startButton = _buildPrimaryChallengeButton(
-      compact: widget.onConquestMapTap != null,
+    final customTheme = AppCustomTheme.of(context);
+    final primaryBtn = SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: _buildPrimaryChallengeButton(customTheme),
     );
 
     if (widget.onConquestMapTap == null) {
-      return SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: startButton,
-      );
+      return primaryBtn;
     }
 
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: Row(
-        textDirection: TextDirection.rtl,
-        children: [
-          Expanded(flex: 11, child: startButton),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 10,
-            child: _buildConquestMapButton(widget.onConquestMapTap!),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        primaryBtn,
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: Row(
+            textDirection: TextDirection.rtl,
+            children: [
+              Expanded(
+                child: _buildSecondaryModeButton(
+                  key: const ValueKey('home_conquest_map_btn'),
+                  label: 'خريطة الفتوحات',
+                  icon: Icons.map_rounded,
+                  colors: const [Color(0xFF14533C), Color(0xFF0A2E22)],
+                  accent: customTheme.sovereignAccent,
+                  enabled: true,
+                  onTap: widget.onConquestMapTap!,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: _buildOnlineChallengeButton(customTheme)),
+            ],
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOnlineChallengeButton(AppCustomTheme customTheme) {
+    return ValueListenableBuilder<AppFeatureFlags>(
+      valueListenable: AppControlService.instance.featureFlagsNotifier,
+      builder: (context, flags, _) => ValueListenableBuilder<PlayerPermissions>(
+        valueListenable: AppControlService.instance.playerPermissionsNotifier,
+        builder: (context, perms, _) {
+          final isAdmin = AppControlService.instance.isAdminNotifier.value;
+          final banned = !isAdmin && perms.isEffectivelyBannedNow;
+          final onlineAllowed = (isAdmin || flags.onlineMultiplayer) &&
+              !banned &&
+              (isAdmin || perms.canUseOnline);
+
+          return _buildSecondaryModeButton(
+            key: const ValueKey('home_online_battle_btn'),
+            label: 'تحدي أونلاين',
+            icon: onlineAllowed
+                ? Icons.language_rounded
+                : Icons.lock_clock_rounded,
+            colors: onlineAllowed
+                ? const [Color(0xFF172D5C), Color(0xFF0A1633)]
+                : const [Color(0xFF334155), Color(0xFF1E293B)],
+            accent: customTheme.sovereignAccent,
+            enabled: onlineAllowed,
+            showLiveDot: onlineAllowed,
+            onTap: () {
+              if (!onlineAllowed) {
+                TopNotification.showError(
+                  context,
+                  !flags.onlineMultiplayer
+                      ? 'المباريات الأونلاين متوقفة مؤقتاً للصيانة ⚙️'
+                      : 'تم تقييد اللعب الأونلاين على هذا الحساب من الإدارة 🔒',
+                );
+                return;
+              }
+              if (widget.onOnlineBattleTap != null) {
+                widget.onOnlineBattleTap!();
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LobbyScreen()),
+                );
+              }
+            },
+          );
+        },
       ),
     );
   }
 
-  Widget _buildConquestMapButton(VoidCallback onTap) {
+  Widget _buildSecondaryModeButton({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required List<Color> colors,
+    required Color accent,
+    required bool enabled,
+    bool showLiveDot = false,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
-      key: const ValueKey('home_conquest_map_btn'),
+      key: key,
       onTap: () {
         SoundService().playClick();
         onTap();
       },
       child: Container(
-        height: 52,
+        height: 46,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [Color(0xFF14533C), Color(0xFF0A2E22)],
+            colors: colors,
           ),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: const Color(0xFFD4AF37).withValues(alpha: 0.85),
+            color: enabled
+                ? accent.withValues(alpha: 0.85)
+                : Colors.white.withValues(alpha: 0.25),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: Colors.black.withValues(alpha: 0.34),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
+            if (enabled)
+              BoxShadow(color: accent.withValues(alpha: 0.14), blurRadius: 8),
           ],
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          textDirection: TextDirection.rtl,
-          children: [
-            Icon(
-              Icons.map_rounded,
-              color: Color(0xFFFFD700),
-              size: 20,
-            ),
-            SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                'خريطة الفتوحات',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFFFF8E1),
-                  fontFamily: 'Cairo',
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: TextDirection.rtl,
+              children: [
+                if (showLiveDot) ...[
+                  Container(
+                    key: const ValueKey('home_online_live_dot'),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF22C55E),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF4ADE80).withValues(alpha: 0.85),
+                          blurRadius: 6,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Icon(icon, color: enabled ? accent : Colors.white60, size: 19),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: enabled ? const Color(0xFFFFF8E1) : Colors.white70,
+                    fontFamily: 'Cairo',
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildPrimaryChallengeButton({required bool compact}) {
+  Widget _buildPrimaryChallengeButton(AppCustomTheme customTheme) {
+    final onAccent = customTheme.onAccent;
     return GestureDetector(
-        onTap: () {
-          SoundService().playClick();
-          widget.onTap();
-        },
-        child: Stack(
-          children: [
-            // Base Layer with Gold Gradient & Shadow
-            Container(
-              decoration: BoxDecoration(
-                gradient: AppTheme.goldGradient,
-                borderRadius: BorderRadius.circular(compact ? 18 : 20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.accentColor.withValues(alpha: 0.5),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                    spreadRadius: 2,
-                  ),
-                  BoxShadow(
-                    color: const Color(0xFFFFD700).withValues(alpha: 0.3),
-                    blurRadius: 10,
-                    spreadRadius: -2,
-                  ),
-                ],
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.5),
-                  width: 1.5,
+      key: const ValueKey('home_start_challenge_btn'),
+      onTap: () {
+        SoundService().playClick();
+        widget.onTap();
+      },
+      child: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: customTheme.buttonGradient,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.45),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                  spreadRadius: 1.5,
                 ),
+                BoxShadow(
+                  color: customTheme.secondaryAccent.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  spreadRadius: -2,
+                ),
+              ],
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.5),
+                width: 1.5,
               ),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     textDirection: TextDirection.rtl,
                     children: [
                       Container(
                         padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Colors.white24,
+                        decoration: BoxDecoration(
+                          color: onAccent.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.play_arrow_rounded,
-                          color: AppTheme.primaryDark,
-                          size: compact ? 22 : getProportionateScreenWidth(28),
+                          color: onAccent,
+                          size: getProportionateScreenWidth(24).clamp(22.0, 28.0),
                         ),
                       ),
-                      SizedBox(width: compact ? 6 : getProportionateScreenWidth(14)),
-                      Flexible(
-                        child: Text(
-                          'ابدأ التحدي',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: compact ? 15.5 : getProportionateScreenWidth(22),
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryDark,
-                            fontFamily: 'Cairo',
-                          ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'ابدأ التحدي',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize:
+                              getProportionateScreenWidth(19).clamp(17.0, 21.0),
+                          fontWeight: FontWeight.w900,
+                          color: onAccent,
+                          fontFamily: 'Cairo',
                         ),
                       ),
                     ],
@@ -195,67 +309,62 @@ class _HomeStartButtonState extends State<HomeStartButton>
                 ),
               ),
             ),
-
-            // Shimmer Effect
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(compact ? 18 : 20),
-                child: AnimatedBuilder(
-                  animation: _shimmerController,
-                  builder: (context, child) {
-                    return FractionallySizedBox(
-                      widthFactor: 0.6,
-                      heightFactor: 1.0,
-                      alignment: AlignmentTween(
-                        begin: const Alignment(-3.5, 0.0),
-                        end: const Alignment(3.5, 0.0),
-                      ).evaluate(_shimmerController),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.transparent,
-                              Colors.white.withValues(alpha: 0.8),
-                              Colors.transparent,
-                            ],
-                            stops: const [0.0, 0.5, 1.0],
-                            begin: const Alignment(-0.5, -0.5),
-                            end: const Alignment(1.5, 1.5),
-                          ),
+          ),
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: AnimatedBuilder(
+                animation: _shimmerController,
+                builder: (context, child) {
+                  return FractionallySizedBox(
+                    widthFactor: 0.6,
+                    heightFactor: 1.0,
+                    alignment: AlignmentTween(
+                      begin: const Alignment(-3.5, 0.0),
+                      end: const Alignment(3.5, 0.0),
+                    ).evaluate(_shimmerController),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.72),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
+                          begin: const Alignment(-0.5, -0.5),
+                          end: const Alignment(1.5, 1.5),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ),
-
-            // Glass/Gloss Highlight (Top edge)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 25,
-              child: ClipRRect(
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(compact ? 18 : 20),
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.4),
-                        Colors.transparent,
-                      ],
-                    ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 24,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.38),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
   }
 }

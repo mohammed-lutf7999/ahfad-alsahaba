@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/conquest/conquest_models.dart';
 
 /// Compact RTL Micro-Lore bottom sheet displayed when tapping any stage node.
@@ -35,21 +36,22 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final stage = widget.stage;
     final canPlay = widget.isUnlocked && !widget.isComingSoon;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF0E2F24), Color(0xFF071A14)],
+            colors: [customTheme.surfaceCard, customTheme.deepBackground],
           ),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
-            top: BorderSide(color: Color(0xFFD4AF37), width: 1.8),
+            top: BorderSide(color: customTheme.sovereignAccent, width: 1.8),
           ),
         ),
         child: SafeArea(
@@ -65,7 +67,7 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                      color: customTheme.sovereignAccent.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -150,10 +152,10 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
+                    color: customTheme.readingSurface,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
+                      color: customTheme.borderSubtle,
                     ),
                   ),
                   child: Column(
@@ -161,22 +163,22 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                     children: [
                       Text(
                         stage.microLore,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 13.5,
                           height: 1.55,
-                          color: Color(0xFFE7F5EE),
+                          color: customTheme.readingText,
                         ),
                       ),
                       if (_showFullStory) ...[
-                        const Divider(color: Color(0x33D4AF37), height: 18),
+                        Divider(color: customTheme.borderSubtle, height: 18),
                         Text(
                           stage.fullStory,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 13,
                             height: 1.65,
-                            color: Color(0xFFCBD5E1),
+                            color: customTheme.readingText.withValues(alpha: 0.92),
                           ),
                         ),
                       ],
@@ -253,9 +255,9 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                     key: const ValueKey('conquest_start_battle_btn'),
                     onPressed: canPlay ? widget.onStartBattle : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
+                      backgroundColor: customTheme.sovereignAccent,
                       disabledBackgroundColor: const Color(0xFF334155),
-                      foregroundColor: const Color(0xFF1A0F02),
+                      foregroundColor: customTheme.onAccent,
                       disabledForegroundColor: const Color(0xFFCBD5E1),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,

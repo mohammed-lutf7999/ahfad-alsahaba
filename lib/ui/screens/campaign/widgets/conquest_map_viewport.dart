@@ -22,8 +22,10 @@ class ConquestMapViewport extends StatefulWidget {
   final ValueChanged<ConquestStage> onTapStage;
   final ValueChanged<ConquestStage> onTapChest;
 
-  /// Fixed chapter canvas height used for deterministic scroll calculations.
-  static const double chapterHeight = 760.0;
+  /// Balanced chapter canvas height (`850dp`) preserving the `9:16` biome road
+  /// alignment while preventing any vertical overlap between Stages 9 & 10 or
+  /// floating treasure chests (`+350` / `+500`).
+  static const double chapterHeight = 850.0;
 
   const ConquestMapViewport({
     super.key,

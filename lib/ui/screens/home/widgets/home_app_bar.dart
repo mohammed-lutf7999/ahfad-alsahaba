@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../../core/app_routes.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_profile_model.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../../../data/services/royal_inbox_service.dart';
 import '../../../widgets/animated_avatar_frame.dart';
 import '../../../widgets/avatar_selector.dart';
 import '../../../widgets/level_badge_widget.dart';
+import '../../../widgets/royal_coin_icon.dart';
 import 'home_glowing_trophy_button.dart';
 import 'home_speed_dial.dart';
 
@@ -37,6 +38,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final activeProfile = profile;
+    final customTheme = AppCustomTheme.of(context);
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -125,8 +127,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                           constraints: const BoxConstraints(maxWidth: 130),
                           child: Text(
                             activeProfile.name,
-                            style: const TextStyle(
-                              color: AppTheme.accentColor,
+                            style: TextStyle(
+                              color: customTheme.sovereignAccent,
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                             ),
@@ -150,9 +152,9 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.stars_rounded,
-                          color: AppTheme.accentLight,
+                          color: customTheme.sovereignAccent,
                           size: 13,
                         ),
                         const SizedBox(width: 3),
@@ -165,8 +167,10 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
+                        const RoyalCoinIcon(size: 13),
+                        const SizedBox(width: 4),
                         Text(
-                          '🪙 ${activeProfile.coins}',
+                          '${activeProfile.coins}',
                           style: const TextStyle(
                             color: Color(0xFFFFD700),
                             fontSize: 11,

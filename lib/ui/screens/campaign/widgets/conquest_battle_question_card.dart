@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 
 /// Renders the active battle progress bar, historical question card, 4 answer
@@ -28,6 +29,7 @@ class ConquestBattleQuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final progress = (currentIndex + 1) / (totalQuestions <= 0 ? 1 : totalQuestions);
 
     return SingleChildScrollView(
@@ -41,17 +43,19 @@ class ConquestBattleQuestionCard extends StatelessWidget {
               value: progress,
               minHeight: 7,
               backgroundColor: Colors.white.withValues(alpha: 0.12),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFFD700)),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                customTheme.sovereignAccent,
+              ),
             ),
           ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFF0E3427),
+              color: customTheme.surfaceCard.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                color: customTheme.sovereignAccent.withValues(alpha: 0.55),
               ),
             ),
             child: Text(
@@ -70,7 +74,7 @@ class ConquestBattleQuestionCard extends StatelessWidget {
           ...List.generate(question.options.length, (i) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: _buildOptionTile(i),
+              child: _buildOptionTile(i, customTheme),
             );
           }),
           if (isAnswered && activeQuickCorrection != null) ...[
@@ -79,29 +83,29 @@ class ConquestBattleQuestionCard extends StatelessWidget {
               key: const ValueKey('in_battle_quick_correction_card'),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
+                color: customTheme.readingSurface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: const Color(0xFFFBBF24).withValues(alpha: 0.7),
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.7),
                 ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.lightbulb_rounded,
-                    color: Color(0xFFFBBF24),
+                    color: customTheme.sovereignAccent,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       activeQuickCorrection!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 12.5,
                         height: 1.45,
-                        color: Colors.white,
+                        color: customTheme.readingText,
                       ),
                     ),
                   ),
@@ -115,8 +119,8 @@ class ConquestBattleQuestionCard extends StatelessWidget {
                 key: const ValueKey('battle_next_question_btn'),
                 onPressed: onNextQuestion,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD97706),
-                  foregroundColor: const Color(0xFF1A0F02),
+                  backgroundColor: customTheme.sovereignAccent,
+                  foregroundColor: customTheme.onAccent,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 8,
@@ -143,12 +147,12 @@ class ConquestBattleQuestionCard extends StatelessWidget {
     );
   }
 
-  Widget _buildOptionTile(int index) {
+  Widget _buildOptionTile(int index, AppCustomTheme customTheme) {
     final isSelected = selectedOptionIndex == index;
     final isCorrectOption = index == question.correctAnswerIndex;
 
-    Color bg = const Color(0xFF0A261D);
-    Color border = const Color(0xFFD4AF37).withValues(alpha: 0.35);
+    Color bg = customTheme.surfaceCard.withValues(alpha: 0.78);
+    Color border = customTheme.sovereignAccent.withValues(alpha: 0.35);
 
     if (isAnswered) {
       if (isCorrectOption) {

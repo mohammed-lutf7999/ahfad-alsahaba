@@ -18,55 +18,55 @@ class ConquestChaptersCatalog {
       'assets/images/conquest/ch4_andalus_biome.webp';
 
   static const List<Offset> _ch1Coords = [
-    Offset(0.34, 0.92), // Stage 1
-    Offset(0.48, 0.83), // Stage 2
-    Offset(0.58, 0.74), // Stage 3
-    Offset(0.47, 0.65), // Stage 4 (Chest 250)
-    Offset(0.43, 0.56), // Stage 5 (Boss 5)
-    Offset(0.57, 0.48), // Stage 6
-    Offset(0.52, 0.40), // Stage 7 (Chest 350)
-    Offset(0.39, 0.31), // Stage 8
-    Offset(0.56, 0.21), // Stage 9
-    Offset(0.52, 0.10), // Stage 10 (Boss 10 + Chest 500)
+    Offset(0.35, 0.91), // Stage 1
+    Offset(0.49, 0.83), // Stage 2
+    Offset(0.58, 0.75), // Stage 3
+    Offset(0.48, 0.66), // Stage 4 (Chest 250)
+    Offset(0.43, 0.58), // Stage 5 (Boss 5)
+    Offset(0.57, 0.50), // Stage 6
+    Offset(0.53, 0.42), // Stage 7 (Chest 350)
+    Offset(0.39, 0.34), // Stage 8
+    Offset(0.57, 0.255), // Stage 9
+    Offset(0.49, 0.17), // Stage 10 (Boss 10 + Chest 500)
   ];
 
   static const List<Offset> _ch2Coords = [
-    Offset(0.32, 0.92), // Stage 1
-    Offset(0.42, 0.83), // Stage 2
-    Offset(0.55, 0.74), // Stage 3
-    Offset(0.50, 0.65), // Stage 4 (Chest 250)
-    Offset(0.44, 0.56), // Stage 5 (Boss Yarmouk)
-    Offset(0.57, 0.47), // Stage 6
-    Offset(0.49, 0.39), // Stage 7 (Chest Qadisiyah)
-    Offset(0.42, 0.30), // Stage 8
-    Offset(0.60, 0.21), // Stage 9
-    Offset(0.54, 0.11), // Stage 10 (Boss Jerusalem + Chest 500)
+    Offset(0.33, 0.91), // Stage 1
+    Offset(0.44, 0.83), // Stage 2
+    Offset(0.56, 0.75), // Stage 3
+    Offset(0.50, 0.66), // Stage 4 (Chest 250)
+    Offset(0.44, 0.58), // Stage 5 (Boss Yarmouk)
+    Offset(0.57, 0.50), // Stage 6
+    Offset(0.50, 0.42), // Stage 7 (Chest Qadisiyah)
+    Offset(0.41, 0.34), // Stage 8
+    Offset(0.59, 0.255), // Stage 9
+    Offset(0.50, 0.17), // Stage 10 (Boss Jerusalem + Chest 500)
   ];
 
   static const List<Offset> _ch3Coords = [
-    Offset(0.30, 0.92), // Stage 1
-    Offset(0.41, 0.82), // Stage 2
-    Offset(0.54, 0.72), // Stage 3
-    Offset(0.49, 0.63), // Stage 4 (Chest Fustat)
-    Offset(0.44, 0.54), // Stage 5 (Boss Alexandria)
-    Offset(0.58, 0.45), // Stage 6
-    Offset(0.43, 0.36), // Stage 7 (Chest Dhat al-Sawari)
-    Offset(0.48, 0.27), // Stage 8 (Kairouan)
-    Offset(0.61, 0.18), // Stage 9
-    Offset(0.51, 0.09), // Stage 10 (Boss Tangier + Chest 500)
+    Offset(0.33, 0.91), // Stage 1
+    Offset(0.43, 0.83), // Stage 2
+    Offset(0.55, 0.75), // Stage 3
+    Offset(0.49, 0.66), // Stage 4 (Chest Fustat)
+    Offset(0.44, 0.58), // Stage 5 (Boss Alexandria)
+    Offset(0.58, 0.50), // Stage 6
+    Offset(0.45, 0.42), // Stage 7 (Chest Dhat al-Sawari)
+    Offset(0.48, 0.34), // Stage 8 (Kairouan)
+    Offset(0.60, 0.255), // Stage 9
+    Offset(0.49, 0.17), // Stage 10 (Boss Tangier + Chest 500)
   ];
 
   static const List<Offset> _ch4Coords = [
-    Offset(0.48, 0.91), // Stage 1 (Tarif)
-    Offset(0.49, 0.81), // Stage 2 (Gibraltar)
-    Offset(0.59, 0.71), // Stage 3 (Guadalete)
-    Offset(0.45, 0.61), // Stage 4 (Chest Cordoba)
-    Offset(0.43, 0.52), // Stage 5 (Boss Musa)
-    Offset(0.59, 0.44), // Stage 6 (Bridge of Cordoba)
-    Offset(0.47, 0.33), // Stage 7 (Chest Abd al-Rahman)
-    Offset(0.44, 0.27), // Stage 8 (Libraries)
-    Offset(0.62, 0.19), // Stage 9 (Scholars)
-    Offset(0.53, 0.10), // Stage 10 (Boss Alhambra/Andalus + Chest 500)
+    Offset(0.47, 0.91), // Stage 1 (Tarif)
+    Offset(0.49, 0.83), // Stage 2 (Gibraltar)
+    Offset(0.59, 0.75), // Stage 3 (Guadalete)
+    Offset(0.46, 0.66), // Stage 4 (Chest Cordoba)
+    Offset(0.43, 0.58), // Stage 5 (Boss Musa)
+    Offset(0.58, 0.50), // Stage 6 (Bridge of Cordoba)
+    Offset(0.48, 0.42), // Stage 7 (Chest Abd al-Rahman)
+    Offset(0.42, 0.34), // Stage 8 (Libraries)
+    Offset(0.60, 0.255), // Stage 9 (Scholars)
+    Offset(0.50, 0.17), // Stage 10 (Boss Alhambra/Andalus + Chest 500)
   ];
 
   static final List<ConquestChapter> chapters = [

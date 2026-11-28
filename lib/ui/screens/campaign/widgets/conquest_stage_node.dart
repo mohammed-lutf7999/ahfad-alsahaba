@@ -39,11 +39,11 @@ class ConquestStageNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBoss = stage.isBoss;
-    final diameter = isBoss ? 58.0 : 48.0;
+    final diameter = isBoss ? 54.0 : 46.0;
 
     return SizedBox(
       width: 138,
-      height: isBoss ? 128 : 114,
+      height: isBoss ? 118 : 102,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
@@ -52,12 +52,12 @@ class ConquestStageNode extends StatelessWidget {
           if (stage.isLandmark)
             Positioned(
               right: -2,
-              top: 10,
+              top: 14,
               child: IgnorePointer(
                 child: Image.asset(
                   'assets/images/conquest/icon_citadel_25d.webp',
-                  width: 38,
-                  height: 38,
+                  width: 36,
+                  height: 36,
                   cacheWidth: 128,
                   errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 ),
@@ -98,31 +98,32 @@ class ConquestStageNode extends StatelessWidget {
               children: [
                 if (isBoss)
                   Transform.translate(
-                    offset: const Offset(0, 6),
+                    offset: const Offset(0, 5),
                     child: Image.asset(
                       'assets/images/conquest/icon_boss_shield.webp',
-                      width: 34,
-                      height: 34,
+                      width: 30,
+                      height: 30,
                       cacheWidth: 128,
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.shield_rounded,
                         color: Color(0xFFD4AF37),
-                        size: 26,
+                        size: 24,
                       ),
                     ),
                   ),
                 _buildPedestal(diameter),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 _buildBottomIndicator(),
               ],
             ),
           ),
 
-          // Floating Treasure Chest (`4 / 7 / 10`)
+          // Side-flanking Treasure Chest (`4 / 7 / 10`) positioned beside the
+          // pedestal so it NEVER collides with the stage directly above it.
           if (stage.hasChest)
             Positioned(
-              left: 2,
-              top: isBoss ? 14 : 6,
+              left: 0,
+              top: isBoss ? 34 : 24,
               child: GestureDetector(
                 key: ValueKey(
                   'conquest_chest_${stage.chapterId}_${stage.stageNumber}',

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/conquest/conquest_models.dart';
 import '../../../data/models/question_model.dart';
 import '../../../data/services/conquest/conquest_campaign_service.dart';
@@ -206,6 +207,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -214,20 +216,16 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: const Color(0xFF071A14),
+          backgroundColor: customTheme.deepBackground,
           body: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF0D2E23), Color(0xFF061510)],
-              ),
+            decoration: BoxDecoration(
+              gradient: customTheme.backgroundGradient,
             ),
             child: SafeArea(
               child: Column(
                 children: [
-                  _buildTopBar(),
-                  Expanded(child: _buildBody()),
+                  _buildTopBar(customTheme),
+                  Expanded(child: _buildBody(customTheme)),
                 ],
               ),
             ),
@@ -237,7 +235,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
     );
   }
 
-  Widget _buildTopBar() {
+  Widget _buildTopBar(AppCustomTheme customTheme) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
@@ -309,10 +307,10 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(AppCustomTheme customTheme) {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+      return Center(
+        child: CircularProgressIndicator(color: customTheme.sovereignAccent),
       );
     }
 
@@ -323,9 +321,9 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.hourglass_top_rounded,
-                color: Color(0xFFFDE68A),
+                color: customTheme.sovereignAccent,
                 size: 48,
               ),
               const SizedBox(height: 12),
@@ -345,8 +343,8 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD97706),
-                    foregroundColor: const Color(0xFF1A0F02),
+                    backgroundColor: customTheme.sovereignAccent,
+                    foregroundColor: customTheme.onAccent,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 8,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/conquest/conquest_chapters_catalog.dart';
 import '../../../../data/models/conquest/conquest_models.dart';
 
@@ -34,6 +35,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final scrolls = _collectAllScrolls();
     final unlockedCount = scrolls
         .where((e) => widget.unlockedScrollIds.contains(e.stage.bossScrollId))
@@ -45,15 +47,15 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.80,
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF0E2F24), Color(0xFF071A14)],
+            colors: [customTheme.surfaceCard, customTheme.deepBackground],
           ),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
-            top: BorderSide(color: Color(0xFFD4AF37), width: 1.8),
+            top: BorderSide(color: customTheme.sovereignAccent, width: 1.8),
           ),
         ),
         child: SafeArea(
@@ -66,7 +68,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                 width: 44,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -74,9 +76,9 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.menu_book_rounded,
-                      color: Color(0xFFFFD700),
+                      color: customTheme.sovereignAccent,
                       size: 24,
                     ),
                     const SizedBox(width: 8),
@@ -97,26 +99,26 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF14532D),
+                        color: customTheme.deepBackground.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFFFFD700).withValues(alpha: 0.55),
+                          color: customTheme.sovereignAccent.withValues(alpha: 0.55),
                         ),
                       ),
                       child: Text(
                         '$unlockedCount / ${scrolls.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFFFFD700),
+                          color: customTheme.sovereignAccent,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(color: Color(0x33D4AF37), height: 1),
+              Divider(color: customTheme.borderSubtle, height: 1),
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
@@ -132,6 +134,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                         isUnlocked && _expandedScrollId == scrollId;
 
                     return _buildScrollCard(
+                      customTheme: customTheme,
                       chapter: entry.chapter,
                       stage: entry.stage,
                       scrollId: scrollId,
@@ -149,6 +152,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
   }
 
   Widget _buildScrollCard({
+    required AppCustomTheme customTheme,
     required ConquestChapter chapter,
     required ConquestStage stage,
     required String scrollId,
@@ -157,8 +161,8 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
   }) {
     return Material(
       color: isUnlocked
-          ? const Color(0xFF123B2D)
-          : const Color(0xFF0A1F18).withValues(alpha: 0.72),
+          ? customTheme.readingSurface
+          : customTheme.deepBackground.withValues(alpha: 0.65),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         key: ValueKey('conquest_scroll_$scrollId'),
@@ -174,7 +178,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isUnlocked
-                  ? const Color(0xFFD4AF37).withValues(alpha: 0.65)
+                  ? customTheme.sovereignAccent.withValues(alpha: 0.65)
                   : Colors.white.withValues(alpha: 0.12),
             ),
           ),
@@ -188,7 +192,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                         ? Icons.auto_stories_rounded
                         : Icons.lock_outline_rounded,
                     color: isUnlocked
-                        ? const Color(0xFFFFD700)
+                        ? customTheme.sovereignAccent
                         : const Color(0xFF94A3B8),
                     size: 20,
                   ),
@@ -201,7 +205,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: isUnlocked
-                            ? const Color(0xFFFFF8E1)
+                            ? customTheme.readingText
                             : const Color(0xFF94A3B8),
                       ),
                     ),
@@ -211,7 +215,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                       isExpanded
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
-                      color: const Color(0xFFFDE68A),
+                      color: customTheme.sovereignAccent,
                     ),
                 ],
               ),
@@ -224,19 +228,19 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
                   fontFamily: 'Cairo',
                   fontSize: 11.5,
                   color: isUnlocked
-                      ? const Color(0xFFFDE68A)
+                      ? customTheme.sovereignAccent.withValues(alpha: 0.9)
                       : const Color(0xFF94A3B8),
                 ),
               ),
               if (isExpanded) ...[
-                const Divider(color: Color(0x33D4AF37), height: 18),
+                Divider(color: customTheme.borderSubtle, height: 18),
                 Text(
                   stage.fullStory,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 13.5,
                     height: 1.7,
-                    color: Color(0xFFF1F5F9),
+                    color: customTheme.readingText,
                   ),
                 ),
               ],
