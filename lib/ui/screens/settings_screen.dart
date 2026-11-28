@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_constants.dart';
 import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/shared_prefs_service.dart';
 import '../../data/models/app_control_models.dart';
 import '../../data/services/admin_service.dart';
@@ -44,14 +45,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final profile = ProfileService.instance.activeProfile;
     final isAdmin = AdminService().isAdmin;
 
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -68,15 +72,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withAlpha(40),
+                          color: accent.withAlpha(40),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: AppTheme.accentColor.withAlpha(80),
+                            color: accent.withAlpha(80),
                           ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.arrow_forward_ios,
-                          color: AppTheme.accentColor,
+                          color: accent,
                           size: 20,
                         ),
                       ),
@@ -100,11 +104,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           }
                         },
                         child: ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
-                            colors: [
-                              AppTheme.accentLight,
-                              AppTheme.accentColor,
-                            ],
+                          shaderCallback: (bounds) => LinearGradient(
+                            colors: [customTheme.secondaryAccent, accent],
                           ).createShader(bounds),
                           child: const Text(
                             'الإعدادات',
@@ -121,18 +122,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        gradient: AppTheme.goldGradient,
+                        gradient: customTheme.buttonGradient,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accentColor.withAlpha(80),
+                            color: accent.withAlpha(80),
                             blurRadius: 10,
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.settings_rounded,
-                        color: AppTheme.primaryDark,
+                        color: customTheme.onAccent,
                         size: 22,
                       ),
                     ),
@@ -145,18 +146,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.cardGradient,
+                    color: customTheme.surfaceCard,
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(35),
                       topRight: Radius.circular(35),
                     ),
                     border: Border.all(
-                      color: AppTheme.accentColor.withAlpha(60),
+                      color: customTheme.borderAccent,
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.accentColor.withAlpha(30),
+                        color: accent.withAlpha(35),
                         blurRadius: 20,
                         offset: const Offset(0, -5),
                       ),
@@ -169,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           width: 45,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: AppTheme.accentColor.withAlpha(100),
+                            color: accent.withAlpha(140),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -292,7 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.privacy_tip_rounded,
                         title: 'سياسة الخصوصية وأمان البيانات',
                         subtitle: 'بيان الخصوصية المعتمد لمتجر Google Play',
-                        color: AppTheme.accentDark,
+                        color: accent,
                         onTap: () => showSettingsPrivacyPolicyDialog(context),
                       ),
                       const SizedBox(height: 10),

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/app_control_models.dart';
@@ -203,7 +202,7 @@ class DynamicEventDetailScreen extends StatelessWidget {
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accent,
-                        foregroundColor: AppTheme.primaryDark,
+                        foregroundColor: customTheme.onAccent,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 8,

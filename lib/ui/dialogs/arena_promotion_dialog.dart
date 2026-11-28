@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/arena_model.dart';
 import '../../data/services/progression_service.dart';
+import '../widgets/royal_coin_icon.dart';
 import 'level_up_celebration_dialog.dart';
 
 /// Epic Arena Promotion Dialog displayed when a player crosses a trophy threshold
@@ -84,6 +86,7 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final newArena = widget.transition.newArena;
     final oldArena = widget.transition.oldArena;
     final accent = newArena.accentColor;
@@ -123,8 +126,8 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF120924).withValues(alpha: 0.96),
-                      Color.lerp(const Color(0xFF0A192F), secondary, 0.38)!
+                      customTheme.surfaceElevated.withValues(alpha: 0.96),
+                      Color.lerp(customTheme.deepBackground, secondary, 0.35)!
                           .withValues(alpha: 0.96),
                     ],
                     begin: Alignment.topCenter,
@@ -258,18 +261,14 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(
-                                  Icons.monetization_on_rounded,
-                                  color: Color(0xFFF3C644),
-                                  size: 22,
-                                ),
+                                const RoyalCoinIcon(size: 20),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    'مضاعف غنائم الدنانير: ${newArena.coinMultiplier}x 🪙',
-                                    style: const TextStyle(
+                                    'مضاعف غنائم الدنانير: ${newArena.coinMultiplier}x',
+                                    style: TextStyle(
                                       fontFamily: 'Cairo',
-                                      color: Color(0xFFF3C644),
+                                      color: customTheme.sovereignAccent,
                                       fontWeight: FontWeight.w900,
                                       fontSize: 14,
                                       height: 1.2,

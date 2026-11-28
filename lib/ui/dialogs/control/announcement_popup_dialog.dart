@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 import 'royal_control_dialog_shell.dart';
@@ -22,7 +22,10 @@ class _AnnouncementStyle {
   });
 }
 
-_AnnouncementStyle _styleForAnnouncement(AppAnnouncement ann) {
+_AnnouncementStyle _styleForAnnouncement(
+  AppAnnouncement ann,
+  AppCustomTheme customTheme,
+) {
   switch (ann.messageType) {
     case AnnouncementType.mandatory:
       return const _AnnouncementStyle(
@@ -32,10 +35,10 @@ _AnnouncementStyle _styleForAnnouncement(AppAnnouncement ann) {
         badgeLabel: 'إشعار إلزامي ⚠️',
       );
     case AnnouncementType.admin:
-      return const _AnnouncementStyle(
+      return _AnnouncementStyle(
         icon: Icons.admin_panel_settings_rounded,
-        accent: AppTheme.accentColor,
-        ctaForeground: AppTheme.primaryDark,
+        accent: customTheme.sovereignAccent,
+        ctaForeground: customTheme.onAccent,
         badgeLabel: 'رسالة إدارية 🛡️',
       );
     case AnnouncementType.motivational:
@@ -49,7 +52,7 @@ _AnnouncementStyle _styleForAnnouncement(AppAnnouncement ann) {
       return const _AnnouncementStyle(
         icon: Icons.notifications_active_rounded,
         accent: Color(0xFF38BDF8),
-        ctaForeground: AppTheme.primaryDark,
+        ctaForeground: Color(0xFF0A0E17),
         badgeLabel: 'إشعار 📢',
       );
   }
@@ -59,7 +62,8 @@ Future<bool?> showAnnouncementPopupDialog(
   BuildContext context, {
   required AppAnnouncement announcement,
 }) {
-  final style = _styleForAnnouncement(announcement);
+  final customTheme = AppCustomTheme.of(context);
+  final style = _styleForAnnouncement(announcement, customTheme);
   final isLocked = announcement.requiresBlockingGate;
   final hasCta = announcement.ctaLabel != null &&
       announcement.ctaLabel!.trim().isNotEmpty &&

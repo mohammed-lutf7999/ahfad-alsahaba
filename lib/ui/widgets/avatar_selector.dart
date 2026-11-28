@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
+import '../../core/theme/app_custom_theme.dart';
 
 // Preset avatar configurations (icon + background color)
 const List<Map<String, dynamic>> avatarPresets = [
@@ -62,14 +62,15 @@ class AvatarSelector extends StatefulWidget {
 class _AvatarSelectorState extends State<AvatarSelector> {
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.showLabel) ...[
-          const Text(
+          Text(
             'اختر صورتك الرمزية',
             style: TextStyle(
-              color: AppTheme.accentColor,
+              color: customTheme.sovereignAccent,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -101,12 +102,14 @@ class _AvatarSelectorState extends State<AvatarSelector> {
                   color: preset['color'] as Color,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected ? AppTheme.accentColor : Colors.transparent,
+                    color: isSelected
+                        ? customTheme.sovereignAccent
+                        : Colors.transparent,
                     width: isSelected ? 3 : 0,
                   ),
                   boxShadow: isSelected ? [
                     BoxShadow(
-                      color: AppTheme.accentColor.withValues(alpha: 0.5),
+                      color: customTheme.sovereignAccent.withValues(alpha: 0.5),
                       blurRadius: 12,
                       spreadRadius: 2,
                     ),
@@ -127,13 +130,13 @@ class _AvatarSelectorState extends State<AvatarSelector> {
                         right: 0,
                         child: Container(
                           padding: const EdgeInsets.all(2),
-                          decoration: const BoxDecoration(
-                            color: AppTheme.accentColor,
+                          decoration: BoxDecoration(
+                            color: customTheme.sovereignAccent,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.check,
-                            color: Colors.white,
+                            color: customTheme.onAccent,
                             size: 14,
                           ),
                         ),
@@ -166,6 +169,7 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Stack(
@@ -178,13 +182,16 @@ class ProfileAvatar extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppTheme.accentColor,
+                  color: customTheme.sovereignAccent,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppTheme.primaryDark, width: 2),
+                  border: Border.all(
+                    color: customTheme.deepBackground,
+                    width: 2,
+                  ),
                 ),
                 child: Icon(
                   Icons.edit,
-                  color: AppTheme.primaryDark,
+                  color: customTheme.onAccent,
                   size: size * 0.2,
                 ),
               ),

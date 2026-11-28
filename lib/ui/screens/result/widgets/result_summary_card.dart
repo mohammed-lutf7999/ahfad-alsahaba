@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import 'result_action_buttons.dart';
 import 'result_score_gauge.dart';
 import 'result_stats_row.dart';
@@ -34,6 +34,8 @@ class ResultSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return SlideTransition(
       position: Tween<Offset>(
         begin: const Offset(0, 0.2),
@@ -45,15 +47,15 @@ class ResultSummaryCard extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.all(isSmall ? 16 : 20),
         decoration: BoxDecoration(
-          gradient: AppTheme.cardGradient,
+          color: customTheme.surfaceCard,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: AppTheme.accentColor.withAlpha(80),
+            color: customTheme.borderAccent,
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.accentColor.withAlpha(50),
+              color: accent.withAlpha(42),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -81,7 +83,7 @@ class ResultSummaryCard extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: [
                           Colors.transparent,
-                          AppTheme.accentColor.withAlpha(100),
+                          accent.withAlpha(110),
                           Colors.transparent,
                         ],
                       ),
@@ -124,15 +126,16 @@ class ResultShareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppCustomTheme.of(context).sovereignAccent;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppTheme.accentColor.withValues(alpha: 0.2),
+          color: accent.withValues(alpha: 0.2),
           shape: BoxShape.circle,
           border: Border.all(
-            color: AppTheme.accentColor.withValues(alpha: 0.5),
+            color: accent.withValues(alpha: 0.5),
           ),
           boxShadow: [
             BoxShadow(
@@ -143,18 +146,17 @@ class ResultShareButton extends StatelessWidget {
           ],
         ),
         child: isSharing
-            ? const SizedBox(
+            ? SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(AppTheme.accentColor),
+                  valueColor: AlwaysStoppedAnimation<Color>(accent),
                 ),
               )
-            : const Icon(
+            : Icon(
                 Icons.share_rounded,
-                color: AppTheme.accentColor,
+                color: accent,
                 size: 24,
               ),
       ),

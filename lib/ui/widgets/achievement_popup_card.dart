@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/achievement_model.dart';
 import 'achievement_popup_painters.dart';
 
@@ -33,6 +33,7 @@ class AchievementPopupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Transform.scale(
       scale: bounceValue,
       child: Container(
@@ -60,9 +61,9 @@ class AchievementPopupCard extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppTheme.primaryLight.withValues(alpha: 0.95),
-                    AppTheme.primaryColor,
-                    AppTheme.primaryDark,
+                    customTheme.surfaceElevated.withValues(alpha: 0.96),
+                    customTheme.surfaceCard,
+                    customTheme.deepBackground,
                   ],
                 ),
                 borderRadius: BorderRadius.circular(28),
@@ -241,7 +242,7 @@ class AchievementPopupCard extends StatelessWidget {
                                   color: achievement.rarity ==
                                           AchievementRarity.legendary
                                       ? Colors.black
-                                      : AppTheme.primaryDark,
+                                      : customTheme.deepBackground,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 20,
                                   fontFamily: 'Cairo',

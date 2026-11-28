@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../widgets/avatar_selector.dart';
 
 class ProfileSetupHeader extends StatelessWidget {
@@ -56,14 +56,15 @@ class ProfileAvatarPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: AppTheme.goldGradient,
+        gradient: customTheme.buttonGradient,
         boxShadow: [
           BoxShadow(
-            color: AppTheme.accentColor.withValues(alpha: 0.5),
+            color: customTheme.sovereignAccent.withValues(alpha: 0.5),
             blurRadius: 20,
             spreadRadius: 5,
           ),
@@ -81,13 +82,15 @@ class ProfileNameInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'اسمك',
           style: TextStyle(
-            color: AppTheme.accentColor,
+            color: accent,
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
@@ -97,33 +100,31 @@ class ProfileNameInput extends StatelessWidget {
           controller: controller,
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: customTheme.textLight,
             fontSize: 18,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: 'أدخل اسمك هنا',
             hintStyle: TextStyle(
-              color: Colors.white.withValues(alpha: 0.4),
+              color: customTheme.textMuted.withValues(alpha: 0.7),
               fontSize: 16,
             ),
             filled: true,
-            fillColor: AppTheme.primaryDark.withValues(alpha: 0.5),
+            fillColor: customTheme.surfaceCard.withValues(alpha: 0.85),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.1),
-              ),
+              borderSide: BorderSide(color: customTheme.borderSubtle),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
               borderSide: BorderSide(
-                color: AppTheme.accentColor.withValues(alpha: 0.5),
+                color: accent.withValues(alpha: 0.75),
                 width: 2,
               ),
             ),
@@ -131,9 +132,9 @@ class ProfileNameInput extends StatelessWidget {
               horizontal: 20,
               vertical: 16,
             ),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.person_rounded,
-              color: AppTheme.accentColor,
+              color: accent,
             ),
           ),
           inputFormatters: [LengthLimitingTextInputFormatter(20)],
@@ -157,16 +158,17 @@ class ProfileSaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return SizedBox(
       width: double.infinity,
       height: 56,
       child: Container(
         decoration: BoxDecoration(
-          gradient: AppTheme.goldGradient,
+          gradient: customTheme.buttonGradient,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.accentColor.withValues(alpha: 0.4),
+              color: customTheme.sovereignAccent.withValues(alpha: 0.4),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -175,22 +177,22 @@ class ProfileSaveButton extends StatelessWidget {
         child: ElevatedButton.icon(
           onPressed: isSaving ? null : onPressed,
           icon: isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppTheme.primaryDark,
+                    color: customTheme.onAccent,
                   ),
                 )
               : Icon(
                   isEditing ? Icons.save_rounded : Icons.check_rounded,
-                  color: AppTheme.primaryDark,
+                  color: customTheme.onAccent,
                 ),
           label: Text(
             isEditing ? 'حفظ التغييرات' : 'ابدأ اللعب',
-            style: const TextStyle(
-              color: AppTheme.primaryDark,
+            style: TextStyle(
+              color: customTheme.onAccent,
               fontSize: 18,
               fontWeight: FontWeight.bold,
               height: 1.2,

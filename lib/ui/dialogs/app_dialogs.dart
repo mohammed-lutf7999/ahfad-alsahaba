@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 
@@ -180,7 +179,7 @@ class AppDialogs {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: customTheme.sovereignAccent,
-                              foregroundColor: AppTheme.primaryDark,
+                              foregroundColor: customTheme.onAccent,
                               elevation: 5,
                               shadowColor: customTheme.sovereignAccent.withValues(alpha: 0.4),
                               shape: RoundedRectangleBorder(
@@ -193,8 +192,8 @@ class AppDialogs {
                             ),
                             child: Text(
                               cancelLabel,
-                              style: const TextStyle(
-                                color: AppTheme.primaryDark,
+                              style: TextStyle(
+                                color: customTheme.onAccent,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14.5,
                                 fontFamily: 'Cairo',

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/achievement_model.dart';
 import '../../data/services/achievement_service.dart';
 import '../../data/services/profile_service.dart';
@@ -68,19 +68,21 @@ class _AchievementsScreenState extends State<AchievementsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final service = AchievementService.instance;
     final progress = service.overallProgress;
     final unlocked = service.unlockedCount;
     final total = AchievementDefinitions.all.length;
 
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
-              _buildHeader(unlocked, total, progress),
-              _buildTabs(),
+              _buildHeader(customTheme, unlocked, total, progress),
+              _buildTabs(customTheme),
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
@@ -96,7 +98,13 @@ class _AchievementsScreenState extends State<AchievementsScreen>
     );
   }
 
-  Widget _buildHeader(int unlocked, int total, double progress) {
+  Widget _buildHeader(
+    AppCustomTheme customTheme,
+    int unlocked,
+    int total,
+    double progress,
+  ) {
+    final accent = customTheme.sovereignAccent;
     return Container(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -110,18 +118,18 @@ class _AchievementsScreenState extends State<AchievementsScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        gradient: AppTheme.goldGradient,
+                        gradient: customTheme.buttonGradient,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accentColor.withAlpha(80),
+                            color: accent.withAlpha(80),
                             blurRadius: 10,
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.emoji_events_rounded,
-                        color: AppTheme.primaryDark,
+                        color: customTheme.onAccent,
                         size: 22,
                       ),
                     ),
@@ -131,11 +139,8 @@ class _AchievementsScreenState extends State<AchievementsScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ShaderMask(
-                            shaderCallback: (bounds) => const LinearGradient(
-                              colors: [
-                                AppTheme.accentLight,
-                                AppTheme.accentColor,
-                              ],
+                            shaderCallback: (bounds) => LinearGradient(
+                              colors: [customTheme.secondaryAccent, accent],
                             ).createShader(bounds),
                             child: const Text(
                               'الإنجازات',
@@ -170,15 +175,15 @@ class _AchievementsScreenState extends State<AchievementsScreen>
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentColor.withAlpha(40),
+                    color: accent.withAlpha(40),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppTheme.accentColor.withAlpha(80),
+                      color: accent.withAlpha(80),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    color: AppTheme.accentColor,
+                    color: accent,
                     size: 20,
                   ),
                 ),
@@ -189,7 +194,7 @@ class _AchievementsScreenState extends State<AchievementsScreen>
           Container(
             height: 12,
             decoration: BoxDecoration(
-              color: AppTheme.primaryLight.withValues(alpha: 0.3),
+              color: customTheme.surfaceElevated.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Stack(
@@ -198,11 +203,11 @@ class _AchievementsScreenState extends State<AchievementsScreen>
                   widthFactor: progress,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: AppTheme.goldGradient,
+                      gradient: customTheme.buttonGradient,
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.accentColor.withValues(alpha: 0.5),
+                          color: accent.withValues(alpha: 0.5),
                           blurRadius: 8,
                         ),
                       ],
@@ -225,18 +230,18 @@ class _AchievementsScreenState extends State<AchievementsScreen>
     );
   }
 
-  Widget _buildTabs() {
+  Widget _buildTabs(AppCustomTheme customTheme) {
     return Container(
       height: 45,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: TabBar(
         controller: _tabController,
         isScrollable: true,
-        labelColor: AppTheme.primaryDark,
+        labelColor: customTheme.onAccent,
         unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          gradient: AppTheme.goldGradient,
+          gradient: customTheme.buttonGradient,
           borderRadius: BorderRadius.circular(25),
         ),
         dividerColor: Colors.transparent,

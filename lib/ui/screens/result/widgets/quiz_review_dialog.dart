@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 import 'quiz_review_question_card.dart';
 
@@ -9,6 +9,7 @@ class QuizReviewDialog {
     BuildContext context, {
     required List<Map<String, dynamic>> userAnswers,
   }) {
+    final customTheme = AppCustomTheme.of(context);
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -42,21 +43,24 @@ class QuizReviewDialog {
                       width: dialogWidth,
                       height: dialogHeight,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            AppTheme.primaryLight,
-                            AppTheme.primaryColor,
-                            AppTheme.primaryDark,
+                            customTheme.surfaceElevated,
+                            customTheme.surfaceCard,
+                            customTheme.deepBackground,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(28),
-                        border:
-                            Border.all(color: AppTheme.accentColor, width: 2),
+                        border: Border.all(
+                          color: customTheme.sovereignAccent,
+                          width: 2,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accentColor.withValues(alpha: 0.35),
+                            color: customTheme.sovereignAccent
+                                .withValues(alpha: 0.35),
                             blurRadius: 30,
                             spreadRadius: 5,
                           ),
@@ -71,9 +75,9 @@ class QuizReviewDialog {
                                 horizontal: 16,
                                 vertical: 16,
                               ),
-                              decoration: const BoxDecoration(
-                                gradient: AppTheme.goldGradient,
-                                borderRadius: BorderRadius.only(
+                              decoration: BoxDecoration(
+                                gradient: customTheme.buttonGradient,
+                                borderRadius: const BorderRadius.only(
                                   topLeft: Radius.circular(26),
                                   topRight: Radius.circular(26),
                                 ),
@@ -87,18 +91,18 @@ class QuizReviewDialog {
                                     child: Container(
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.primaryDark
-                                            .withValues(alpha: 0.3),
+                                        color: customTheme.onAccent
+                                            .withValues(alpha: 0.18),
                                         shape: BoxShape.circle,
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.close_rounded,
-                                        color: AppTheme.primaryDark,
+                                        color: customTheme.onAccent,
                                         size: 22,
                                       ),
                                     ),
                                   ),
-                                  const Flexible(
+                                  Flexible(
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Row(
@@ -106,14 +110,14 @@ class QuizReviewDialog {
                                         children: [
                                           Icon(
                                             Icons.rate_review_rounded,
-                                            color: AppTheme.primaryDark,
+                                            color: customTheme.onAccent,
                                             size: 24,
                                           ),
-                                          SizedBox(width: 10),
+                                          const SizedBox(width: 10),
                                           Text(
                                             'مراجعة الإجابات',
                                             style: TextStyle(
-                                              color: AppTheme.primaryDark,
+                                              color: customTheme.onAccent,
                                               fontSize: 20,
                                               fontWeight: FontWeight.bold,
                                               fontFamily: 'Cairo',

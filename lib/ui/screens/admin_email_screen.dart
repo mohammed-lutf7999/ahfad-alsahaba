@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/services/admin_service.dart';
 
 class AdminEmailScreen extends StatefulWidget {
@@ -99,11 +99,14 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -118,11 +121,11 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withAlpha(40),
+                          color: accent.withAlpha(40),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.accentColor.withAlpha(80)),
+                          border: Border.all(color: accent.withAlpha(80)),
                         ),
-                        child: const Icon(Icons.arrow_forward_ios, color: AppTheme.accentColor, size: 20),
+                        child: Icon(Icons.arrow_forward_ios, color: accent, size: 20),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -139,7 +142,7 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
 
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: AppTheme.accentColor))
+                    ? Center(child: CircularProgressIndicator(color: accent))
                     : Column(
                         children: [
                           // Select All Bar
@@ -152,13 +155,13 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
                                 Checkbox(
                                   value: _users.isNotEmpty && _selectedEmails.length == _users.length,
                                   onChanged: (v) => _toggleSelectAll(),
-                                  activeColor: AppTheme.accentColor,
+                                  activeColor: accent,
                                 ),
                                 const Text('تحديد الكل', style: TextStyle(color: Colors.white)),
                                 const Spacer(),
                                 Text(
                                   '${_selectedEmails.length} مختار',
-                                  style: const TextStyle(color: AppTheme.accentColor),
+                                  style: TextStyle(color: accent),
                                 ),
                               ],
                             ),
@@ -194,7 +197,7 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
                                         }
                                       });
                                     },
-                                    activeColor: AppTheme.accentColor,
+                                    activeColor: accent,
                                   ),
                                   title: Text(
                                     user['display_name'] ?? 'مستخدم',
@@ -207,11 +210,11 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
                                     style: const TextStyle(color: Colors.white60),
                                   ),
                                   trailing: CircleAvatar(
-                                    backgroundColor: AppTheme.accentColor,
+                                    backgroundColor: accent,
                                     radius: 15,
                                     child: Text(
                                       '${user['score'] ?? 0}',
-                                      style: const TextStyle(fontSize: 10, color: Colors.black),
+                                      style: TextStyle(fontSize: 10, color: customTheme.onAccent),
                                     ),
                                   ),
                                 );
@@ -222,9 +225,10 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
                           // Message Input Area
                           Container(
                             padding: const EdgeInsets.all(20),
-                            decoration: const BoxDecoration(
-                              color: AppTheme.cardColor,
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                            decoration: BoxDecoration(
+                              color: customTheme.surfaceCard,
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                              border: Border(top: BorderSide(color: customTheme.borderSubtle)),
                             ),
                             child: Column(
                               children: [
@@ -258,16 +262,17 @@ class _AdminEmailScreenState extends State<AdminEmailScreen> {
                                   child: ElevatedButton(
                                     onPressed: _isSending ? null : _sendEmail,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppTheme.accentColor,
+                                      backgroundColor: accent,
+                                      foregroundColor: customTheme.onAccent,
                                       padding: const EdgeInsets.all(15),
                                     ),
                                     child: _isSending
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             height: 20,
                                             width: 20,
-                                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                            child: CircularProgressIndicator(color: customTheme.onAccent, strokeWidth: 2),
                                           )
-                                        : const Text('إرسال', style: TextStyle(fontSize: 18, color: Colors.black)),
+                                        : Text('إرسال', style: TextStyle(fontSize: 18, color: customTheme.onAccent)),
                                   ),
                                 ),
                               ],

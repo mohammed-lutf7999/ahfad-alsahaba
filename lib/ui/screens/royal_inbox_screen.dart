@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/app_control_models.dart';
@@ -103,7 +102,7 @@ class _RoyalInboxScreenState extends State<RoyalInboxScreen>
                           color: customTheme.sovereignAccent,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        labelColor: AppTheme.primaryDark,
+                        labelColor: customTheme.onAccent,
                         unselectedLabelColor: Colors.white70,
                         dividerColor: Colors.transparent,
                         labelStyle: const TextStyle(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/player_profile_model.dart';
 import '../../widgets/avatar_selector.dart';
 
@@ -25,6 +25,8 @@ class ProfileSelectorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return AnimatedBuilder(
       animation: animController,
       builder: (context, child) {
@@ -41,20 +43,26 @@ class ProfileSelectorCard extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            gradient: isActive ? AppTheme.cardGradient : null,
-            color:
-                isActive ? null : AppTheme.primaryColor.withValues(alpha: 0.5),
+            gradient: isActive
+                ? LinearGradient(
+                    colors: [
+                      customTheme.surfaceElevated,
+                      accent.withValues(alpha: 0.14),
+                    ],
+                  )
+                : null,
+            color: isActive
+                ? null
+                : customTheme.surfaceCard.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isActive
-                  ? AppTheme.accentColor
-                  : AppTheme.accentColor.withValues(alpha: 0.2),
+              color: isActive ? accent : customTheme.borderSubtle,
               width: isActive ? 2 : 1,
             ),
             boxShadow: isActive
                 ? [
                     BoxShadow(
-                      color: AppTheme.accentColor.withValues(alpha: 0.3),
+                      color: accent.withValues(alpha: 0.3),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
@@ -81,7 +89,7 @@ class ProfileSelectorCard extends StatelessWidget {
                           ),
                           child: const Icon(
                             Icons.check,
-                            color: Colors.white,
+                            color: Colors.black,
                             size: 12,
                           ),
                         ),
@@ -96,7 +104,7 @@ class ProfileSelectorCard extends StatelessWidget {
                       Text(
                         profile.name,
                         style: TextStyle(
-                          color: isActive ? AppTheme.accentColor : Colors.white,
+                          color: isActive ? accent : customTheme.textLight,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -109,8 +117,8 @@ class ProfileSelectorCard extends StatelessWidget {
                             '${profile.totalScore}',
                             style: TextStyle(
                               color: isActive
-                                  ? AppTheme.accentLight
-                                  : Colors.white70,
+                                  ? customTheme.secondaryAccent
+                                  : customTheme.textMuted,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -118,8 +126,7 @@ class ProfileSelectorCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Icon(
                             Icons.stars_rounded,
-                            color:
-                                isActive ? AppTheme.accentColor : Colors.white54,
+                            color: isActive ? accent : customTheme.textMuted,
                             size: 18,
                           ),
                         ],

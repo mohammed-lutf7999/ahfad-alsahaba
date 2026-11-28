@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/question_model.dart';
 
 /// Compact historical insight bottom sheet shown by the Wise Teacher mode
@@ -32,6 +33,7 @@ class HistoricalInsightSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final correctText =
         question.correctAnswerIndex >= 0 &&
             question.correctAnswerIndex < question.options.length
@@ -42,10 +44,10 @@ class HistoricalInsightSheet extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: Container(
         decoration: BoxDecoration(
-          color: AppTheme.surfaceColor,
+          color: customTheme.surfaceCard,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(
-            color: AppTheme.accentColor.withValues(alpha: 0.5),
+            color: customTheme.borderAccent,
             width: 1.4,
           ),
         ),
@@ -73,20 +75,22 @@ class HistoricalInsightSheet extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppTheme.accentColor.withValues(alpha: 0.16),
+                        color: customTheme.sovereignAccent
+                            .withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppTheme.accentColor.withValues(alpha: 0.6),
+                          color: customTheme.sovereignAccent
+                              .withValues(alpha: 0.6),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.auto_stories_rounded,
-                        color: AppTheme.accentColor,
+                        color: customTheme.sovereignAccent,
                         size: 22,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -95,15 +99,15 @@ class HistoricalInsightSheet extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.accentColor,
+                              color: customTheme.sovereignAccent,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'سيُجدول هذا السؤال للمراجعة بعد 24 ساعة',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: Colors.white70,
+                              color: customTheme.textMuted,
                             ),
                           ),
                         ],
@@ -137,10 +141,10 @@ class HistoricalInsightSheet extends StatelessWidget {
                         Expanded(
                           child: Text(
                             'الإجابة الصحيحة: $correctText',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: customTheme.textLight,
                               height: 1.4,
                             ),
                           ),
@@ -153,15 +157,15 @@ class HistoricalInsightSheet extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
+                    color: customTheme.readingSurface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white12),
+                    border: Border.all(color: customTheme.borderSubtle),
                   ),
                   child: Text(
                     (question.explanation ?? '').trim(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: Colors.white,
+                      color: customTheme.readingText,
                       height: 1.6,
                     ),
                   ),
@@ -171,8 +175,8 @@ class HistoricalInsightSheet extends StatelessWidget {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.accentColor,
-                      foregroundColor: Colors.black,
+                      backgroundColor: customTheme.sovereignAccent,
+                      foregroundColor: customTheme.onAccent,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 8,

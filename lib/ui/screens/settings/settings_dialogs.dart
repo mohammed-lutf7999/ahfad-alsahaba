@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_theme.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/local/shared_prefs_service.dart';
 import '../../../data/services/auth_service.dart';
 import '../../widgets/app_snackbar.dart';
@@ -8,36 +9,40 @@ void showSettingsResetDialog(
   BuildContext context, {
   required VoidCallback onResetComplete,
 }) {
+  final customTheme = AppCustomTheme.of(context);
   showDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppTheme.cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      backgroundColor: customTheme.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: customTheme.borderAccent),
+      ),
+      title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.warning_rounded, color: AppTheme.errorColor),
-          SizedBox(width: 8),
+          const Icon(Icons.warning_rounded, color: AppTheme.errorColor),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               'تأكيد إعادة التعيين',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.primaryDark),
+              style: TextStyle(color: customTheme.textLight),
             ),
           ),
         ],
       ),
-      content: const Text(
+      content: Text(
         'سيتم حذف جميع بيانات التقدم والنقاط. هل أنت متأكد؟',
         textAlign: TextAlign.center,
-        style: TextStyle(color: AppTheme.textSecondary),
+        style: TextStyle(color: customTheme.textMuted),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text(
+          child: Text(
             'إلغاء',
-            style: TextStyle(color: AppTheme.accentDark),
+            style: TextStyle(color: customTheme.sovereignAccent),
           ),
         ),
         ElevatedButton(
@@ -57,22 +62,26 @@ void showSettingsResetDialog(
 }
 
 void showSettingsPrivacyPolicyDialog(BuildContext context) {
+  final customTheme = AppCustomTheme.of(context);
   showDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppTheme.cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      backgroundColor: customTheme.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: customTheme.borderAccent),
+      ),
+      title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.privacy_tip_rounded, color: AppTheme.accentColor),
-          SizedBox(width: 8),
+          Icon(Icons.privacy_tip_rounded, color: customTheme.sovereignAccent),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               'سياسة الخصوصية وأمان البيانات',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppTheme.primaryDark,
+                color: customTheme.textLight,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -80,7 +89,7 @@ void showSettingsPrivacyPolicyDialog(BuildContext context) {
           ),
         ],
       ),
-      content: const SingleChildScrollView(
+      content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
@@ -101,7 +110,7 @@ void showSettingsPrivacyPolicyDialog(BuildContext context) {
               style: TextStyle(
                 fontSize: 13,
                 height: 1.6,
-                color: AppTheme.textSecondary,
+                color: customTheme.readingText,
               ),
             ),
           ],
@@ -111,12 +120,13 @@ void showSettingsPrivacyPolicyDialog(BuildContext context) {
         ElevatedButton(
           onPressed: () => Navigator.pop(dialogContext),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.accentColor,
+            backgroundColor: customTheme.sovereignAccent,
+            foregroundColor: customTheme.onAccent,
           ),
-          child: const Text(
+          child: Text(
             'موافق',
             style: TextStyle(
-              color: AppTheme.primaryDark,
+              color: customTheme.onAccent,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -130,22 +140,26 @@ void showSettingsDeleteAccountDialog(
   BuildContext context, {
   required VoidCallback onDeleteComplete,
 }) {
+  final customTheme = AppCustomTheme.of(context);
   showDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppTheme.cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      backgroundColor: customTheme.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: customTheme.borderAccent),
+      ),
+      title: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.delete_forever_rounded, color: AppTheme.errorColor),
-          SizedBox(width: 8),
+          const Icon(Icons.delete_forever_rounded, color: AppTheme.errorColor),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               'تأكيد حذف الحساب والبيانات',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppTheme.primaryDark,
+                color: customTheme.textLight,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -153,17 +167,17 @@ void showSettingsDeleteAccountDialog(
           ),
         ],
       ),
-      content: const Text(
+      content: Text(
         'سيتم حذف تقدمك السحابي وتصنيفك في لوحة الشرف وبيانات ملفك الشخصي نهائياً وبلا رجعة. هل أنت متأكد؟',
         textAlign: TextAlign.center,
-        style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+        style: TextStyle(color: customTheme.textMuted, fontSize: 14),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text(
+          child: Text(
             'إلغاء',
-            style: TextStyle(color: AppTheme.accentDark),
+            style: TextStyle(color: customTheme.sovereignAccent),
           ),
         ),
         ElevatedButton(

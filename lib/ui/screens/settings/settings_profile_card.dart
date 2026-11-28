@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/app_routes.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/local/shared_prefs_service.dart';
 import '../../../data/models/player_profile_model.dart';
 import '../../widgets/avatar_selector.dart';
@@ -19,6 +19,8 @@ class SettingsProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final playerCode = profile.playerCode.trim().isNotEmpty
         ? profile.playerCode.trim()
         : (SharedPrefsService.getDevicePlayerCode() ?? 'SAH-0000');
@@ -28,12 +30,12 @@ class SettingsProfileCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.accentColor.withValues(alpha: 0.15),
-            AppTheme.accentColor.withValues(alpha: 0.05),
+            customTheme.surfaceElevated,
+            accent.withValues(alpha: 0.1),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.4)),
+        border: Border.all(color: customTheme.borderAccent),
       ),
       child: Column(
         children: [
@@ -48,8 +50,8 @@ class SettingsProfileCard extends StatelessWidget {
                   children: [
                     Text(
                       profile.name,
-                      style: const TextStyle(
-                        color: AppTheme.accentColor,
+                      style: TextStyle(
+                        color: accent,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -61,28 +63,28 @@ class SettingsProfileCard extends StatelessWidget {
                         Text(
                           '${profile.totalScore}',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.7),
+                            color: customTheme.textLight.withValues(alpha: 0.8),
                             fontSize: 14,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.stars_rounded,
-                          color: AppTheme.accentColor,
+                          color: accent,
                           size: 18,
                         ),
                         const SizedBox(width: 12),
                         Text(
                           '${profile.highScore}',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.7),
+                            color: customTheme.textLight.withValues(alpha: 0.8),
                             fontSize: 14,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.emoji_events_rounded,
-                          color: AppTheme.accentLight,
+                          color: customTheme.secondaryAccent,
                           size: 18,
                         ),
                       ],
@@ -96,26 +98,26 @@ class SettingsProfileCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppTheme.primaryDark.withValues(alpha: 0.45),
+              color: customTheme.deepBackground.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppTheme.accentColor.withValues(alpha: 0.35),
+                color: accent.withValues(alpha: 0.35),
               ),
             ),
             child: Row(
               textDirection: TextDirection.rtl,
               children: [
-                const Icon(
+                Icon(
                   Icons.badge_outlined,
-                  color: AppTheme.accentColor,
+                  color: accent,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'كود اللاعب:',
                   style: TextStyle(
                     fontFamily: 'Cairo',
-                    color: Colors.white70,
+                    color: customTheme.textMuted,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -125,9 +127,9 @@ class SettingsProfileCard extends StatelessWidget {
                   child: SelectableText(
                     playerCode,
                     key: const Key('settings_player_code_text'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Cairo',
-                      color: AppTheme.accentLight,
+                      color: customTheme.secondaryAccent,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.8,
@@ -155,28 +157,28 @@ class SettingsProfileCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentColor.withValues(alpha: 0.16),
+                      color: accent.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: AppTheme.accentColor.withValues(alpha: 0.45),
+                        color: accent.withValues(alpha: 0.45),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.copy_rounded,
                           size: 14,
-                          color: AppTheme.accentColor,
+                          color: accent,
                         ),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
                           'نسخ',
                           style: TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.accentColor,
+                            color: accent,
                           ),
                         ),
                       ],
@@ -203,24 +205,25 @@ class SettingsProfileCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryDark.withValues(alpha: 0.3),
+                      color: customTheme.deepBackground.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: customTheme.borderSubtle),
                     ),
-                    child: const FittedBox(
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.swap_horiz_rounded,
-                            color: Colors.white70,
+                            color: customTheme.textLight.withValues(alpha: 0.8),
                             size: 18,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
                             'تبديل السجل',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: customTheme.textLight.withValues(alpha: 0.85),
                               fontSize: 13,
                             ),
                           ),
@@ -246,24 +249,24 @@ class SettingsProfileCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     decoration: BoxDecoration(
-                      gradient: AppTheme.goldGradient,
+                      gradient: customTheme.buttonGradient,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const FittedBox(
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.edit_rounded,
-                            color: AppTheme.primaryDark,
+                            color: customTheme.onAccent,
                             size: 18,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
                             'تعديل',
                             style: TextStyle(
-                              color: AppTheme.primaryDark,
+                              color: customTheme.onAccent,
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                             ),

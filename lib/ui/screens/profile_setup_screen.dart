@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_routes.dart';
 import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../core/sound_service.dart';
 import '../../data/local/shared_prefs_service.dart';
 import '../../data/models/player_profile_model.dart';
@@ -148,12 +149,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.existingProfile != null;
+    final customTheme = AppCustomTheme.of(context);
 
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -181,8 +184,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                               gradient: AppTheme.cardGradient,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color:
-                                    AppTheme.accentColor.withValues(alpha: 0.3),
+                                color: customTheme.sovereignAccent
+                                    .withValues(alpha: 0.35),
                               ),
                             ),
                             child: Column(
@@ -200,7 +203,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                                     gradient: LinearGradient(
                                       colors: [
                                         Colors.transparent,
-                                        AppTheme.accentColor
+                                        customTheme.sovereignAccent
                                             .withValues(alpha: 0.5),
                                         Colors.transparent,
                                       ],

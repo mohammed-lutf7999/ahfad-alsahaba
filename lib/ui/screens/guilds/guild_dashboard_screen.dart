@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/app_theme.dart';
 import '../../../core/cms_icon_registry.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
@@ -143,7 +142,7 @@ class _GuildDashboardScreenState extends State<GuildDashboardScreen>
                           color: accent,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        labelColor: AppTheme.primaryDark,
+                        labelColor: customTheme.onAccent,
                         unselectedLabelColor: Colors.white70,
                         dividerColor: Colors.transparent,
                         labelStyle: const TextStyle(

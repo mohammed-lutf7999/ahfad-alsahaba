@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/app_constants.dart';
 import '../../core/app_routes.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/shared_prefs_service.dart';
@@ -261,16 +260,20 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundGradient = AppCustomTheme.of(context).backgroundGradient;
+    final customTheme = AppCustomTheme.of(context);
+    final backgroundGradient = customTheme.backgroundGradient;
 
     if (_isLoading) {
       return Scaffold(
+        backgroundColor: customTheme.deepBackground,
         body: Container(
           decoration: BoxDecoration(gradient: backgroundGradient),
-          child: const SafeArea(
+          child: SafeArea(
             child: Center(
               child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentColor),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  customTheme.sovereignAccent,
+                ),
               ),
             ),
           ),

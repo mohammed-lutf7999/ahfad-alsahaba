@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 
 class OptionButton extends StatefulWidget {
   final String text;
@@ -32,18 +33,28 @@ class _OptionButtonState extends State<OptionButton> with SingleTickerProviderSt
     super.dispose();
   }
 
-  Color _getBackgroundColor() {
-    if (!widget.isAnswered) return widget.isSelected ? AppTheme.accentColor.withAlpha(25) : AppTheme.cardColor;
-    if (widget.isCorrect) return AppTheme.successColor.withAlpha(25);
-    if (widget.isSelected && !widget.isCorrect) return AppTheme.errorColor.withAlpha(25);
-    return AppTheme.cardColor;
+  Color _getBackgroundColor(AppCustomTheme customTheme) {
+    if (!widget.isAnswered) {
+      return widget.isSelected
+          ? customTheme.sovereignAccent.withValues(alpha: 0.22)
+          : customTheme.surfaceElevated;
+    }
+    if (widget.isCorrect) return AppTheme.successColor.withValues(alpha: 0.22);
+    if (widget.isSelected && !widget.isCorrect) {
+      return AppTheme.errorColor.withValues(alpha: 0.22);
+    }
+    return customTheme.surfaceCard.withValues(alpha: 0.85);
   }
 
-  Color _getBorderColor() {
-    if (!widget.isAnswered) return widget.isSelected ? AppTheme.accentColor : AppTheme.accentColor.withAlpha(40);
+  Color _getBorderColor(AppCustomTheme customTheme) {
+    if (!widget.isAnswered) {
+      return widget.isSelected
+          ? customTheme.sovereignAccent
+          : customTheme.borderAccent;
+    }
     if (widget.isCorrect) return AppTheme.successColor;
     if (widget.isSelected && !widget.isCorrect) return AppTheme.errorColor;
-    return AppTheme.accentColor.withAlpha(40);
+    return customTheme.borderSubtle;
   }
 
   IconData? _getIcon() {
@@ -65,6 +76,8 @@ class _OptionButtonState extends State<OptionButton> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return GestureDetector(
       onTapDown: widget.isAnswered ? null : (_) => _animationController.forward(),
       onTapUp: widget.isAnswered ? null : (_) { _animationController.reverse(); widget.onTap(); },
@@ -76,10 +89,16 @@ class _OptionButtonState extends State<OptionButton> with SingleTickerProviderSt
           curve: Curves.easeInOut,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: _getBackgroundColor(),
+            color: _getBackgroundColor(customTheme),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _getBorderColor(), width: 1.5),
-            boxShadow: [BoxShadow(color: AppTheme.accentColor.withAlpha(15), blurRadius: 4, offset: const Offset(0, 2))],
+            border: Border.all(color: _getBorderColor(customTheme), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withAlpha(18),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Row(
             textDirection: TextDirection.rtl,
@@ -89,28 +108,51 @@ class _OptionButtonState extends State<OptionButton> with SingleTickerProviderSt
                 height: 32,
                 decoration: BoxDecoration(
                   gradient: widget.isAnswered
-                      ? (widget.isCorrect ? const LinearGradient(colors: [AppTheme.successColor, Color(0xFF66BB6A)]) 
-                          : (widget.isSelected ? const LinearGradient(colors: [AppTheme.errorColor, Color(0xFFEF5350)]) : null))
-                      : (widget.isSelected ? AppTheme.goldGradient : null),
-                  color: widget.isAnswered ? null : (widget.isSelected ? null : AppTheme.accentColor.withAlpha(20)),
+                      ? (widget.isCorrect
+                          ? const LinearGradient(colors: [AppTheme.successColor, Color(0xFF66BB6A)])
+                          : (widget.isSelected
+                              ? const LinearGradient(colors: [AppTheme.errorColor, Color(0xFFEF5350)])
+                              : null))
+                      : (widget.isSelected ? customTheme.buttonGradient : null),
+                  color: widget.isAnswered
+                      ? (widget.isCorrect || widget.isSelected
+                          ? null
+                          : Colors.white.withValues(alpha: 0.08))
+                      : (widget.isSelected ? null : accent.withAlpha(32)),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: _getIcon() != null
                       ? Icon(_getIcon(), color: Colors.white, size: 20)
-                      : Text(_getOptionLetter(), style: TextStyle(
-                          color: widget.isSelected ? AppTheme.primaryDark : AppTheme.accentDark,
-                          fontSize: 14, fontWeight: FontWeight.w800)),
+                      : Text(
+                          _getOptionLetter(),
+                          style: TextStyle(
+                            color: widget.isSelected
+                                ? customTheme.onAccent
+                                : accent,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  widget.text, textAlign: TextAlign.right, textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal, // Reduced font weight slightly
+                  widget.text,
+                  textAlign: TextAlign.right,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: widget.isAnswered
-                        ? (widget.isCorrect ? AppTheme.successColor : (widget.isSelected ? AppTheme.errorColor : AppTheme.textPrimary))
-                        : AppTheme.textPrimary),
+                        ? (widget.isCorrect
+                            ? const Color(0xFF4ADE80)
+                            : (widget.isSelected
+                                ? const Color(0xFFF87171)
+                                : customTheme.textMuted))
+                        : customTheme.textLight,
+                  ),
                 ),
               ),
             ],

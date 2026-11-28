@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_custom_theme.dart';
 
 class EmpireLegendaryBackground extends StatefulWidget {
   const EmpireLegendaryBackground({super.key});
@@ -30,6 +31,7 @@ class _EmpireLegendaryBackgroundState extends State<EmpireLegendaryBackground>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Stack(
       children: [
         AnimatedBuilder(
@@ -43,12 +45,12 @@ class _EmpireLegendaryBackgroundState extends State<EmpireLegendaryBackground>
                     0.5 * math.sin(_controller.value * 2 * math.pi),
                   ),
                   radius: 1.5,
-                  colors: const [
-                    Color(0xFF0D47A1),
-                    Color(0xFF001020),
-                    Color(0xFF000000),
+                  colors: [
+                    customTheme.surfaceElevated,
+                    customTheme.surfaceCard,
+                    customTheme.deepBackground,
                   ],
-                  stops: const [0.0, 0.6, 1.0],
+                  stops: const [0.0, 0.55, 1.0],
                 ),
               ),
             );
