@@ -62,7 +62,7 @@ class LevelUpCelebrationDialog extends StatefulWidget {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.82),
+      barrierColor: Colors.black.withValues(alpha: 0.86),
       builder: (_) => LevelUpCelebrationDialog(
         transition: transition,
         onShare: onShare,

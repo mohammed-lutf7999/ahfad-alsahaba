@@ -38,6 +38,7 @@ class GameMatchResultDialog {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.86),
       builder: (_) => _GameMatchResultDialogContent(
         isWinner: isWinner,
         isDraw: isDraw,
@@ -264,7 +265,9 @@ class _GameMatchResultDialogContentState
   Widget build(BuildContext context) {
     final customTheme = AppCustomTheme.of(context);
     return AlertDialog(
-      backgroundColor: customTheme.surfaceCard,
+      backgroundColor: customTheme.surfaceCard.withValues(alpha: 1.0),
+      surfaceTintColor: Colors.transparent,
+      elevation: 16,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: customTheme.borderAccent),

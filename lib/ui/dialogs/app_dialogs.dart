@@ -21,6 +21,7 @@ class AppDialogs {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'ExitDialog',
+      barrierColor: Colors.black.withValues(alpha: 0.84),
       transitionDuration: const Duration(milliseconds: 250),
       transitionBuilder: (context, anim, secondaryAnim, child) {
         return Transform.scale(

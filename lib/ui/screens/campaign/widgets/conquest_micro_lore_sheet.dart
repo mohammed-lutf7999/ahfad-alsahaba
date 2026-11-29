@@ -43,18 +43,26 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [customTheme.surfaceCard, customTheme.deepBackground],
+      child: Material(
+        color: customTheme.deepBackground.withValues(alpha: 1.0),
+        surfaceTintColor: Colors.transparent,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                customTheme.surfaceCard.withValues(alpha: 1.0),
+                customTheme.deepBackground.withValues(alpha: 1.0),
+              ],
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(color: customTheme.sovereignAccent, width: 1.8),
+            ),
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-            top: BorderSide(color: customTheme.sovereignAccent, width: 1.8),
-          ),
-        ),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -301,6 +309,7 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

@@ -106,14 +106,18 @@ class AppCustomTheme extends ThemeExtension<AppCustomTheme> {
           meta['secondaryAccent'] ?? meta['accent_secondary'],
         ) ??
         accent;
-    final deepBg = CmsIconRegistry.tryParseColor(
-          meta['deepBackground'] ?? meta['bg_primary'],
-        ) ??
-        andalusianGold.deepBackground;
-    final surface = CmsIconRegistry.tryParseColor(
-          meta['surfaceCard'] ?? meta['surface_card'] ?? meta['bg_secondary'],
-        ) ??
-        andalusianGold.surfaceCard;
+    final deepBg = (CmsIconRegistry.tryParseColor(
+              meta['deepBackground'] ?? meta['bg_primary'],
+            ) ??
+            andalusianGold.deepBackground)
+        .withValues(alpha: 1.0);
+    final surface = (CmsIconRegistry.tryParseColor(
+              meta['surfaceCard'] ??
+                  meta['surface_card'] ??
+                  meta['bg_secondary'],
+            ) ??
+            andalusianGold.surfaceCard)
+        .withValues(alpha: 1.0);
     final textLightColor = CmsIconRegistry.tryParseColor(
           meta['textLight'] ?? meta['text_light'],
         ) ??

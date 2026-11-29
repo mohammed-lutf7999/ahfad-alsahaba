@@ -49,7 +49,7 @@ class ArenaPromotionDialog extends StatefulWidget {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.82),
+      barrierColor: Colors.black.withValues(alpha: 0.86),
       builder: (_) => ArenaPromotionDialog(
         transition: transition,
         triggerSensoryOnOpen: false,
@@ -126,9 +126,8 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      customTheme.surfaceElevated.withValues(alpha: 0.96),
-                      Color.lerp(customTheme.deepBackground, secondary, 0.35)!
-                          .withValues(alpha: 0.96),
+                      customTheme.surfaceElevated,
+                      Color.lerp(customTheme.deepBackground, secondary, 0.35)!,
                     ],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,

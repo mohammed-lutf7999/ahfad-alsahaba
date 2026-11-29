@@ -165,7 +165,6 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
 
     _nextQuestionTimer?.cancel();
     if (_gameController.lives == 0 && !hasPassedOnLastQuestion) {
-      unawaited(SoundService().playDefeat());
       unawaited(HapticService.instance.defeatPulse());
       showQuizGameOverDialog(
         context,

@@ -31,9 +31,8 @@ class LevelUpCardContent extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            customTheme.surfaceElevated.withValues(alpha: 0.96),
-            Color.lerp(customTheme.deepBackground, primary, 0.28)!
-                .withValues(alpha: 0.96),
+            customTheme.surfaceElevated,
+            Color.lerp(customTheme.deepBackground, primary, 0.28)!,
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

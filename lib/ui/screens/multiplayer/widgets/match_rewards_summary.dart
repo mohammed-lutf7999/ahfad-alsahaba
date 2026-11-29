@@ -166,7 +166,7 @@ class MatchRewardsSummary extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: customTheme.surfaceElevated.withValues(alpha: 0.72),
+            color: customTheme.surfaceElevated,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: customTheme.borderSubtle),
           ),

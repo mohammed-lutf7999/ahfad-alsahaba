@@ -156,6 +156,7 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.84),
       builder: (sheetCtx) {
         return ConquestMicroLoreSheet(
           stage: stage,
@@ -258,6 +259,7 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.84),
       builder: (_) => ConquestScrollsSheet(
         unlockedScrollIds: ConquestCampaignService.instance.progress.unlockedScrolls,
       ),

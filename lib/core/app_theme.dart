@@ -237,6 +237,9 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: customTheme.surfaceCard,
+        surfaceTintColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.85),
+        elevation: 16,
         titleTextStyle: TextStyle(
           fontFamily: 'Cairo',
           fontSize: 18,
@@ -256,6 +259,9 @@ class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: customTheme.surfaceCard,
         modalBackgroundColor: customTheme.surfaceCard,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: Colors.black.withValues(alpha: 0.85),
+        clipBehavior: Clip.antiAlias,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),

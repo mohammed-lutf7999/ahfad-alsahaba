@@ -47,21 +47,29 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.80,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [customTheme.surfaceCard, customTheme.deepBackground],
+      child: Material(
+        color: customTheme.deepBackground.withValues(alpha: 1.0),
+        surfaceTintColor: Colors.transparent,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.80,
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-            top: BorderSide(color: customTheme.sovereignAccent, width: 1.8),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                customTheme.surfaceCard.withValues(alpha: 1.0),
+                customTheme.deepBackground.withValues(alpha: 1.0),
+              ],
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(color: customTheme.sovereignAccent, width: 1.8),
+            ),
           ),
-        ),
         child: SafeArea(
           top: false,
           child: Column(
@@ -150,6 +158,7 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

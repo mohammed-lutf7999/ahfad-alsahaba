@@ -24,6 +24,7 @@ class HistoricalInsightSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.85),
       builder: (_) => HistoricalInsightSheet(
         question: question,
         selectedAnswerText: selectedAnswerText,
@@ -42,15 +43,20 @@ class HistoricalInsightSheet extends StatelessWidget {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Container(
-        decoration: BoxDecoration(
-          color: customTheme.surfaceCard,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(
-            color: customTheme.borderAccent,
-            width: 1.4,
+      child: Material(
+        color: customTheme.surfaceCard.withValues(alpha: 1.0),
+        surfaceTintColor: Colors.transparent,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          decoration: BoxDecoration(
+            color: customTheme.surfaceCard.withValues(alpha: 1.0),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(
+              color: customTheme.borderAccent,
+              width: 1.4,
+            ),
           ),
-        ),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -198,6 +204,7 @@ class HistoricalInsightSheet extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

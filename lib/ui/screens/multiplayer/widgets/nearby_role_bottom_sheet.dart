@@ -148,6 +148,7 @@ void showNearbyRoleBottomSheet(
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.84),
     isScrollControlled: true,
     builder: (ctx) => Container(
       padding: const EdgeInsets.all(24),

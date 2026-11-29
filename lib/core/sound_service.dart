@@ -77,6 +77,9 @@ class SoundService {
 
   // Dedicated player for long celebration fanfares so button clicks never cut them off
   AudioPlayer? _celebrationPlayer;
+  int _celebrationPlaySeq = 0;
+  String? _lastCelebrationAsset;
+  DateTime? _lastCelebrationTime;
 
   // Special player for looping sounds (like timer)
   AudioPlayer? _loopPlayer;
@@ -84,6 +87,9 @@ class SoundService {
   /// Observable counter for verifying rank-up audio triggers in tests when sound is enabled.
   @visibleForTesting
   int rankUpPlayCount = 0;
+
+  @visibleForTesting
+  int defeatPlayCount = 0;
 
   bool _isCelebrationAsset(String assetPath) {
     return assetPath == levelCompleteSound ||
@@ -108,8 +114,19 @@ class SoundService {
     if (!SharedPrefsService.getSoundEnabled()) return;
 
     try {
+      final isCelebration = _isCelebrationAsset(assetPath);
+      int? celebrationSeq;
       final AudioPlayer player;
-      if (_isCelebrationAsset(assetPath)) {
+      if (isCelebration) {
+        final now = DateTime.now();
+        if (_lastCelebrationAsset == assetPath &&
+            _lastCelebrationTime != null &&
+            now.difference(_lastCelebrationTime!).inMilliseconds < 150) {
+          return;
+        }
+        _lastCelebrationAsset = assetPath;
+        _lastCelebrationTime = now;
+        celebrationSeq = ++_celebrationPlaySeq;
         _celebrationPlayer ??= AudioPlayer();
         player = _celebrationPlayer!;
       } else {
@@ -117,7 +134,13 @@ class SoundService {
       }
 
       await player.stop();
+      if (celebrationSeq != null && celebrationSeq != _celebrationPlaySeq) {
+        return;
+      }
       await player.setVolume(volume);
+      if (celebrationSeq != null && celebrationSeq != _celebrationPlaySeq) {
+        return;
+      }
       await player.play(AssetSource(assetPath));
     } catch (e) {
       debugPrint('Error playing sound ($assetPath): $e');
@@ -176,7 +199,11 @@ class SoundService {
   Future<void> playGameStart() async => playSound(gameStartSound);
   Future<void> playVersusImpact() async => playSound(gameStartSound);
   Future<void> playVictory() async => playSound(victorySound);
-  Future<void> playDefeat() async => playSound(defeatSound);
+  Future<void> playDefeat() async {
+    if (!SharedPrefsService.getSoundEnabled()) return;
+    defeatPlayCount++;
+    await playSound(defeatSound);
+  }
 
   /// Plays the solemn human vocal rank-up fanfare (`assets/audio/rank_up.mp3`)
   /// safely respecting mute settings and catching any platform audio errors.

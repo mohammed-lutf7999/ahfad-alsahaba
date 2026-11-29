@@ -43,6 +43,7 @@ class _IslamicQuoteCardState extends State<IslamicQuoteCard> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.84),
       isScrollControlled: true,
       builder: (ctx) {
         return Container(

@@ -1,8 +1,15 @@
 import 'dart:io';
 
+import 'package:ahfad_alsahaba/core/app_theme.dart';
 import 'package:ahfad_alsahaba/core/haptic_service.dart';
 import 'package:ahfad_alsahaba/core/sound_service.dart';
+import 'package:ahfad_alsahaba/core/theme/app_custom_theme.dart';
 import 'package:ahfad_alsahaba/data/local/shared_prefs_service.dart';
+import 'package:ahfad_alsahaba/data/models/question_model.dart';
+import 'package:ahfad_alsahaba/data/models/store_item_model.dart';
+import 'package:ahfad_alsahaba/ui/screens/multiplayer/widgets/game_match_result_dialog.dart';
+import 'package:ahfad_alsahaba/ui/widgets/historical_insight_sheet.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -218,6 +225,135 @@ void main() {
         lessThan(80 * 1024),
         reason: '4 new Conquest SFX totaled ${(totalBytes / 1024).toStringAsFixed(1)} KB (>= 80 KB)',
       );
+    });
+
+    test('SoundService.playDefeat honors mute setting and counts cleanly without throwing', () async {
+      SoundService().defeatPlayCount = 0;
+      await SharedPrefsService.setSoundEnabled(false);
+      await SoundService().playDefeat();
+      expect(SoundService().defeatPlayCount, 0);
+
+      await SharedPrefsService.setSoundEnabled(true);
+      await SoundService().playDefeat();
+      expect(SoundService().defeatPlayCount, 1);
+    });
+  });
+
+  group('Opaque Modal & Force-Dark Protection Across Devices', () {
+    test('AppCustomTheme.fromStoreItem forces opaque alpha=1.0 even on translucent CMS hex', () {
+      const translucentThemeItem = StoreItemModel(
+        id: 'theme_cms_test',
+        category: StoreItemCategory.theme,
+        title: 'ثيم اختباري',
+        description: 'وصف',
+        assetKey: 'cms_test',
+        icon: Icons.palette_rounded,
+        previewColor: Color(0xFFF3C644),
+        metadata: {
+          'deepBackground': '#40101218',
+          'surfaceCard': '#5524143D',
+          'sovereignAccent': '#F3C644',
+        },
+      );
+      final parsed = AppCustomTheme.fromStoreItem(translucentThemeItem);
+      expect(parsed.deepBackground.a, closeTo(1.0, 0.001));
+      expect(parsed.surfaceCard.a, closeTo(1.0, 0.001));
+    });
+
+    test('AppTheme dialog & bottomSheet themes disable M3 surfaceTint and set opaque dark barriers', () {
+      for (final ct in AppCustomTheme.allThemes) {
+        final theme = AppTheme.getThemeFor(ct);
+        expect(theme.dialogTheme.surfaceTintColor, Colors.transparent);
+        expect(theme.dialogTheme.barrierColor?.a ?? 0, greaterThanOrEqualTo(0.84));
+        expect(theme.bottomSheetTheme.surfaceTintColor, Colors.transparent);
+        expect(theme.bottomSheetTheme.modalBarrierColor?.a ?? 0, greaterThanOrEqualTo(0.84));
+      }
+    });
+
+    test('Android API 29+ styles disable OS Force Dark to prevent modal transparency overrides', () {
+      for (final path in [
+        'android/app/src/main/res/values-v29/styles.xml',
+        'android/app/src/main/res/values-v30/styles.xml',
+        'android/app/src/main/res/values-v31/styles.xml',
+        'android/app/src/main/res/values-night-v31/styles.xml',
+      ]) {
+        final file = File(path);
+        expect(file.existsSync(), isTrue, reason: 'Missing $path');
+        final xml = file.readAsStringSync();
+        expect(
+          xml,
+          contains('<item name="android:forceDarkAllowed">false</item>'),
+          reason: '$path must disable Android Force Dark',
+        );
+      }
+    });
+
+    testWidgets('HistoricalInsightSheet and GameMatchResultDialog render 100% opaque surfaces', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeFor(AppCustomTheme.andalusianGold),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  ElevatedButton(
+                    key: const ValueKey('open_wise_teacher'),
+                    onPressed: () => HistoricalInsightSheet.show(
+                      context,
+                      question: Question(
+                        id: 'q_test',
+                        categoryId: 'quran',
+                        levelNumber: 1,
+                        questionText: 'سؤال اختباري؟',
+                        options: const ['أ', 'ب', 'ج', 'د'],
+                        correctAnswerIndex: 0,
+                        explanation: 'شرح تاريخي واضح ومختصر.',
+                      ),
+                    ),
+                    child: const Text('Wise'),
+                  ),
+                  ElevatedButton(
+                    key: const ValueKey('open_match_result'),
+                    onPressed: () => GameMatchResultDialog.show(
+                      context,
+                      isWinner: false,
+                      isDraw: false,
+                      effectiveDelta: -12,
+                      myScore: 40,
+                      opponentScore: 80,
+                      opponentName: 'فارس',
+                      isBot: true,
+                      onDismiss: () {},
+                    ),
+                    child: const Text('Result'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // 1. Wise Teacher BottomSheet
+      await tester.tap(find.byKey(const ValueKey('open_wise_teacher')));
+      await tester.pumpAndSettle();
+      final sheetMaterial = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(HistoricalInsightSheet),
+          matching: find.byType(Material),
+        ).first,
+      );
+      expect(sheetMaterial.color?.a, closeTo(1.0, 0.001));
+      expect(sheetMaterial.surfaceTintColor, Colors.transparent);
+      await tester.tap(find.text('فهمت، متابعة'));
+      await tester.pumpAndSettle();
+
+      // 2. Online Match Result AlertDialog
+      await tester.tap(find.byKey(const ValueKey('open_match_result')));
+      await tester.pumpAndSettle();
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(dialog.backgroundColor?.a, closeTo(1.0, 0.001));
+      expect(dialog.surfaceTintColor, Colors.transparent);
     });
   });
 }

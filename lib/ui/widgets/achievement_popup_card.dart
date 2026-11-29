@@ -61,7 +61,7 @@ class AchievementPopupCard extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    customTheme.surfaceElevated.withValues(alpha: 0.96),
+                    customTheme.surfaceElevated,
                     customTheme.surfaceCard,
                     customTheme.deepBackground,
                   ],
