@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/cms_models.dart';
 import '../widgets/admin_ui_kit.dart';
 import 'cms_level_grid_card.dart';
@@ -33,6 +34,7 @@ class CmsBrowserFilterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final activeCat = categories.any((c) => c.id == selectedCategoryId)
         ? selectedCategoryId
         : (categories.isNotEmpty ? categories.first.id : null);
@@ -49,7 +51,7 @@ class CmsBrowserFilterCard extends StatelessWidget {
                 child: DropdownButtonFormField<String>(
                   value: activeCat,
                   isExpanded: true,
-                  dropdownColor: const Color(0xFF17202E),
+                  dropdownColor: customTheme.surfaceCard,
                   style: const TextStyle(
                     fontFamily: 'Cairo',
                     color: Colors.white,
@@ -87,7 +89,7 @@ class CmsBrowserFilterCard extends StatelessWidget {
                 child: DropdownButtonFormField<String>(
                   value: visibility,
                   isExpanded: true,
-                  dropdownColor: const Color(0xFF17202E),
+                  dropdownColor: customTheme.surfaceCard,
                   style: const TextStyle(
                     fontFamily: 'Cairo',
                     color: Colors.white,
@@ -175,6 +177,7 @@ class CmsBrowserBulkAndLocalCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Column(
       children: [
         AdminSectionCard(
@@ -185,7 +188,7 @@ class CmsBrowserBulkAndLocalCards extends StatelessWidget {
               DropdownButtonFormField<String>(
                 value: bulkAction,
                 isExpanded: true,
-                dropdownColor: const Color(0xFF17202E),
+                dropdownColor: customTheme.surfaceCard,
                 style:
                     const TextStyle(fontFamily: 'Cairo', color: Colors.white),
                 decoration: cmsAdminInputDecoration('الإجراء'),

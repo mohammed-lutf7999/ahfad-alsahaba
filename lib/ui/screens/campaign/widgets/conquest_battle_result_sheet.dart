@@ -115,7 +115,9 @@ class ConquestBattleResultView extends StatelessWidget {
                     leading: const RoyalCoinIcon(size: 18),
                     text: outcome.coinsAwarded > 0
                         ? '+${outcome.coinsAwarded} دينار ذهبي أُضيفت لرصيدك'
-                        : 'مرحلة مكتملة بـ 3 نجوم — تدريب حر بلا تضخم عملات',
+                        : (outcome.bestStars >= 3
+                            ? 'مرحلة مكتملة بـ 3 نجوم — تدريب حر بلا تضخم عملات'
+                            : 'أكملت المرحلة سابقاً — حقّق 3 نجوم للحصول على +30 ديناراً إضافياً'),
                   ),
                 if (outcome.newlyUnlockedTitle != null) ...[
                   const SizedBox(height: 8),

@@ -44,7 +44,7 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('سوق الفرسان الملكي 🪙'), findsOneWidget);
+      expect(find.text('سوق الفرسان الملكي'), findsOneWidget);
       expect(find.byKey(const Key('wallet_coins_badge')), findsOneWidget);
       expect(find.byKey(const Key('wallet_gems_badge')), findsOneWidget);
 

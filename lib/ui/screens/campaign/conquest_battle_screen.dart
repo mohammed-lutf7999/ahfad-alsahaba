@@ -34,6 +34,7 @@ class ConquestBattleScreen extends StatefulWidget {
 class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
   List<Question> _questions = const [];
   bool _isLoading = true;
+  bool _loadFailed = false;
   int _currentIndex = 0;
   int _correctCount = 0;
   int _score = 0;
@@ -64,21 +65,31 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
   }
 
   Future<void> _loadQuestions() async {
-    setState(() => _isLoading = true);
-    List<Question> loaded;
-    if (widget.questionsOverride != null) {
-      loaded = List<Question>.from(widget.questionsOverride!);
-    } else {
-      loaded = await ConquestCampaignService.instance.loadQuestionsForStage(
-        widget.stage.chapterId,
-        widget.stage.stageNumber,
-      );
-    }
-    if (!mounted) return;
     setState(() {
-      _questions = loaded;
-      _isLoading = false;
+      _isLoading = true;
+      _loadFailed = false;
     });
+    try {
+      final loaded = widget.questionsOverride != null
+          ? List<Question>.from(widget.questionsOverride!)
+          : await ConquestCampaignService.instance.loadQuestionsForStage(
+              widget.stage.chapterId,
+              widget.stage.stageNumber,
+            );
+      if (!mounted) return;
+      setState(() {
+        _questions = loaded;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('ConquestBattleScreen loadQuestions error: $e');
+      if (!mounted) return;
+      setState(() {
+        _questions = const [];
+        _loadFailed = true;
+        _isLoading = false;
+      });
+    }
   }
 
   void _restartBattle() {
@@ -322,15 +333,17 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.hourglass_top_rounded,
+                _loadFailed ? Icons.cloud_off_rounded : Icons.hourglass_top_rounded,
                 color: customTheme.sovereignAccent,
                 size: 48,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'قريباً ⏳ — حزمة أسئلة هذا الفصل تُجهّز للنشر عبر السحابة',
+              Text(
+                _loadFailed
+                    ? 'تعذر تحميل أسئلة هذه المرحلة — يرجى إعادة المحاولة'
+                    : 'قريباً ⏳ — حزمة أسئلة هذا الفصل تُجهّز للنشر عبر السحابة',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -341,21 +354,16 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
+                  key: const ValueKey('battle_empty_action_btn'),
+                  onPressed: _loadFailed ? _loadQuestions : () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: customTheme.sovereignAccent,
                     foregroundColor: customTheme.onAccent,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   ),
-                  child: const Text(
-                    'العودة للخريطة',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Text(
+                    _loadFailed ? 'إعادة المحاولة' : 'العودة للخريطة',
+                    style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800),
                   ),
                 ),
               ),

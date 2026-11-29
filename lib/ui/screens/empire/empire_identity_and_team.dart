@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/theme/app_custom_theme.dart';
 
 class EmpireImperialBackButton extends StatelessWidget {
   final VoidCallback onTap;
@@ -13,7 +14,8 @@ class EmpireImperialBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isDark ? const Color(0xFFFFD700) : Colors.black87;
+    final accent = AppCustomTheme.of(context).sovereignAccent;
+    final color = isDark ? accent : Colors.black87;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -38,6 +40,8 @@ class EmpireDesignerIdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final textColor = isDark ? Colors.white : Colors.black87;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -49,8 +53,8 @@ class EmpireDesignerIdentityCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: isDark
               ? [
-                  Colors.white.withValues(alpha: 0.05),
-                  Colors.white.withValues(alpha: 0.02),
+                  customTheme.surfaceCard.withValues(alpha: 0.78),
+                  customTheme.deepBackground.withValues(alpha: 0.65),
                 ]
               : [
                   Colors.white,
@@ -58,12 +62,11 @@ class EmpireDesignerIdentityCard extends StatelessWidget {
                 ],
         ),
         border: Border.all(
-          color: const Color(0xFFFFD700).withValues(alpha: 0.2),
+          color: accent.withValues(alpha: 0.30),
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFD700)
-                .withValues(alpha: isDark ? 0.05 : 0.2),
+            color: accent.withValues(alpha: isDark ? 0.08 : 0.2),
             blurRadius: 30,
             spreadRadius: 0,
           ),
@@ -75,10 +78,10 @@ class EmpireDesignerIdentityCard extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFFFD700), width: 2),
+              border: Border.all(color: accent, width: 2),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFFFD700).withValues(alpha: 0.5),
+                  color: accent.withValues(alpha: 0.45),
                   blurRadius: 30,
                   spreadRadius: 5,
                 ),
@@ -104,13 +107,13 @@ class EmpireDesignerIdentityCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFD700).withValues(alpha: 0.1),
+              color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
+            child: Text(
               'Software Engineer & Creative Designer',
               style: TextStyle(
-                color: Color(0xFFFFD700),
+                color: isDark ? accent : Colors.black87,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -221,6 +224,7 @@ class EmpireTeamMemberTile extends StatelessWidget {
   });
 
   void _showBio(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -229,10 +233,10 @@ class EmpireTeamMemberTile extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF151515) : Colors.white,
+          color: isDark ? customTheme.surfaceCard : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          border: const Border(
-            top: BorderSide(color: Color(0xFFFFD700), width: 3),
+          border: Border(
+            top: BorderSide(color: customTheme.sovereignAccent, width: 3),
           ),
         ),
         child: SafeArea(

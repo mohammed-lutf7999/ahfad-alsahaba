@@ -442,3 +442,35 @@ $$;
 
 REVOKE ALL ON FUNCTION public.claim_conquest_chest(INTEGER, INTEGER) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.claim_conquest_chest(INTEGER, INTEGER) TO authenticated, service_role;
+
+-- ------------------------------------------------------------------------------
+-- 4. `delete_own_conquest_progress`: Google Play Data Deletion Compliance RPC
+-- ------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.delete_own_conquest_progress()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_deleted INTEGER := 0;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    DELETE FROM public.conquest_campaign_progress p
+    WHERE p.user_id = v_uid;
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    RETURN jsonb_build_object(
+        'ok', TRUE,
+        'deleted_rows', v_deleted
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_own_conquest_progress() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_own_conquest_progress() TO authenticated, service_role;

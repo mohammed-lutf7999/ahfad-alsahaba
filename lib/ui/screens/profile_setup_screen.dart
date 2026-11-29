@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/app_routes.dart';
-import '../../core/app_theme.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/sound_service.dart';
 import '../../data/local/shared_prefs_service.dart';
@@ -179,14 +178,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           ),
                           const SizedBox(height: 32),
                           Container(
+                            key: const ValueKey('profile_setup_form_card'),
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              gradient: AppTheme.cardGradient,
+                              color: customTheme.surfaceCard.withValues(alpha: 0.90),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: customTheme.sovereignAccent
-                                    .withValues(alpha: 0.35),
+                                color: customTheme.borderAccent,
+                                width: 1.2,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.32),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                             ),
                             child: Column(
                               children: [

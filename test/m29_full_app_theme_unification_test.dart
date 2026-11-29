@@ -3,19 +3,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ahfad_alsahaba/core/app_theme.dart';
+import 'package:ahfad_alsahaba/core/size_config.dart';
 import 'package:ahfad_alsahaba/core/theme/app_custom_theme.dart';
 import 'package:ahfad_alsahaba/data/local/shared_prefs_service.dart';
+import 'package:ahfad_alsahaba/data/models/app_control_models.dart';
+import 'package:ahfad_alsahaba/data/models/leaderboard_model.dart';
 import 'package:ahfad_alsahaba/data/models/player_profile_model.dart';
+import 'package:ahfad_alsahaba/data/services/app_control_service.dart';
 import 'package:ahfad_alsahaba/data/services/profile_service.dart';
 import 'package:ahfad_alsahaba/ui/screens/achievements_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_map_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/global_ranking_screen.dart';
+import 'package:ahfad_alsahaba/ui/screens/home/widgets/home_speed_dial.dart';
+import 'package:ahfad_alsahaba/ui/screens/home/widgets/home_start_button.dart';
 import 'package:ahfad_alsahaba/ui/screens/library_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/multiplayer/challenge_menu_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/multiplayer/create_challenge_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/multiplayer/waiting_room_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/onboarding_screen.dart';
+import 'package:ahfad_alsahaba/ui/screens/profile_setup_screen.dart';
+import 'package:ahfad_alsahaba/ui/screens/ranking/rank_card.dart';
 import 'package:ahfad_alsahaba/ui/screens/settings_screen.dart';
+import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 
 void _setCompactPortrait(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -211,6 +220,139 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
         }
+      },
+    );
+
+    testWidgets(
+      'Forensic Theme Checks: ProfileSetupScreen dark themed card, GlobalRankCard themed surface, HomeSpeedDial CMS contrast, and HomeStartButton guest exemption',
+      (WidgetTester tester) async {
+        _setCompactPortrait(tester);
+        const darkCmsTheme = AppCustomTheme(
+          themeId: 'cms_midnight_cobalt',
+          themeName: 'كحلي السماء الديناميكي',
+          themeSubtitle: 'ثيم سحابي بلون بارز داكن',
+          deepBackground: Color(0xFF040914),
+          surfaceCard: Color(0xFF0F1D3A),
+          sovereignAccent: Color(0xFF1E3A8A),
+          secondaryAccent: Color(0xFF3B82F6),
+        );
+
+        // 1. ProfileSetupScreen form card MUST use customTheme.surfaceCard (NOT bright white AppTheme.cardGradient!)
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.emeraldBanner),
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: ProfileSetupScreen(isFirstTime: true),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+        final formCard = tester.widget<Container>(
+          find.byKey(const ValueKey('profile_setup_form_card')),
+        );
+        final formDeco = formCard.decoration as BoxDecoration;
+        expect(formDeco.gradient, isNull);
+        expect(
+          formDeco.color,
+          AppCustomTheme.emeraldBanner.surfaceCard.withValues(alpha: 0.90),
+        );
+        expect(
+          AppCustomTheme.contrastRatio(
+            AppCustomTheme.emeraldBanner.sovereignAccent,
+            AppCustomTheme.emeraldBanner.surfaceCard,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // 2. GlobalRankCard adopts active theme's surfaceCard (not hardcoded #1A1A1A)
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.yarmoukCarnelian),
+            home: const Scaffold(
+              body: GlobalRankCard(
+                index: 4,
+                entry: RankEntry(
+                  name: 'فارس اليرموك',
+                  score: 1800,
+                  rank: 5,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final rankContainer = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(GlobalRankCard),
+            matching: find.byType(Container),
+          ).first,
+        );
+        final rankDeco = rankContainer.decoration as BoxDecoration;
+        expect(
+          rankDeco.color,
+          AppCustomTheme.yarmoukCarnelian.surfaceCard.withValues(alpha: 0.85),
+        );
+
+        // 3. HomeSpeedDial under dark CMS accent uses sovereignAccent (NOT #FFD700 with white icon!)
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(darkCmsTheme),
+            home: Scaffold(
+              body: HomeSpeedDial(onRefresh: () {}),
+            ),
+          ),
+        );
+        await tester.pump();
+        final speedDial = tester.widget<SpeedDial>(find.byType(SpeedDial));
+        final empireChild = speedDial.children[2];
+        expect(empireChild.backgroundColor, darkCmsTheme.sovereignAccent);
+        expect(
+          AppCustomTheme.contrastRatio(
+            darkCmsTheme.onAccent,
+            empireChild.backgroundColor!,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // 4. HomeStartButton exempts guest players (!isLoggedIn) from logged-in account restrictions
+        await tester.pumpWidget(const SizedBox.shrink());
+        final prevFlags = AppControlService.instance.featureFlagsNotifier.value;
+        final prevPerms = AppControlService.instance.playerPermissionsNotifier.value;
+        addTearDown(() {
+          AppControlService.instance.featureFlagsNotifier.value = prevFlags;
+          AppControlService.instance.playerPermissionsNotifier.value = prevPerms;
+        });
+        AppControlService.instance.featureFlagsNotifier.value =
+            const AppFeatureFlags(onlineMultiplayer: true);
+        AppControlService.instance.playerPermissionsNotifier.value =
+            const PlayerPermissions(canUseOnline: false);
+
+        var onlineTapped = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.badrMeteors),
+            home: Builder(
+              builder: (context) {
+                SizeConfig().init(context);
+                return Scaffold(
+                  body: HomeStartButton(
+                    onTap: () {},
+                    onConquestMapTap: () {},
+                    onOnlineBattleTap: () => onlineTapped = true,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.byKey(const ValueKey('home_online_live_dot')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('home_online_battle_btn')));
+        expect(onlineTapped, isTrue);
+        expect(tester.takeException(), isNull);
       },
     );
   });

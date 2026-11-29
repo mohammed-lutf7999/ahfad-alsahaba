@@ -245,9 +245,10 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
   }
 
   Widget _buildGlobalStreamTab() {
+    final customTheme = AppCustomTheme.of(context);
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+      return Center(
+        child: CircularProgressIndicator(color: customTheme.sovereignAccent),
       );
     }
     if (_isOffline) {
@@ -255,8 +256,8 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
     }
     final stream = _leaderboardStream;
     if (stream == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+      return Center(
+        child: CircularProgressIndicator(color: customTheme.sovereignAccent),
       );
     }
     return StreamBuilder<List<RankEntry>>(
@@ -303,8 +304,8 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text('إعادة المحاولة'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFD700),
-                      foregroundColor: Colors.black,
+                      backgroundColor: customTheme.sovereignAccent,
+                      foregroundColor: customTheme.onAccent,
                     ),
                   ),
                 ],
@@ -322,8 +323,8 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
 
         if (snapshot.connectionState == ConnectionState.waiting || _isLoading) {
           if (_globalRanks.isNotEmpty) return _buildList(_globalRanks);
-          return const Center(
-            child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+          return Center(
+            child: CircularProgressIndicator(color: customTheme.sovereignAccent),
           );
         }
 

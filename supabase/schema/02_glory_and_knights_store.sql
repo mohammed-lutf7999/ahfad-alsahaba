@@ -3,7 +3,7 @@
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
 -- Source: supabase/migrations/001..025 (28 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 3 tables | 5 RLS policies | 2 indexes | 2 triggers | 6 functions
+-- Summary: 3 tables | 5 RLS policies | 2 indexes | 2 triggers | 7 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -290,6 +290,36 @@ $$;
 -- Effective permission history for public.claim_conquest_chest:
 --   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.claim_conquest_chest(INTEGER, INTEGER) FROM PUBLIC, anon;
 --   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.claim_conquest_chest(INTEGER, INTEGER) TO authenticated, service_role;
+
+-- Function: public.delete_own_conquest_progress | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.delete_own_conquest_progress()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_deleted INTEGER := 0;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    DELETE FROM public.conquest_campaign_progress p
+    WHERE p.user_id = v_uid;
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    RETURN jsonb_build_object(
+        'ok', TRUE,
+        'deleted_rows', v_deleted
+    );
+END;
+$$;
+-- Effective permission history for public.delete_own_conquest_progress:
+--   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.delete_own_conquest_progress() FROM PUBLIC, anon;
+--   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.delete_own_conquest_progress() TO authenticated, service_role;
 
 -- Function: public.get_conquest_progress | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.get_conquest_progress()

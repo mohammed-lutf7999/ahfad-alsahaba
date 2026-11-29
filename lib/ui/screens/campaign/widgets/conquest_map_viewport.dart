@@ -22,10 +22,11 @@ class ConquestMapViewport extends StatefulWidget {
   final ValueChanged<ConquestStage> onTapStage;
   final ValueChanged<ConquestStage> onTapChest;
 
-  /// Balanced chapter canvas height (`850dp`) preserving the `9:16` biome road
-  /// alignment while preventing any vertical overlap between Stages 9 & 10 or
+  /// Balanced chapter canvas height (`860dp`) preserving the `9:16` biome road
+  /// alignment while guaranteeing clean top clearance below locked/unlocked
+  /// chapter banners (`>= 108dp`) and zero overlap between Stages 9 & 10 or
   /// floating treasure chests (`+350` / `+500`).
-  static const double chapterHeight = 850.0;
+  static const double chapterHeight = 860.0;
 
   const ConquestMapViewport({
     super.key,

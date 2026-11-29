@@ -89,6 +89,7 @@ FUNCTION_DOMAIN: dict[str, str] = {
     "get_conquest_progress": "02_glory_and_knights_store.sql",
     "record_conquest_stage_result": "02_glory_and_knights_store.sql",
     "claim_conquest_chest": "02_glory_and_knights_store.sql",
+    "delete_own_conquest_progress": "02_glory_and_knights_store.sql",
     "confirm_ready": "03_multiplayer_rooms_and_ghosts.sql",
     "find_or_create_match": "03_multiplayer_rooms_and_ghosts.sql",
     "submit_answer": "03_multiplayer_rooms_and_ghosts.sql",

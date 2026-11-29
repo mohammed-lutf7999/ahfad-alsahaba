@@ -55,7 +55,11 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
   Future<void> _bootstrap() async {
     await ConquestCampaignService.instance.init();
     unawaited(_shaderController.loadShaders());
-    unawaited(ConquestCampaignService.instance.syncFromCloud());
+    unawaited(
+      ConquestCampaignService.instance
+          .syncFromCloud()
+          .then((_) => ConquestCampaignService.instance.flushPendingSync()),
+    );
     if (!mounted) return;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {

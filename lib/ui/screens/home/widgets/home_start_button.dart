@@ -4,6 +4,7 @@ import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/app_control_models.dart';
 import '../../../../data/services/app_control_service.dart';
+import '../../../../data/services/auth_service.dart';
 import '../../../widgets/top_notification.dart';
 import '../../multiplayer/lobby_screen.dart';
 
@@ -109,10 +110,11 @@ class _HomeStartButtonState extends State<HomeStartButton>
         valueListenable: AppControlService.instance.playerPermissionsNotifier,
         builder: (context, perms, _) {
           final isAdmin = AppControlService.instance.isAdminNotifier.value;
-          final banned = !isAdmin && perms.isEffectivelyBannedNow;
+          final isLoggedIn = AuthService().isLoggedIn;
+          final banned = !isAdmin && isLoggedIn && perms.isEffectivelyBannedNow;
           final onlineAllowed = (isAdmin || flags.onlineMultiplayer) &&
               !banned &&
-              (isAdmin || perms.canUseOnline);
+              (isAdmin || !isLoggedIn || perms.canUseOnline);
 
           return _buildSecondaryModeButton(
             key: const ValueKey('home_online_battle_btn'),

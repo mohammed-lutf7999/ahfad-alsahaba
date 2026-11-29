@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/conquest/conquest_models.dart';
+import '../../../widgets/royal_coin_icon.dart';
 
 /// Compact RTL Micro-Lore bottom sheet displayed when tapping any stage node.
 ///
@@ -75,54 +76,63 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: stage.isBoss
-                            ? const Color(0xFF991B1B)
-                            : const Color(0xFF14532D),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFFFFD700).withValues(alpha: 0.6),
-                        ),
-                      ),
-                      child: Text(
-                        stage.isBoss
-                            ? '⚔️ معركة فاصلة ${stage.stageNumber}'
-                            : 'المرحلة ${stage.stageNumber}',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFFFF8E1),
-                        ),
+                    Flexible(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: stage.isBoss
+                                  ? const Color(0xFF991B1B)
+                                  : const Color(0xFF14532D),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFFFD700)
+                                    .withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Text(
+                              stage.isBoss
+                                  ? '⚔️ معركة فاصلة ${stage.stageNumber}'
+                                  : 'المرحلة ${stage.stageNumber}',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFFFF8E1),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1E3A2F),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '📅 ${stage.hijriDate}',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFFDE68A),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E3A2F),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '📅 ${stage.hijriDate}',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFFDE68A),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    if (widget.earnedStars > 0)
+                    if (widget.earnedStars > 0) ...[
+                      const SizedBox(width: 8),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: List.generate(
@@ -136,6 +146,7 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -228,11 +239,14 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
                       ),
                     _rewardChip(
                       widget.earnedStars >= 3
-                          ? '🪙 مكتمل 3★ (تدريب حر)'
-                          : stage.isBoss
-                              ? '🪙 حتى 150 عملة'
-                              : '🪙 حتى 100 عملة',
+                          ? 'مكتمل 3★ (تدريب حر)'
+                          : widget.earnedStars >= 1
+                              ? '+30 ديناراً عند بلوغ 3★'
+                              : stage.isBoss
+                                  ? 'حتى 150 ديناراً'
+                                  : 'حتى 100 دينار',
                       const Color(0xFF78350F),
+                      leading: const RoyalCoinIcon(size: 14),
                     ),
                     if (stage.hasChest)
                       _rewardChip(
@@ -292,7 +306,7 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
     );
   }
 
-  Widget _rewardChip(String label, Color bg) {
+  Widget _rewardChip(String label, Color bg, {Widget? leading}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -302,14 +316,23 @@ class _ConquestMicroLoreSheetState extends State<ConquestMicroLoreSheet> {
           color: const Color(0xFFFFD700).withValues(alpha: 0.35),
         ),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'Cairo',
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFFFFF8E1),
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (leading != null) ...[
+            leading,
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFFFF8E1),
+            ),
+          ),
+        ],
       ),
     );
   }

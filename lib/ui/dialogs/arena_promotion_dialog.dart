@@ -302,7 +302,16 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                           onPressed: () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: accent,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppCustomTheme.contrastRatio(
+                                      const Color(0xFF0B0E14),
+                                      accent,
+                                    ) >=
+                                    AppCustomTheme.contrastRatio(
+                                      Colors.white,
+                                      accent,
+                                    )
+                                ? const Color(0xFF0B0E14)
+                                : Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
                               vertical: 8,

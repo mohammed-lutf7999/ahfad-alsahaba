@@ -91,6 +91,77 @@ class ConquestCampaignService extends ChangeNotifier {
     return msg.contains('PGRST202') || msg.contains('42883');
   }
 
+  /// Returns `true` for deterministic PostgreSQL business-rule rejections
+  /// (`P0001` raised by `025b` validation guards) so a single invalid/stale
+  /// event can NEVER permanently deadlock the FIFO sync queue.
+  /// Authentication errors are treated as transient so session refresh retries.
+  @visibleForTesting
+  static bool isPermanentRejectionError(Object error) {
+    if (error is PostgrestException && error.code == 'P0001') {
+      final msg = error.message.toLowerCase();
+      if (msg.contains('authentication required')) return false;
+      return true;
+    }
+    return false;
+  }
+
+  /// Clears in-memory RAM state and removes persisted Conquest keys from
+  /// `SharedPreferences` (used by reset progress, sign-out, profile deletion,
+  /// and full account deletion).
+  Future<void> clearLocalState({
+    bool removeAllStoredKeys = false,
+    String? profileId,
+  }) async {
+    await waitForInFlightFlush();
+    final prefs = await SharedPreferences.getInstance();
+    if (removeAllStoredKeys) {
+      final keys = prefs
+          .getKeys()
+          .where((k) => k.startsWith(_prefsPrefix))
+          .toList();
+      for (final key in keys) {
+        await prefs.remove(key);
+      }
+      _progress = ConquestProgress.initial();
+      _loadedProfileId = null;
+      _initialized = false;
+      _cloudRpcUnavailable = false;
+      notifyListeners();
+      return;
+    }
+
+    if (profileId != null && profileId.isNotEmpty) {
+      await prefs.remove('$_prefsPrefix$profileId');
+      if (_loadedProfileId == profileId) {
+        _progress = ConquestProgress.initial();
+        _loadedProfileId = null;
+        _initialized = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Deletes the authenticated player's cloud Conquest campaign progress via
+  /// `025b` `delete_own_conquest_progress()` (Google Play Data Deletion Policy).
+  Future<bool> deleteCloudProgress() async {
+    final invoker = _resolveRpcInvoker();
+    if (invoker == null) return false;
+    try {
+      await invoker('delete_own_conquest_progress', const {});
+      return true;
+    } catch (e) {
+      if (isConquestRpcMissingError(e)) {
+        _cloudRpcUnavailable = true;
+        debugPrint(
+          'ConquestCampaignService: delete_own_conquest_progress not live yet.',
+        );
+      } else {
+        debugPrint('ConquestCampaignService cloud delete notice: $e');
+      }
+      return false;
+    }
+  }
+
   String _currentProfileKey() {
     final id = ProfileService.instance.activeProfile?.id ?? 'guest';
     return '$_prefsPrefix$id';
@@ -574,14 +645,16 @@ class ConquestCampaignService extends ChangeNotifier {
 
   Future<void> _executeFlush(ConquestRpcInvoker invoker) async {
     int? authoritativeServerCoins;
+    var reconciliationDelta = 0;
+    var needsCloudResync = false;
     final snapshotEvents = List<PendingStageEvent>.from(
       _progress.pendingStageEvents,
     );
     final snapshotChests = List<PendingChestClaim>.from(
       _progress.pendingChestClaims,
     );
-    final processedEventIds = <String>{};
-    final processedChestKeys = <String>{};
+    final settledEventIds = <String>{};
+    final settledChestKeys = <String>{};
 
     var haltedOnError = false;
     for (final ev in snapshotEvents) {
@@ -596,9 +669,13 @@ class ConquestCampaignService extends ChangeNotifier {
           'p_score': ev.score,
           'p_client_event_id': ev.eventId,
         });
-        processedEventIds.add(ev.eventId);
-        if (res is Map && res['new_coins'] is num) {
-          authoritativeServerCoins = (res['new_coins'] as num).toInt();
+        settledEventIds.add(ev.eventId);
+        if (res is Map) {
+          final serverAwarded = (res['coins_awarded'] as num?)?.toInt() ?? 0;
+          reconciliationDelta += (serverAwarded - ev.coinsPending);
+          if (res['new_coins'] is num) {
+            authoritativeServerCoins = (res['new_coins'] as num).toInt();
+          }
         }
       } catch (e) {
         if (isConquestRpcMissingError(e)) {
@@ -606,11 +683,20 @@ class ConquestCampaignService extends ChangeNotifier {
           debugPrint(
             'ConquestCampaignService: 025b RPC not live yet (Graceful Pending Queue active).',
           );
+          haltedOnError = true;
+          break;
+        } else if (isPermanentRejectionError(e)) {
+          debugPrint(
+            'ConquestCampaignService dropping permanently rejected stage event ${ev.eventId}: $e',
+          );
+          settledEventIds.add(ev.eventId);
+          reconciliationDelta -= ev.coinsPending;
+          needsCloudResync = true;
         } else {
           debugPrint('ConquestCampaignService stage sync halted on error: $e');
+          haltedOnError = true;
+          break;
         }
-        haltedOnError = true;
-        break;
       }
     }
 
@@ -623,9 +709,13 @@ class ConquestCampaignService extends ChangeNotifier {
           'p_chapter_id': ch.chapterId,
           'p_stage_number': ch.stageNumber,
         });
-        processedChestKeys.add(ch.key);
-        if (res is Map && res['new_coins'] is num) {
-          authoritativeServerCoins = (res['new_coins'] as num).toInt();
+        settledChestKeys.add(ch.key);
+        if (res is Map) {
+          final serverAwarded = (res['coins_awarded'] as num?)?.toInt() ?? 0;
+          reconciliationDelta += (serverAwarded - ch.coinsPending);
+          if (res['new_coins'] is num) {
+            authoritativeServerCoins = (res['new_coins'] as num).toInt();
+          }
         }
       } catch (e) {
         if (isConquestRpcMissingError(e)) {
@@ -633,19 +723,28 @@ class ConquestCampaignService extends ChangeNotifier {
           debugPrint(
             'ConquestCampaignService: claim_conquest_chest not live yet (queued).',
           );
+          haltedOnError = true;
+          break;
+        } else if (isPermanentRejectionError(e)) {
+          debugPrint(
+            'ConquestCampaignService dropping permanently rejected chest claim ${ch.key}: $e',
+          );
+          settledChestKeys.add(ch.key);
+          reconciliationDelta -= ch.coinsPending;
+          needsCloudResync = true;
         } else {
           debugPrint('ConquestCampaignService chest sync halted on error: $e');
+          haltedOnError = true;
+          break;
         }
-        haltedOnError = true;
-        break;
       }
     }
 
     final remainingEvents = _progress.pendingStageEvents
-        .where((ev) => !processedEventIds.contains(ev.eventId))
+        .where((ev) => !settledEventIds.contains(ev.eventId))
         .toList();
     final remainingChests = _progress.pendingChestClaims
-        .where((ch) => !processedChestKeys.contains(ch.key))
+        .where((ch) => !settledChestKeys.contains(ch.key))
         .toList();
 
     _progress = _progress.copyWith(
@@ -653,11 +752,20 @@ class ConquestCampaignService extends ChangeNotifier {
       pendingChestClaims: remainingChests,
     );
 
-    // Reconcile local profile coins with authoritative server balance (zero double-credit)
+    // Reconcile local profile coins by exact per-event delta while honoring
+    // the authoritative server floor — NEVER wipes unsynced offline classic coins
+    // AND NEVER double-credits Conquest rewards!
     final profile = ProfileService.instance.activeProfile;
-    if (profile != null && authoritativeServerCoins != null) {
+    final hasSettledWork =
+        settledEventIds.isNotEmpty || settledChestKeys.isNotEmpty;
+    if (profile != null && (hasSettledWork || authoritativeServerCoins != null)) {
+      final adjustedLocal =
+          (profile.coins + reconciliationDelta).clamp(0, 1 << 30);
+      final serverFloor = authoritativeServerCoins != null
+          ? authoritativeServerCoins + _progress.pendingUnreconciledCoins
+          : adjustedLocal;
       final reconciled =
-          authoritativeServerCoins + _progress.pendingUnreconciledCoins;
+          adjustedLocal > serverFloor ? adjustedLocal : serverFloor;
       if (profile.coins != reconciled) {
         profile.coins = reconciled;
         await ProfileService.instance.saveActiveProfile();
@@ -666,6 +774,10 @@ class ConquestCampaignService extends ChangeNotifier {
 
     await _persistLocal();
     notifyListeners();
+
+    if (needsCloudResync && !_cloudRpcUnavailable) {
+      unawaited(syncFromCloud());
+    }
   }
 
   /// Fetches authenticated player's cloud conquest progress (`get_conquest_progress`)
@@ -765,6 +877,17 @@ class ConquestCampaignService extends ChangeNotifier {
       '$_prefsPrefix$targetProfileId',
       jsonEncode(_progress.toJson()),
     );
+
+    // Clean up merged source keys so signing out and logging into a different
+    // account on the same device can NEVER inherit stale guest/previous progress.
+    if (previousProfileId != null &&
+        previousProfileId.isNotEmpty &&
+        previousProfileId != targetProfileId) {
+      await prefs.remove('$_prefsPrefix$previousProfileId');
+    }
+    if (targetProfileId != 'guest') {
+      await prefs.remove('${_prefsPrefix}guest');
+    }
 
     final profile = ProfileService.instance.activeProfile;
     if (profile != null && profile.id == targetProfileId) {

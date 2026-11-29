@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/cms_models.dart';
 import '../widgets/admin_ui_kit.dart';
 
@@ -293,17 +294,22 @@ Future<bool> showCmsConfirmDialog(
   required String title,
   required String body,
 }) async {
+  final customTheme = AppCustomTheme.of(context);
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        backgroundColor: const Color(0xFF17202E),
+        backgroundColor: customTheme.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: customTheme.borderAccent),
+        ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Cairo',
-            color: Colors.amberAccent,
+            color: customTheme.sovereignAccent,
             fontWeight: FontWeight.bold,
           ),
         ),

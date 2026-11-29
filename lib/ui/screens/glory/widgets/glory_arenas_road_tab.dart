@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/arena_model.dart';
+import '../../../widgets/royal_coin_icon.dart';
 
 /// تبويب ميادين المجد التنافسية الستة
 /// يعرض الميدان الحالي، بطاقة درع الأمان عند 800 كأس، وقائمة الميادين الستة مع مضاعفاتها وشريط التقدم
@@ -317,15 +318,22 @@ class GloryArenasRoadTab extends StatelessWidget {
                               color: const Color(0xFFF3C644).withValues(alpha: 0.55),
                             ),
                           ),
-                          child: Text(
-                            '${arena.coinMultiplier}x 🪙',
-                            style: const TextStyle(
-                              fontFamily: 'Cairo',
-                              color: Color(0xFFF3C644),
-                              fontWeight: FontWeight.w900,
-                              fontSize: 12,
-                              height: 1.2,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${arena.coinMultiplier}x',
+                                style: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  color: Color(0xFFF3C644),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const RoyalCoinIcon(size: 13),
+                            ],
                           ),
                         ),
                       ],
@@ -345,7 +353,7 @@ class GloryArenasRoadTab extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'باقي ${arena.trophiesToNextArena(safeTrophies)} كأساً للصعود إلى «${arena.nextArena!.name}» (${arena.nextArena!.coinMultiplier}x 🪙)',
+                        'باقي ${arena.trophiesToNextArena(safeTrophies)} كأساً للصعود إلى «${arena.nextArena!.name}» (${arena.nextArena!.coinMultiplier}x دنانير)',
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           color: Colors.white.withValues(alpha: 0.75),

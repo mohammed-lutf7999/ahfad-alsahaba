@@ -28,7 +28,9 @@ import 'package:ahfad_alsahaba/logic/game_controller.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_battle_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_map_screen.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/conquest_shader_controller.dart';
+import 'package:ahfad_alsahaba/ui/screens/campaign/widgets/conquest_battle_result_sheet.dart';
 import 'package:ahfad_alsahaba/ui/screens/campaign/widgets/conquest_map_viewport.dart';
+import 'package:ahfad_alsahaba/ui/screens/campaign/widgets/conquest_micro_lore_sheet.dart';
 import 'package:ahfad_alsahaba/ui/screens/home/widgets/home_start_button.dart';
 import 'package:ahfad_alsahaba/ui/widgets/avatar_frame/royal_frame_style.dart';
 import 'package:ahfad_alsahaba/ui/widgets/royal_coin_icon.dart';
@@ -335,17 +337,19 @@ void main() {
           score: 60,
         );
         await svc.flushPendingSync();
-        expect(profile.coins, 275); // EXACT 175 + 100
+        // 175 + 100 (stage 4 3★) + 150 (Level 3 promotion reward from crossing 603 XP!) = 425
+        // Proves _executeFlush NEVER wipes local level-up coins while reconciling 025b!
+        expect(profile.coins, 425);
 
         await svc.claimChest(1, 4);
         await svc.flushPendingSync();
         expect(svc.pendingUnreconciledCoins, 0);
-        expect(profile.coins, 525); // EXACT 275 + 250 (zero double-credit!)
+        expect(profile.coins, 675); // EXACT 425 + 250 (zero double-credit & zero level-up coin loss!)
 
         // Cross-device pull via get_conquest_progress() merges rewards without changing coins
         final pulled = await svc.syncFromCloud();
         expect(pulled, isTrue);
-        expect(profile.coins, 525);
+        expect(profile.coins, 675);
         expect(svc.progress.starsForStage(2, 5), 3);
         expect(profile.unlockedItemIds, contains('title_conquest_ch2_b5'));
         expect(profile.unlockedItemIds, contains('frame_conquest_ch2'));
@@ -1007,19 +1011,20 @@ void main() {
               reason: 'Ch${chapter.id} S${stage.stageNumber} y out of [0.17..0.91]',
             );
             final rawTop = stage.y * h - (stage.isBoss ? 59.0 : 51.0);
-            final clampedTop = rawTop.clamp(82.0, h - 108.0);
+            final clampedTop = rawTop.clamp(108.0, h - 108.0);
             if (stage.stageNumber == 10) {
               expect(
                 rawTop,
-                greaterThan(82.0),
-                reason: 'Ch${chapter.id} Boss Stage 10 must not hit top clamp 82.0',
+                greaterThanOrEqualTo(108.0),
+                reason:
+                    'Ch${chapter.id} Boss Stage 10 ($rawTop) must clear 3-line locked chapter banner (>= 108.0)',
               );
             }
             if (prevTop != null) {
               final verticalGap = prevTop - clampedTop;
               expect(
                 verticalGap,
-                greaterThanOrEqualTo(stage.stageNumber == 10 ? 70.0 : 59.5),
+                greaterThanOrEqualTo(stage.stageNumber == 10 ? 70.0 : 60.0),
                 reason:
                     'Ch${chapter.id} S${stage.stageNumber - 1}->S${stage.stageNumber} vertical separation too tight ($verticalGap dp)',
               );
@@ -1118,6 +1123,237 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
         expect(onlineTapped, isFalse);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    test(
+      'Forensic #1: _executeFlush preserves unsynced offline classic coins AND prevents double-credit',
+      () async {
+        final svc = ConquestCampaignService.instance;
+        final profile = ProfileService.instance.activeProfile!;
+        // Cloud has 300 coins; player earned +200 offline classic coins -> local 500
+        profile.coins = 500;
+        await ProfileService.instance.saveActiveProfile();
+
+        // Intercept RPC so we control flush explicitly
+        svc.rpcInvokerOverride = (fn, params) async {
+          if (fn == 'record_conquest_stage_result') {
+            // Server adds +100 to cloud 300 -> new_coins = 400 (doesn't know about offline +200 yet)
+            return {'ok': true, 'coins_awarded': 100, 'new_coins': 400};
+          }
+          return {'ok': true};
+        };
+        svc.profileSyncInvokerOverride = ({bool syncInventory = true}) async {};
+
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 20,
+        );
+        await svc.waitForInFlightFlush();
+
+        // Offline +200 classic coins MUST NOT be wiped! (500 + 100 = 600, NOT 400!)
+        expect(ProfileService.instance.activeProfile!.coins, 600);
+        expect(svc.progress.pendingStageEvents, isEmpty);
+
+        // Now test Device B duplicate replay where server awards 0 (already cleared on Device A)
+        profile.coins = 300;
+        await ProfileService.instance.saveActiveProfile();
+        svc.rpcInvokerOverride = (fn, params) async {
+          if (fn == 'record_conquest_stage_result') {
+            return {'ok': true, 'coins_awarded': 0, 'new_coins': 400};
+          }
+          return {'ok': true};
+        };
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 2,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 20,
+        );
+        await svc.waitForInFlightFlush();
+        // Server floor (400) adopted cleanly, local +100 delta reversed (300+100-100=300 < 400 -> 400)
+        expect(ProfileService.instance.activeProfile!.coins, 400);
+      },
+    );
+
+    test(
+      'Forensic #2: P0001 permanent rejection drops poison event & reverses provisional coins while transient network error halts FIFO',
+      () async {
+        final svc = ConquestCampaignService.instance;
+        final profile = ProfileService.instance.activeProfile!;
+        profile.coins = 200;
+        await ProfileService.instance.saveActiveProfile();
+
+        // Queue two events offline first (null invoker / network error)
+        svc.rpcInvokerOverride = (fn, params) async {
+          throw Exception('SocketException: offline');
+        };
+        svc.profileSyncInvokerOverride = ({bool syncInventory = true}) async {};
+
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 20,
+        );
+        await svc.waitForInFlightFlush();
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 2,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 20,
+        );
+        await svc.waitForInFlightFlush();
+        expect(svc.progress.pendingStageEvents.length, 2);
+        expect(profile.coins, 400); // 200 + 100 + 100
+
+        // Event 1 permanently rejected with PostgreSQL P0001, Event 2 succeeds!
+        final calledStages = <int>[];
+        var resyncRequested = false;
+        svc.rpcInvokerOverride = (fn, params) async {
+          if (fn == 'get_conquest_progress') {
+            resyncRequested = true;
+            return {'highest_chapter_unlocked': 1, 'stage_stars': <String, int>{}};
+          }
+          final st = params['p_stage_number'] as int;
+          calledStages.add(st);
+          if (st == 1) {
+            throw const PostgrestException(
+              message: 'Invalid score: 99999',
+              code: 'P0001',
+            );
+          }
+          return {'ok': true, 'coins_awarded': 100, 'new_coins': 300};
+        };
+
+        await svc.flushPendingSync();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        // Poison event dropped (no deadlock!), event 2 synced, poison provisional 100 reversed -> 300!
+        expect(calledStages, equals([1, 2]));
+        expect(svc.progress.pendingStageEvents, isEmpty);
+        expect(profile.coins, 300);
+        expect(resyncRequested, isTrue);
+
+        // Auth required P0001 must NOT be treated as permanent rejection
+        expect(
+          ConquestCampaignService.isPermanentRejectionError(
+            const PostgrestException(
+              message: 'Authentication required',
+              code: 'P0001',
+            ),
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'Forensic #3: Account lifecycle — migrateAndSyncForProfile cleans source keys, clearLocalState resets RAM & disk, deleteCloudProgress invokes 025b RPC',
+      () async {
+        final svc = ConquestCampaignService.instance;
+        final guestId = ProfileService.instance.activeProfile!.id;
+        await svc.recordStageResult(
+          chapterId: 1,
+          stageNumber: 1,
+          correctCount: 6,
+          totalQuestions: 6,
+          score: 600,
+        );
+        expect(svc.progress.starsForStage(1, 1), 3);
+
+        // Migrate to cloud profile -> source guest key must be deleted!
+        const cloudId = 'cloud_account_A';
+        await svc.migrateAndSyncForProfile(
+          previousProfileId: guestId,
+          targetProfileId: cloudId,
+          syncWithCloud: false,
+        );
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('conquest_campaign_progress_v1_$guestId'), isNull);
+        expect(prefs.getString('conquest_campaign_progress_v1_guest'), isNull);
+        expect(prefs.getString('conquest_campaign_progress_v1_$cloudId'), isNotNull);
+
+        // Cloud deletion calls `delete_own_conquest_progress`
+        var deletedRpcCalled = false;
+        svc.rpcInvokerOverride = (fn, params) async {
+          if (fn == 'delete_own_conquest_progress') {
+            deletedRpcCalled = true;
+            return {'ok': true, 'deleted_rows': 1};
+          }
+          return {'ok': true};
+        };
+        expect(await svc.deleteCloudProgress(), isTrue);
+        expect(deletedRpcCalled, isTrue);
+
+        // clearLocalState wipes RAM + disk immediately
+        await svc.clearLocalState(removeAllStoredKeys: true);
+        expect(svc.progress.totalStars, 0);
+        expect(prefs.getString('conquest_campaign_progress_v1_$cloudId'), isNull);
+      },
+    );
+
+    testWidgets(
+      'Forensic #4: 1★->2★ replay shows accurate +30 upgrade messaging (never falsely claims 3★ completed) & uses RoyalCoinIcon',
+      (WidgetTester tester) async {
+        _configureAndroid15PortraitViewport(tester);
+        final stage1 = ConquestChaptersCatalog.stageById(1, 1)!;
+
+        // 1. Micro-Lore sheet for an already 1★ stage must show '+30 ديناراً عند بلوغ 3★' & RoyalCoinIcon
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.andalusianGold),
+            home: Scaffold(
+              body: ConquestMicroLoreSheet(
+                stage: stage1,
+                earnedStars: 1,
+                isUnlocked: true,
+                isComingSoon: false,
+                isChestClaimed: false,
+                onStartBattle: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('+30 ديناراً عند بلوغ 3★'), findsOneWidget);
+        expect(find.byType(RoyalCoinIcon), findsOneWidget);
+
+        // 2. Battle result sheet when replaying 1★ -> 2★ (coinsAwarded=0, bestStars=2)
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.getThemeFor(AppCustomTheme.andalusianGold),
+            home: Scaffold(
+              body: ConquestBattleResultView(
+                stage: stage1,
+                outcome: const ConquestStageOutcome(
+                  chapterId: 1,
+                  stageNumber: 1,
+                  starsEarned: 2,
+                  bestStars: 2,
+                  coinsAwarded: 0,
+                  scoreAdded: 0,
+                  isFirstClear: false,
+                  passed: true,
+                ),
+                correctCount: 5,
+                totalQuestions: 6,
+                bossShieldsDepleted: false,
+                onRetry: () {},
+                onReturnToMap: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.textContaining('+30 ديناراً إضافياً'), findsOneWidget);
+        expect(find.textContaining('مكتملة بـ 3 نجوم'), findsNothing);
       },
     );
   });

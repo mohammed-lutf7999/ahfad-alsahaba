@@ -98,7 +98,7 @@ class HomeSpeedDial extends StatelessWidget {
                       color: customTheme.onAccent,
                       size: 22,
                     ),
-                    backgroundColor: const Color(0xFFFFD700),
+                    backgroundColor: customTheme.sovereignAccent,
                     onTap: () {
                       SoundService().playClick();
                       Navigator.push(
