@@ -1,7 +1,7 @@
 -- ==============================================================================
 -- 025b: Conquest Campaign («خريطة الفتوحات 2.5D») Idempotent SECURITY DEFINER RPCs
 -- ==============================================================================
--- LOCAL MIGRATION (Gate 2) — Do NOT apply live until Gate 4 approval.
+-- Applied live on Gate 4 (v1.3.0+24) — 100% Additive-Only.
 -- Strict Compliance (AGENTS.md Rule #2 + FUNCTIONS_INDEX.md Charter):
 --   - SECURITY DEFINER + SET search_path = public, auth + #variable_conflict use_column
 --   - REVOKE ALL ... FROM PUBLIC, anon; GRANT EXECUTE TO authenticated, service_role

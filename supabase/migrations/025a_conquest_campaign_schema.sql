@@ -1,7 +1,7 @@
 -- ==============================================================================
 -- 025a: Conquest Campaign («خريطة الفتوحات 2.5D») Schema & Hardened RLS
 -- ==============================================================================
--- LOCAL MIGRATION (Gate 2) — Do NOT apply live until Gate 4 approval.
+-- Applied live on Gate 4 (v1.3.0+24) — 100% Additive-Only.
 -- Strict Security Rules:
 --   - SELECT-only RLS policy for authenticated users (own row).
 --   - ZERO direct client INSERT / UPDATE / DELETE policies!
@@ -39,7 +39,7 @@ CREATE POLICY "Users can read own conquest progress"
     ON public.conquest_campaign_progress
     FOR SELECT
     TO authenticated
-    USING (auth.uid() = user_id);
+    USING ((SELECT auth.uid()) = user_id);
 
 -- ==============================================================================
 -- Seed 12 Conquest Campaign Exclusive Rewards in `public.store_items`
