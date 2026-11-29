@@ -314,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen>
                   activeEvent != null &&
                   activeEvent.isCurrentlyActiveAt(DateTime.now().toUtc());
               final isVerySmall =
-                  constraints.maxHeight < (hasActiveBanner ? 610 : 560);
+                  constraints.maxHeight < (hasActiveBanner ? 640 : 590);
 
               final content = Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -331,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   Flexible(
-                    flex: 3,
+                    flex: 2,
                     child: FadeTransition(
                       opacity: _fadeAnimation,
                       child: SlideTransition(
@@ -339,8 +339,8 @@ class _HomeScreenState extends State<HomeScreen>
                         child: Center(
                           child: HomeLogoWithEffects(
                             customSize: (constraints.maxHeight *
-                                    (hasActiveBanner ? 0.16 : 0.20))
-                                .clamp(95.0, 138.0),
+                                    (hasActiveBanner ? 0.14 : 0.175))
+                                .clamp(84.0, 126.0),
                           ),
                         ),
                       ),
@@ -352,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen>
                     Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: getProportionateScreenWidth(20),
-                        vertical: 4,
+                        vertical: 3,
                       ),
                       child: Container(
                         key: _quoteKey,
@@ -363,18 +363,16 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: getProportionateScreenWidth(32),
-                      vertical: 6,
+                      horizontal: getProportionateScreenWidth(20),
+                      vertical: 4,
                     ),
                     child: HomeStartButton(
                       key: _startKey,
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.categories,
-                      ),
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.categories),
+                      onConquestMapTap: () => Navigator.pushNamed(context, AppRoutes.conquestMap),
                     ),
                   ),
-                  const SizedBox(height: 70),
+                  const SizedBox(height: 62),
                 ],
               );
 

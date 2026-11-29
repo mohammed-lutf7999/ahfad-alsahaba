@@ -9,6 +9,7 @@ import '../../core/supabase_config.dart';
 import '../../core/startup_bootstrap.dart';
 import 'profile_service.dart';
 import 'multiplayer_service.dart';
+import 'conquest/conquest_campaign_service.dart';
 
 /// Result of an authentication operation.
 class AuthResult {
@@ -367,9 +368,17 @@ class AuthService extends ChangeNotifier {
         } catch (e) {
           debugPrint('Delete matchmaking_queue error: $e');
         }
+        try {
+          await ConquestCampaignService.instance.deleteCloudProgress();
+        } catch (e) {
+          debugPrint('Delete conquest_campaign_progress error: $e');
+        }
       }
 
       await SharedPrefsService.resetAllProgress();
+      await ConquestCampaignService.instance.clearLocalState(
+        removeAllStoredKeys: true,
+      );
       await ProfileService.instance.clearAllProfiles();
 
       try {

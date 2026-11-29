@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/arena_model.dart';
 import '../../data/services/progression_service.dart';
+import '../widgets/royal_coin_icon.dart';
 import 'level_up_celebration_dialog.dart';
 
 /// Epic Arena Promotion Dialog displayed when a player crosses a trophy threshold
@@ -47,7 +49,7 @@ class ArenaPromotionDialog extends StatefulWidget {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.82),
+      barrierColor: Colors.black.withValues(alpha: 0.86),
       builder: (_) => ArenaPromotionDialog(
         transition: transition,
         triggerSensoryOnOpen: false,
@@ -84,6 +86,7 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final newArena = widget.transition.newArena;
     final oldArena = widget.transition.oldArena;
     final accent = newArena.accentColor;
@@ -123,9 +126,8 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF120924).withValues(alpha: 0.96),
-                      Color.lerp(const Color(0xFF0A192F), secondary, 0.38)!
-                          .withValues(alpha: 0.96),
+                      customTheme.surfaceElevated,
+                      Color.lerp(customTheme.deepBackground, secondary, 0.35)!,
                     ],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
@@ -258,18 +260,14 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(
-                                  Icons.monetization_on_rounded,
-                                  color: Color(0xFFF3C644),
-                                  size: 22,
-                                ),
+                                const RoyalCoinIcon(size: 20),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    'مضاعف غنائم الدنانير: ${newArena.coinMultiplier}x 🪙',
-                                    style: const TextStyle(
+                                    'مضاعف غنائم الدنانير: ${newArena.coinMultiplier}x',
+                                    style: TextStyle(
                                       fontFamily: 'Cairo',
-                                      color: Color(0xFFF3C644),
+                                      color: customTheme.sovereignAccent,
                                       fontWeight: FontWeight.w900,
                                       fontSize: 14,
                                       height: 1.2,
@@ -303,7 +301,16 @@ class _ArenaPromotionDialogState extends State<ArenaPromotionDialog>
                           onPressed: () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: accent,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppCustomTheme.contrastRatio(
+                                      const Color(0xFF0B0E14),
+                                      accent,
+                                    ) >=
+                                    AppCustomTheme.contrastRatio(
+                                      Colors.white,
+                                      accent,
+                                    )
+                                ? const Color(0xFF0B0E14)
+                                : Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
                               vertical: 8,

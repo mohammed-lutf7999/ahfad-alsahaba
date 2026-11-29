@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../widgets/avatar_selector.dart';
 
 class LegacyMultiplayerFinishedView extends StatelessWidget {
@@ -14,20 +14,23 @@ class LegacyMultiplayerFinishedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   '🎉 أنهيت التحدي!',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: customTheme.textLight,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -35,36 +38,36 @@ class LegacyMultiplayerFinishedView extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   margin: const EdgeInsets.symmetric(horizontal: 40),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
+                    color: customTheme.surfaceCard.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: AppTheme.accentColor.withValues(alpha: 0.5),
+                      color: customTheme.borderAccent,
                     ),
                   ),
                   child: Column(
                     children: [
                       Text(
                         '$score نقطة',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.accentColor,
+                          color: accent,
                         ),
                       ),
                       const SizedBox(height: 10),
                       Text(
                         '$correctAnswers إجابة صحيحة',
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(color: customTheme.textMuted),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 40),
-                const CircularProgressIndicator(color: AppTheme.accentColor),
+                CircularProgressIndicator(color: accent),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'بانتظار انتهاء باقي اللاعبين لعرض الترتيب...',
-                  style: TextStyle(color: Colors.white54),
+                  style: TextStyle(color: customTheme.textMuted),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -94,6 +97,8 @@ class LegacyMultiplayerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -108,8 +113,8 @@ class LegacyMultiplayerHeader extends StatelessWidget {
               ),
               Text(
                 'السؤال $current من $total',
-                style: const TextStyle(
-                  color: AppTheme.accentColor,
+                style: TextStyle(
+                  color: accent,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -127,12 +132,12 @@ class LegacyMultiplayerHeader extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: (isLocal ? AppTheme.accentColor : Colors.white)
-                        .withValues(alpha: 0.1),
+                    color: (isLocal ? accent : Colors.white)
+                        .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: (isLocal ? AppTheme.accentColor : Colors.white)
-                          .withValues(alpha: 0.3),
+                      color: (isLocal ? accent : Colors.white)
+                          .withValues(alpha: 0.35),
                     ),
                   ),
                   child: Row(
@@ -143,7 +148,7 @@ class LegacyMultiplayerHeader extends StatelessWidget {
                       Text(
                         '${player.score}',
                         style: TextStyle(
-                          color: isLocal ? AppTheme.accentColor : Colors.white,
+                          color: isLocal ? accent : Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -171,7 +176,8 @@ class LegacyMultiplayerTimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = timeLeft <= 5 ? Colors.red : AppTheme.accentColor;
+    final accent = AppCustomTheme.of(context).sovereignAccent;
+    final color = timeLeft <= 5 ? const Color(0xFFF87171) : accent;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -216,23 +222,24 @@ class LegacyMultiplayerQuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryLight.withValues(alpha: 0.3),
-            AppTheme.primaryColor.withValues(alpha: 0.5),
+            customTheme.surfaceElevated.withValues(alpha: 0.92),
+            customTheme.surfaceCard.withValues(alpha: 0.92),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+        border: Border.all(color: customTheme.borderAccent),
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: customTheme.textLight,
           fontSize: 18,
           height: 1.6,
           fontFamily: 'Cairo',
@@ -263,6 +270,8 @@ class LegacyMultiplayerOptionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final isSelected = selectedAnswer == index;
     final isCorrect = index == correctIndex;
 
@@ -272,24 +281,22 @@ class LegacyMultiplayerOptionButton extends StatelessWidget {
 
     if (isAnswered) {
       if (isCorrect) {
-        bgColor = Colors.green.withValues(alpha: 0.2);
-        borderColor = Colors.green;
+        bgColor = const Color(0xFF10B981).withValues(alpha: 0.22);
+        borderColor = const Color(0xFF4ADE80);
         icon = Icons.check_circle_rounded;
       } else if (isSelected && !isCorrect) {
-        bgColor = Colors.red.withValues(alpha: 0.2);
-        borderColor = Colors.red;
+        bgColor = const Color(0xFFEF4444).withValues(alpha: 0.22);
+        borderColor = const Color(0xFFF87171);
         icon = Icons.cancel_rounded;
       } else {
-        bgColor = Colors.white.withValues(alpha: 0.05);
-        borderColor = Colors.white.withValues(alpha: 0.1);
+        bgColor = customTheme.surfaceCard.withValues(alpha: 0.6);
+        borderColor = customTheme.borderSubtle;
       }
     } else {
       bgColor = isSelected
-          ? AppTheme.accentColor.withValues(alpha: 0.2)
-          : Colors.white.withValues(alpha: 0.05);
-      borderColor = isSelected
-          ? AppTheme.accentColor
-          : Colors.white.withValues(alpha: 0.1);
+          ? accent.withValues(alpha: 0.22)
+          : customTheme.surfaceElevated.withValues(alpha: 0.8);
+      borderColor = isSelected ? accent : customTheme.borderSubtle;
     }
 
     return GestureDetector(
@@ -318,8 +325,7 @@ class LegacyMultiplayerOptionButton extends StatelessWidget {
                     : Text(
                         String.fromCharCode(65 + index),
                         style: TextStyle(
-                          color:
-                              isSelected ? AppTheme.accentColor : Colors.white,
+                          color: isSelected ? accent : customTheme.textLight,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -331,10 +337,10 @@ class LegacyMultiplayerOptionButton extends StatelessWidget {
                 text,
                 style: TextStyle(
                   color: isAnswered && isCorrect
-                      ? Colors.green
+                      ? const Color(0xFF4ADE80)
                       : (isAnswered && isSelected && !isCorrect
-                          ? Colors.red
-                          : Colors.white),
+                          ? const Color(0xFFF87171)
+                          : customTheme.textLight),
                   fontSize: 14,
                 ),
               ),

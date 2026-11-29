@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 /// مقياس النسبة المئوية الدائري المتحرك مع وميض النبض
 class ResultScoreGauge extends StatelessWidget {
@@ -18,6 +18,8 @@ class ResultScoreGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final circleSize = isSmall ? 110.0 : 130.0;
     final listenables = <Listenable>[scoreAnimation];
     if (pulseAnimation != null) listenables.add(pulseAnimation!);
@@ -39,7 +41,7 @@ class ResultScoreGauge extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.accentColor.withValues(alpha: 0.3),
+                    color: accent.withValues(alpha: 0.3),
                     blurRadius: 20,
                     spreadRadius: 5,
                   ),
@@ -54,9 +56,9 @@ class ResultScoreGauge extends StatelessWidget {
                     height: circleSize,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.primaryDark.withValues(alpha: 0.3),
+                      color: customTheme.deepBackground.withValues(alpha: 0.65),
                       border: Border.all(
-                        color: AppTheme.accentColor.withValues(alpha: 0.2),
+                        color: accent.withValues(alpha: 0.25),
                         width: 2,
                       ),
                     ),
@@ -71,7 +73,7 @@ class ResultScoreGauge extends StatelessWidget {
                       strokeWidth: isSmall ? 10 : 12,
                       backgroundColor: Colors.transparent,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        isPassed ? AppTheme.accentColor : Colors.redAccent,
+                        isPassed ? accent : Colors.redAccent,
                       ),
                       strokeCap: StrokeCap.round,
                     ),
@@ -88,9 +90,9 @@ class ResultScoreGauge extends StatelessWidget {
                             end: Alignment.bottomCenter,
                             colors: isPassed
                                 ? [
-                                    AppTheme.accentLight,
-                                    AppTheme.accentColor,
-                                    AppTheme.accentDark,
+                                    customTheme.secondaryAccent,
+                                    accent,
+                                    customTheme.secondaryAccent,
                                   ]
                                 : [Colors.redAccent.shade100, Colors.redAccent],
                           ).createShader(bounds);
@@ -109,7 +111,7 @@ class ResultScoreGauge extends StatelessWidget {
                         isPassed ? 'ممتاز!' : 'حاول مجدداً',
                         style: TextStyle(
                           fontSize: isSmall ? 11 : 13,
-                          color: isPassed ? AppTheme.accentColor : Colors.redAccent,
+                          color: isPassed ? accent : Colors.redAccent,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'Cairo',
                         ),

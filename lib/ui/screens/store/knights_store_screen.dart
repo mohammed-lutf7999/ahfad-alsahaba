@@ -7,6 +7,7 @@ import '../../../data/services/app_control_service.dart';
 import '../../../data/services/profile_service.dart';
 import '../../../data/services/progression_service.dart';
 import '../../../data/services/store_service.dart';
+import '../../widgets/royal_coin_icon.dart';
 import '../glory/glory_road_screen.dart';
 import 'widgets/store_item_card.dart';
 import 'widgets/store_wallet_and_closed.dart';
@@ -73,14 +74,19 @@ class _KnightsStoreScreenState extends State<KnightsStoreScreen>
 
   @override
   Widget build(BuildContext context) {
-    final customTheme = Theme.of(context).extension<AppCustomTheme>() ??
-        AppCustomTheme.andalusianGold;
+    final customTheme = AppCustomTheme.of(context);
     final profile = ProfileService.instance.activeProfile;
     final levelInfo = ProgressionService.instance.currentLevelInfo;
     final coins = profile?.coins ?? 100;
     final gems = profile?.gems ?? 10;
     final equippedFrame = profile?.equippedFrame ?? levelInfo.frameKey;
     final winStreak = profile?.winStreak ?? 0;
+    final themesCount = StoreService.instance
+        .itemsByCategory(StoreItemCategory.theme)
+        .length;
+    final framesCount = StoreService.instance
+        .itemsByCategory(StoreItemCategory.frame)
+        .length;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -90,13 +96,23 @@ class _KnightsStoreScreenState extends State<KnightsStoreScreen>
           backgroundColor: customTheme.surfaceCard.withValues(alpha: 0.95),
           elevation: 0,
           centerTitle: true,
-          title: const Text(
-            'سوق الفرسان الملكي 🪙',
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 18,
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'سوق الفرسان الملكي',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+                SizedBox(width: 6),
+                RoyalCoinIcon(size: 18),
+              ],
             ),
           ),
           actions: [
@@ -126,20 +142,20 @@ class _KnightsStoreScreenState extends State<KnightsStoreScreen>
               fontWeight: FontWeight.w800,
               fontSize: 13,
             ),
-            tabs: const [
+            tabs: [
               Tab(
-                icon: Icon(Icons.palette_rounded, size: 18),
-                text: 'الثيمات الملكية (4)',
+                icon: const Icon(Icons.palette_rounded, size: 18),
+                text: 'الثيمات الملكية ($themesCount)',
               ),
               Tab(
-                icon: Icon(Icons.filter_frames_rounded, size: 18),
-                text: 'الأطر المتوهجة (10)',
+                icon: const Icon(Icons.filter_frames_rounded, size: 18),
+                text: 'الأطر المتوهجة ($framesCount)',
               ),
-              Tab(
+              const Tab(
                 icon: Icon(Icons.workspace_premium_rounded, size: 18),
                 text: 'أوسمة الفرسان',
               ),
-              Tab(
+              const Tab(
                 icon: Icon(Icons.shield_rounded, size: 18),
                 text: 'وسائل المساعدة',
               ),

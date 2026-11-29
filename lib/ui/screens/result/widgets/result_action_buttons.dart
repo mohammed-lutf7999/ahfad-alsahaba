@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/app_routes.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/cms_cache_service.dart';
 import '../../../../data/services/profile_service.dart';
 import 'quiz_review_dialog.dart';
@@ -24,6 +24,8 @@ class ResultActionButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final nextRes = CmsCacheService.instance.resolveNextVisibleLevel(
       categoryId,
       currentLevelNumber,
@@ -52,10 +54,10 @@ class ResultActionButtons extends StatelessWidget {
             child: Ink(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withValues(alpha: 0.14),
+                color: accent.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppTheme.accentColor.withValues(alpha: 0.55),
+                  color: accent.withValues(alpha: 0.55),
                   width: 1.4,
                 ),
               ),
@@ -89,7 +91,7 @@ class ResultActionButtons extends StatelessWidget {
                       Icon(
                         Icons.hourglass_top_rounded,
                         size: isSmall ? 17 : 19,
-                        color: AppTheme.accentDark,
+                        color: accent,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -100,7 +102,7 @@ class ResultActionButtons extends StatelessWidget {
                           style: TextStyle(
                             fontSize: isSmall ? 12.5 : 14,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.accentDark,
+                            color: accent,
                             height: 1.2,
                           ),
                         ),
@@ -124,13 +126,13 @@ class ResultActionButtons extends StatelessWidget {
               icon: Icon(
                 Icons.visibility_rounded,
                 size: isSmall ? 18 : 20,
-                color: AppTheme.accentColor,
+                color: accent,
               ),
               label: Text(
                 'مراجعة الإجابات',
                 style: TextStyle(
                   fontSize: isSmall ? 14 : 16,
-                  color: AppTheme.accentColor,
+                  color: accent,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -142,8 +144,8 @@ class ResultActionButtons extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                side: const BorderSide(color: AppTheme.accentColor, width: 2),
-                backgroundColor: AppTheme.accentColor.withValues(alpha: 0.1),
+                side: BorderSide(color: accent, width: 2),
+                backgroundColor: accent.withValues(alpha: 0.12),
               ),
             ),
           ),
@@ -169,7 +171,7 @@ class ResultActionButtons extends StatelessWidget {
                 icon: Icon(
                   Icons.grid_view_rounded,
                   size: isSmall ? 16 : 18,
-                  color: AppTheme.accentDark,
+                  color: accent,
                 ),
                 label: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -177,7 +179,7 @@ class ResultActionButtons extends StatelessWidget {
                     'المستويات',
                     style: TextStyle(
                       fontSize: isSmall ? 12 : 13,
-                      color: AppTheme.accentDark,
+                      color: customTheme.textLight,
                       height: 1.2,
                     ),
                   ),
@@ -191,7 +193,7 @@ class ResultActionButtons extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   side: BorderSide(
-                    color: AppTheme.accentColor.withAlpha(150),
+                    color: accent.withAlpha(160),
                     width: 1.5,
                   ),
                 ),
@@ -203,10 +205,10 @@ class ResultActionButtons extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  gradient: AppTheme.goldGradient,
+                  gradient: customTheme.buttonGradient,
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.accentColor.withAlpha(80),
+                      color: accent.withAlpha(80),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -251,7 +253,7 @@ class ResultActionButtons extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
-                    foregroundColor: AppTheme.primaryDark,
+                    foregroundColor: customTheme.onAccent,
                     padding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: isSmall ? 8 : 10,

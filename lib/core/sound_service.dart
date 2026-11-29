@@ -36,6 +36,37 @@ class SoundService {
   static const String defeatSound = 'audio/defeat_soft.mp3';
   static const String rankUpSound = 'audio/rank_up.mp3';
 
+  // Conquest Campaign Natural SFX (100% Music-Free)
+  static const String chestOpenSound = 'audio/chest_open.mp3';
+  static const String shieldBreakSound = 'audio/shield_break.mp3';
+  static const String papyrusFlipSound = 'audio/papyrus_flip.mp3';
+  static const String chapterUnlockSound = 'audio/chapter_unlock.mp3';
+
+  /// Complete registry of every bundled audio asset referenced by [SoundService].
+  static const List<String> allSoundAssets = [
+    'audio/correct_1.mp3',
+    'audio/correct_2.mp3',
+    'audio/correct_3.mp3',
+    wrongSound,
+    levelCompleteSound,
+    timerTickSound,
+    hintUseSound,
+    streakFireSound,
+    clickSound,
+    uiTapSound,
+    uiBackSound,
+    uiAlertSound,
+    playerJoinSound,
+    gameStartSound,
+    victorySound,
+    defeatSound,
+    rankUpSound,
+    chestOpenSound,
+    shieldBreakSound,
+    papyrusFlipSound,
+    chapterUnlockSound,
+  ];
+
   // Random number generator
   final _random = Random();
 
@@ -46,6 +77,9 @@ class SoundService {
 
   // Dedicated player for long celebration fanfares so button clicks never cut them off
   AudioPlayer? _celebrationPlayer;
+  int _celebrationPlaySeq = 0;
+  String? _lastCelebrationAsset;
+  DateTime? _lastCelebrationTime;
 
   // Special player for looping sounds (like timer)
   AudioPlayer? _loopPlayer;
@@ -54,11 +88,15 @@ class SoundService {
   @visibleForTesting
   int rankUpPlayCount = 0;
 
+  @visibleForTesting
+  int defeatPlayCount = 0;
+
   bool _isCelebrationAsset(String assetPath) {
     return assetPath == levelCompleteSound ||
         assetPath == rankUpSound ||
         assetPath == victorySound ||
-        assetPath == defeatSound;
+        assetPath == defeatSound ||
+        assetPath == chapterUnlockSound;
   }
 
   AudioPlayer _nextSfxPlayer() {
@@ -76,8 +114,19 @@ class SoundService {
     if (!SharedPrefsService.getSoundEnabled()) return;
 
     try {
+      final isCelebration = _isCelebrationAsset(assetPath);
+      int? celebrationSeq;
       final AudioPlayer player;
-      if (_isCelebrationAsset(assetPath)) {
+      if (isCelebration) {
+        final now = DateTime.now();
+        if (_lastCelebrationAsset == assetPath &&
+            _lastCelebrationTime != null &&
+            now.difference(_lastCelebrationTime!).inMilliseconds < 150) {
+          return;
+        }
+        _lastCelebrationAsset = assetPath;
+        _lastCelebrationTime = now;
+        celebrationSeq = ++_celebrationPlaySeq;
         _celebrationPlayer ??= AudioPlayer();
         player = _celebrationPlayer!;
       } else {
@@ -85,7 +134,13 @@ class SoundService {
       }
 
       await player.stop();
+      if (celebrationSeq != null && celebrationSeq != _celebrationPlaySeq) {
+        return;
+      }
       await player.setVolume(volume);
+      if (celebrationSeq != null && celebrationSeq != _celebrationPlaySeq) {
+        return;
+      }
       await player.play(AssetSource(assetPath));
     } catch (e) {
       debugPrint('Error playing sound ($assetPath): $e');
@@ -123,7 +178,7 @@ class SoundService {
     try {
       await _loopPlayer?.stop();
     } catch (e) {
-      // Ignore
+      debugPrint('Error stopping timer sound: $e');
     }
   }
 
@@ -133,12 +188,22 @@ class SoundService {
   Future<void> playBack() async => playSound(uiBackSound);
   Future<void> playAlert() async => playSound(uiAlertSound);
 
+  // --- Conquest Campaign Methods ---
+  Future<void> playChestOpen() async => playSound(chestOpenSound);
+  Future<void> playShieldBreak() async => playSound(shieldBreakSound);
+  Future<void> playPapyrusFlip() async => playSound(papyrusFlipSound);
+  Future<void> playChapterUnlock() async => playSound(chapterUnlockSound);
+
   // --- Multiplayer & Results Methods ---
   Future<void> playPlayerJoin() async => playSound(playerJoinSound);
   Future<void> playGameStart() async => playSound(gameStartSound);
   Future<void> playVersusImpact() async => playSound(gameStartSound);
   Future<void> playVictory() async => playSound(victorySound);
-  Future<void> playDefeat() async => playSound(defeatSound);
+  Future<void> playDefeat() async {
+    if (!SharedPrefsService.getSoundEnabled()) return;
+    defeatPlayCount++;
+    await playSound(defeatSound);
+  }
 
   /// Plays the solemn human vocal rank-up fanfare (`assets/audio/rank_up.mp3`)
   /// safely respecting mute settings and catching any platform audio errors.

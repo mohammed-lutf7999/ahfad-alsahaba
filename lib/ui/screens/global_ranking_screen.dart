@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/arena_model.dart';
 import '../../data/models/leaderboard_model.dart';
 import '../../data/services/leaderboard_service.dart';
@@ -140,33 +141,28 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF001020),
+        backgroundColor: customTheme.deepBackground,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF001020),
-          title: const Text(
+          backgroundColor: customTheme.deepBackground,
+          title: Text(
             'التصنيف العالمي',
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontWeight: FontWeight.bold,
-              color: Color(0xFFFFD700),
-            ),
+            style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold, color: accent),
           ),
           centerTitle: true,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFFFFD700),
-            ),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: accent),
             onPressed: () => Navigator.pop(context),
           ),
           bottom: TabBar(
             controller: _tabController,
-            indicatorColor: const Color(0xFFFFD700),
-            labelColor: const Color(0xFFFFD700),
+            indicatorColor: accent,
+            labelColor: accent,
             unselectedLabelColor: Colors.white60,
             labelStyle: const TextStyle(
               fontFamily: 'Cairo',
@@ -249,9 +245,10 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
   }
 
   Widget _buildGlobalStreamTab() {
+    final customTheme = AppCustomTheme.of(context);
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+      return Center(
+        child: CircularProgressIndicator(color: customTheme.sovereignAccent),
       );
     }
     if (_isOffline) {
@@ -259,8 +256,8 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
     }
     final stream = _leaderboardStream;
     if (stream == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+      return Center(
+        child: CircularProgressIndicator(color: customTheme.sovereignAccent),
       );
     }
     return StreamBuilder<List<RankEntry>>(
@@ -307,8 +304,8 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text('إعادة المحاولة'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFD700),
-                      foregroundColor: Colors.black,
+                      backgroundColor: customTheme.sovereignAccent,
+                      foregroundColor: customTheme.onAccent,
                     ),
                   ),
                 ],
@@ -326,8 +323,8 @@ class _GlobalRankingScreenState extends State<GlobalRankingScreen>
 
         if (snapshot.connectionState == ConnectionState.waiting || _isLoading) {
           if (_globalRanks.isNotEmpty) return _buildList(_globalRanks);
-          return const Center(
-            child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+          return Center(
+            child: CircularProgressIndicator(color: customTheme.sovereignAccent),
           );
         }
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/player_level_model.dart';
+import 'royal_coin_icon.dart';
 
 /// Glassmorphic Animated XP / Glory Progress Bar using [TweenAnimationBuilder]
 /// for smooth progress fill and animated XP counter.
@@ -32,9 +33,7 @@ class GloryProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final customTheme =
-        Theme.of(context).extension<AppCustomTheme>() ??
-        AppCustomTheme.andalusianGold;
+    final customTheme = AppCustomTheme.of(context);
 
     final resolvedCurrentXp = currentXp ?? levelInfo?.currentLevelXp ?? 0;
     final resolvedRequiredXp = math.max(
@@ -268,15 +267,22 @@ class GloryProgressBar extends StatelessWidget {
                       ),
                     ),
                     if (levelInfo != null)
-                      Text(
-                        'مكافأة الترقية: +${PlayerLevelInfo.coinRewardForLevel(levelInfo!.level + 1)} 🪙',
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          color: primaryFill.withValues(alpha: 0.95),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 10,
-                          height: 1.2,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'مكافأة الترقية: +${PlayerLevelInfo.coinRewardForLevel(levelInfo!.level + 1)}',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              color: primaryFill.withValues(alpha: 0.95),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const RoyalCoinIcon(size: 11),
+                        ],
                       ),
                   ],
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/multiplayer_player.dart';
 import 'avatar_selector.dart';
 
@@ -187,6 +188,7 @@ class _ResultCardState extends State<ResultCard> with SingleTickerProviderStateM
   }
 
   Widget _buildRankedCard() {
+    final customTheme = AppCustomTheme.of(context);
     final wrongAnswers = widget.totalQuestions - widget.player.correctAnswers;
     final isSilver = widget.rank == 2;
     final isBronze = widget.rank == 3;
@@ -197,10 +199,12 @@ class _ResultCardState extends State<ResultCard> with SingleTickerProviderStateM
       margin: const EdgeInsets.only(right: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: customTheme.surfaceCard.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: widget.isLocalPlayer ? AppTheme.accentColor : Colors.white.withValues(alpha: 0.1),
+          color: widget.isLocalPlayer
+              ? customTheme.sovereignAccent
+              : customTheme.borderSubtle,
           width: widget.isLocalPlayer ? 2 : 1,
         ),
       ),
@@ -235,7 +239,7 @@ class _ResultCardState extends State<ResultCard> with SingleTickerProviderStateM
             widget.player.name,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white,
+              color: customTheme.textLight,
               fontWeight: widget.isLocalPlayer ? FontWeight.bold : FontWeight.normal,
               fontSize: 16,
             ),
@@ -244,8 +248,8 @@ class _ResultCardState extends State<ResultCard> with SingleTickerProviderStateM
           ),
           Text(
             '${widget.player.score}',
-            style: const TextStyle(
-              color: AppTheme.accentColor,
+            style: TextStyle(
+              color: customTheme.sovereignAccent,
               fontWeight: FontWeight.bold,
               fontSize: 18,
             ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 /// شريط تفصيلي لإحصائيات الإجابات (صحيحة / النقاط / خاطئة)
 class ResultStatsRow extends StatelessWidget {
@@ -18,6 +18,8 @@ class ResultStatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final wrongAnswers = totalQuestions - correctAnswers;
 
     return Row(
@@ -27,31 +29,34 @@ class ResultStatsRow extends StatelessWidget {
           '$correctAnswers',
           'صحيحة',
           Icons.check_circle_rounded,
-          Colors.green,
+          const Color(0xFF4ADE80),
+          customTheme.textMuted,
           isSmall,
         ),
         Container(
           width: 1,
           height: isSmall ? 35 : 45,
-          color: AppTheme.accentColor.withValues(alpha: 0.3),
+          color: accent.withValues(alpha: 0.3),
         ),
         _buildStatItem(
           '$totalScore',
           'النقاط',
           Icons.stars_rounded,
-          AppTheme.accentColor,
+          accent,
+          customTheme.textMuted,
           isSmall,
         ),
         Container(
           width: 1,
           height: isSmall ? 35 : 45,
-          color: AppTheme.accentColor.withValues(alpha: 0.3),
+          color: accent.withValues(alpha: 0.3),
         ),
         _buildStatItem(
           '$wrongAnswers',
           'خاطئة',
           Icons.cancel_rounded,
-          Colors.red,
+          const Color(0xFFF87171),
+          customTheme.textMuted,
           isSmall,
         ),
       ],
@@ -63,6 +68,7 @@ class ResultStatsRow extends StatelessWidget {
     String label,
     IconData icon,
     Color color,
+    Color labelColor,
     bool isSmall,
   ) {
     return Column(
@@ -83,7 +89,7 @@ class ResultStatsRow extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: isSmall ? 11 : 12,
-            color: Colors.grey.shade700,
+            color: labelColor,
             fontWeight: FontWeight.w600,
             fontFamily: 'Cairo',
           ),

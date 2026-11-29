@@ -5,6 +5,7 @@ import '../data/services/achievement_service.dart';
 import '../data/services/admin_service.dart';
 import '../data/services/app_control_service.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/conquest/conquest_campaign_service.dart';
 import '../data/services/profile_service.dart';
 import 'supabase_config.dart';
 
@@ -87,6 +88,7 @@ class StartupBootstrap {
               displayName: displayName.toString(),
             )
             .timeout(const Duration(seconds: 6));
+        unawaited(ConquestCampaignService.instance.flushPendingSync());
         unawaited(AdminService().refreshAdminStatus());
       }
       await AchievementService.instance.reconcileAchievements();

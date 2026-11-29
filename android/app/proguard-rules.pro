@@ -51,3 +51,6 @@
 
 # Package Info Plus
 -keep class dev.fluttercommunity.plus.packageinfo.** { *; }
+
+# Sensors Plus (Conquest Map 2.5D Gyroscope)
+-keep class dev.fluttercommunity.plus.sensors.** { *; }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import 'dart:math' as math;
 
 class QuestionCard extends StatefulWidget {
@@ -30,16 +30,24 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
+    final secondary = customTheme.secondaryAccent;
+
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: _controller,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppTheme.primaryLight, AppTheme.primaryColor, AppTheme.primaryDark],
+              colors: [
+                customTheme.surfaceElevated,
+                customTheme.surfaceCard,
+                customTheme.deepBackground,
+              ],
             ),
             borderRadius: BorderRadius.circular(20),
           ),
@@ -63,11 +71,11 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
                   decoration: BoxDecoration(
                     color: Colors.black26,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.accentColor.withAlpha(50)),
+                    border: Border.all(color: accent.withAlpha(60)),
                   ),
                   child: Text(
                     'الجواب الصحيح هو..؟',
-                    style: TextStyle(color: AppTheme.accentColor.withAlpha(230), fontSize: 12, fontWeight: FontWeight.normal),
+                    style: TextStyle(color: accent.withAlpha(235), fontSize: 12, fontWeight: FontWeight.normal),
                   ),
                 ),
               ),
@@ -84,12 +92,12 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: const [
-                  AppTheme.accentColor,
-                  Color(0xFFFFD700), // Bright Gold
-                  AppTheme.accentDark,
-                  AppTheme.accentColor,
-                  Color(0xFFFFD700),
+                colors: [
+                  accent,
+                  Color.lerp(accent, Colors.white, 0.3) ?? accent,
+                  secondary,
+                  accent,
+                  Color.lerp(accent, Colors.white, 0.3) ?? accent,
                 ],
                 stops: [
                   0.0,
@@ -102,7 +110,7 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.accentColor.withAlpha(50 + (20 * math.sin(angle)).toInt()),
+                  color: accent.withAlpha(50 + (20 * math.sin(angle)).toInt()),
                   blurRadius: 15,
                   spreadRadius: 1,
                 ),

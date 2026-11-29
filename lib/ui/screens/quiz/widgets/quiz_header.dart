@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../logic/timer_controller.dart';
 import '../../../widgets/timer_widget.dart';
 
@@ -30,6 +30,8 @@ class QuizHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return AnimatedBuilder(
       animation: successController,
       builder: (context, child) {
@@ -41,15 +43,15 @@ class QuizHeader extends StatelessWidget {
             gradient: LinearGradient(
               colors: [
                 Color.lerp(
-                  AppTheme.primaryLight,
-                  AppTheme.accentColor,
-                  successController.value * 0.3,
+                  customTheme.surfaceElevated,
+                  accent,
+                  successController.value * 0.25,
                 )!
-                    .withAlpha(200),
+                    .withAlpha(220),
                 Color.lerp(
-                  AppTheme.primaryColor,
-                  AppTheme.accentDark,
-                  successController.value * 0.3,
+                  customTheme.surfaceCard,
+                  customTheme.secondaryAccent,
+                  successController.value * 0.25,
                 )!,
               ],
               begin: Alignment.topLeft,
@@ -57,13 +59,13 @@ class QuizHeader extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: AppTheme.accentColor
-                  .withAlpha(60 + (100 * successController.value).toInt()),
+              color: accent
+                  .withAlpha(75 + (100 * successController.value).toInt()),
               width: 1.5 + successController.value,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.accentColor
+                color: accent
                     .withAlpha(40 + (50 * successController.value).toInt()),
                 blurRadius: 15 + glow,
               ),
@@ -82,15 +84,15 @@ class QuizHeader extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentColor.withAlpha(30),
+                    color: accent.withAlpha(30),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: AppTheme.accentColor.withAlpha(40),
+                      color: accent.withAlpha(50),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
-                    color: AppTheme.accentColor,
+                    color: accent,
                     size: 20,
                   ),
                 ),
@@ -139,11 +141,11 @@ class QuizHeader extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          gradient: AppTheme.goldGradient,
+                          gradient: customTheme.buttonGradient,
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.accentColor.withAlpha(
+                              color: accent.withAlpha(
                                 80 + (100 * successController.value).toInt(),
                               ),
                               blurRadius: 8 + glow,
@@ -154,16 +156,16 @@ class QuizHeader extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.stars_rounded,
-                              color: AppTheme.primaryDark,
+                              color: customTheme.onAccent,
                               size: 18,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               '$score',
-                              style: const TextStyle(
-                                color: AppTheme.primaryDark,
+                              style: TextStyle(
+                                color: customTheme.onAccent,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -185,14 +187,14 @@ class QuizHeader extends StatelessWidget {
               Text(
                 'السؤال $currentQuestionNumber/$totalQuestions',
                 style: TextStyle(
-                  color: Colors.white.withAlpha(200),
+                  color: customTheme.textLight.withAlpha(210),
                   fontSize: 12,
                 ),
               ),
               Text(
                 'المستوى $levelNumber',
-                style: const TextStyle(
-                  color: AppTheme.accentColor,
+                style: TextStyle(
+                  color: accent,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -207,9 +209,7 @@ class QuizHeader extends StatelessWidget {
                 LinearProgressIndicator(
                   value: progress,
                   backgroundColor: Colors.black26,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppTheme.accentColor,
-                  ),
+                  valueColor: AlwaysStoppedAnimation<Color>(accent),
                   minHeight: 6,
                 ),
                 if (successController.isAnimating)
@@ -288,10 +288,11 @@ class _ShatteringHeartState extends State<ShatteringHeart>
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppCustomTheme.of(context).sovereignAccent;
     if (widget.isActive) {
-      return const Icon(
+      return Icon(
         Icons.favorite_rounded,
-        color: Color(0xFFFFD700),
+        color: accent,
         size: 24,
       );
     }

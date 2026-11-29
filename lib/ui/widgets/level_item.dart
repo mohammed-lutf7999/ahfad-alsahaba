@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/level_model.dart';
 
 class LevelItem extends StatefulWidget {
@@ -32,12 +32,14 @@ class _LevelItemState extends State<LevelItem>
     super.dispose();
   }
 
-  List<Widget> _buildStars() {
+  List<Widget> _buildStars(AppCustomTheme customTheme) {
     return List.generate(3, (index) {
       final isActive = index < widget.level.stars;
       return Icon(
         isActive ? Icons.star_rounded : Icons.star_border_rounded,
-        color: isActive ? AppTheme.accentColor : Colors.grey.shade400,
+        color: isActive
+            ? customTheme.sovereignAccent
+            : customTheme.textMuted.withValues(alpha: 0.45),
         size: 16,
       );
     });
@@ -45,6 +47,7 @@ class _LevelItemState extends State<LevelItem>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final isComingSoon = widget.level.isComingSoon;
     final isLocked = !isComingSoon && widget.level.isLocked;
     final isCompleted = !isComingSoon && widget.level.isCompleted;
@@ -63,25 +66,25 @@ class _LevelItemState extends State<LevelItem>
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
-            color: isComingSoon
-                ? AppTheme.cardColor.withAlpha(235)
-                : (isLocked ? AppTheme.cardColor.withAlpha(200) : AppTheme.cardColor),
+            color: isLocked
+                ? customTheme.surfaceCard.withValues(alpha: 0.65)
+                : customTheme.surfaceElevated,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isComingSoon
-                  ? AppTheme.accentColor.withAlpha(170)
+                  ? customTheme.sovereignAccent.withAlpha(170)
                   : (isCompleted
-                      ? AppTheme.accentColor
+                      ? customTheme.sovereignAccent
                       : (isLocked
-                          ? Colors.grey.shade300
-                          : AppTheme.accentColor.withAlpha(80))),
+                          ? customTheme.borderSubtle
+                          : customTheme.borderAccent)),
               width: (isCompleted || isComingSoon) ? 1.5 : 1,
             ),
             boxShadow: isLocked
                 ? null
                 : [
                     BoxShadow(
-                      color: AppTheme.accentColor.withAlpha(30),
+                      color: customTheme.sovereignAccent.withAlpha(28),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -100,38 +103,43 @@ class _LevelItemState extends State<LevelItem>
                     gradient: isLocked
                         ? null
                         : (isComingSoon || isCompleted
-                            ? AppTheme.goldGradient
-                            : const LinearGradient(colors: [
-                                AppTheme.primaryLight,
-                                AppTheme.primaryColor,
+                            ? customTheme.buttonGradient
+                            : LinearGradient(colors: [
+                                customTheme.sovereignAccent.withValues(alpha: 0.28),
+                                customTheme.surfaceCard,
                               ])),
-                    color: isLocked ? Colors.grey.shade400 : null,
+                    color: isLocked
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : null,
                     shape: BoxShape.circle,
+                    border: isLocked || isComingSoon || isCompleted
+                        ? null
+                        : Border.all(color: customTheme.borderAccent),
                     boxShadow: isLocked
                         ? null
                         : [
                             BoxShadow(
-                              color: (isComingSoon || isCompleted)
-                                  ? AppTheme.accentColor.withAlpha(80)
-                                  : AppTheme.primaryColor.withAlpha(60),
+                              color: customTheme.sovereignAccent.withAlpha(
+                                (isComingSoon || isCompleted) ? 80 : 35,
+                              ),
                               blurRadius: 6,
                             ),
                           ],
                   ),
                   child: Center(
                     child: isComingSoon
-                        ? const Icon(Icons.hourglass_top_rounded,
-                            color: AppTheme.primaryDark, size: 22)
+                        ? Icon(Icons.hourglass_top_rounded,
+                            color: customTheme.onAccent, size: 22)
                         : (isLocked
-                            ? const Icon(Icons.lock_rounded,
-                                color: Colors.white, size: 20)
+                            ? Icon(Icons.lock_rounded,
+                                color: customTheme.textMuted, size: 20)
                             : (isCompleted
-                                ? const Icon(Icons.check_rounded,
-                                    color: AppTheme.primaryDark, size: 24)
+                                ? Icon(Icons.check_rounded,
+                                    color: customTheme.onAccent, size: 24)
                                 : Text(
                                     '${widget.level.levelNumber}',
-                                    style: const TextStyle(
-                                        color: Colors.white,
+                                    style: TextStyle(
+                                        color: customTheme.textLight,
                                         fontSize: 18,
                                         fontWeight: FontWeight.bold),
                                   ))),
@@ -151,8 +159,8 @@ class _LevelItemState extends State<LevelItem>
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: isLocked
-                              ? Colors.grey.shade500
-                              : AppTheme.primaryDark,
+                              ? customTheme.textMuted.withValues(alpha: 0.7)
+                              : customTheme.textLight,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -163,9 +171,9 @@ class _LevelItemState extends State<LevelItem>
                               : 'قادم قريباً بإذن الله',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.accentDark,
+                            color: customTheme.sovereignAccent,
                             fontWeight: FontWeight.w600,
                           ),
                         )
@@ -174,12 +182,12 @@ class _LevelItemState extends State<LevelItem>
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
                             if (isCompleted) ...[
-                              Row(children: _buildStars()),
+                              Row(children: _buildStars(customTheme)),
                               const SizedBox(width: 8),
                               Container(
                                 width: 1,
                                 height: 12,
-                                color: Colors.grey.shade300,
+                                color: customTheme.borderSubtle,
                               ),
                               const SizedBox(width: 8),
                             ],
@@ -188,8 +196,8 @@ class _LevelItemState extends State<LevelItem>
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isLocked
-                                    ? Colors.grey.shade400
-                                    : AppTheme.textSecondary,
+                                    ? customTheme.textMuted.withValues(alpha: 0.55)
+                                    : customTheme.textMuted,
                               ),
                             ),
                           ],
@@ -205,18 +213,18 @@ class _LevelItemState extends State<LevelItem>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentColor.withAlpha(35),
+                      color: customTheme.sovereignAccent.withAlpha(35),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppTheme.accentColor.withAlpha(140),
+                        color: customTheme.sovereignAccent.withAlpha(140),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'قريباً ⏳',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.accentDark,
+                        color: customTheme.secondaryAccent,
                         height: 1.2,
                       ),
                     ),
@@ -224,8 +232,9 @@ class _LevelItemState extends State<LevelItem>
                 else
                   Icon(
                     Icons.arrow_back_ios_rounded,
-                    color:
-                        isLocked ? Colors.grey.shade300 : AppTheme.accentColor,
+                    color: isLocked
+                        ? customTheme.textMuted.withValues(alpha: 0.4)
+                        : customTheme.sovereignAccent,
                     size: 16,
                   ),
               ],

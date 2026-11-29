@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/haptic_service.dart';
 import '../core/sound_service.dart';
 import '../data/models/achievement_model.dart';
 import '../data/models/question_model.dart';
@@ -264,8 +265,11 @@ class OnlineMatchController extends ChangeNotifier {
       if (_isDisposed) return;
       if (_timeLeft > 0) {
         _timeLeft--;
-        if (_enableSideEffects && _timeLeft <= 5) {
-          SoundService().startTimerTick();
+        if (_enableSideEffects) {
+          if (_timeLeft == 5) SoundService().startTimerTick();
+          if (_timeLeft <= 3 && _timeLeft > 0) {
+            unawaited(HapticService.instance.heartbeat());
+          }
         }
         _safeNotify();
       } else {
@@ -349,6 +353,7 @@ class OnlineMatchController extends ChangeNotifier {
       _myCorrectAnswersCount++;
       if (_enableSideEffects) {
         SoundService().playCorrect();
+        unawaited(HapticService.instance.correct());
         if (_timeLeft >= 12) {
           AchievementService.instance.checkAchievements(
             AchievementEvent.fastAnswer(
@@ -360,6 +365,7 @@ class OnlineMatchController extends ChangeNotifier {
       }
     } else if (_enableSideEffects) {
       SoundService().playWrong();
+      unawaited(HapticService.instance.wrong());
     }
     _safeNotify();
 

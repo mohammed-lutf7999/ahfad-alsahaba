@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 class ResultTrophyIcon extends StatelessWidget {
   final bool isPassed;
@@ -14,26 +14,27 @@ class ResultTrophyIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final size = isSmall ? 85.0 : 100.0;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: AppTheme.goldGradient,
+        gradient: customTheme.buttonGradient,
         boxShadow: [
           BoxShadow(
-            color: AppTheme.accentColor.withAlpha(120),
+            color: customTheme.sovereignAccent.withAlpha(120),
             blurRadius: 25,
             spreadRadius: 5,
           ),
         ],
-        border: Border.all(color: AppTheme.accentLight, width: 2.5),
+        border: Border.all(color: customTheme.secondaryAccent, width: 2.5),
       ),
       child: Icon(
         isPassed ? Icons.emoji_events_rounded : Icons.refresh_rounded,
         size: isSmall ? 42 : 50,
-        color: AppTheme.primaryDark,
+        color: customTheme.onAccent,
       ),
     );
   }
@@ -55,6 +56,7 @@ class ResultStarsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return AnimatedBuilder(
       animation: Listenable.merge([starsController, starWobbleController]),
       builder: (context, child) {
@@ -82,7 +84,8 @@ class ResultStarsRow extends StatelessWidget {
                       ? BoxDecoration(
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.accentColor.withValues(alpha: 0.5),
+                              color: customTheme.sovereignAccent
+                                  .withValues(alpha: 0.5),
                               blurRadius: 15,
                               spreadRadius: 2,
                             ),
@@ -96,9 +99,9 @@ class ResultStarsRow extends StatelessWidget {
                         end: Alignment.bottomCenter,
                         colors: isActive
                             ? [
-                                AppTheme.accentLight,
-                                AppTheme.accentColor,
-                                AppTheme.accentDark,
+                                customTheme.secondaryAccent,
+                                customTheme.sovereignAccent,
+                                customTheme.secondaryAccent,
                               ]
                             : [Colors.white24, Colors.white12],
                       ).createShader(bounds);

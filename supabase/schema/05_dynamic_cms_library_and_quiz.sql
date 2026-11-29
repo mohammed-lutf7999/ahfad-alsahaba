@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 05_dynamic_cms_library_and_quiz.sql (المحتوى الديناميكي CMS، المكتبة، بنك الأسئلة، وحزم Gzip CDN)
--- Source: supabase/migrations/001..024 (26 migrations)
+-- Source: supabase/migrations/001..025 (28 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 4 RLS policies | 4 indexes | 5 triggers | 24 functions
 -- ============================================================================

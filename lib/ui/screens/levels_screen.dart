@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
+import '../../core/haptic_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/app_routes.dart';
 import '../../data/models/level_model.dart';
@@ -81,10 +81,12 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         decoration: BoxDecoration(
-          gradient: AppCustomTheme.of(context).backgroundGradient,
+          gradient: customTheme.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -101,8 +103,8 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
                         children: [
                           Text(
                             CmsCacheService.instance.getCategoryDisplayName(widget.categoryId),
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: customTheme.textLight,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                             ),
@@ -110,7 +112,7 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
                           Text(
                             'اختار المستوى',
                             style: TextStyle(
-                              color: Colors.white.withAlpha(180),
+                              color: customTheme.textMuted,
                               fontSize: 14,
                             ),
                           ),
@@ -120,17 +122,24 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
                     const SizedBox(width: 16),
                     GestureDetector(
                       onTap: () {
-                         SoundService().playClick();
-                         Navigator.pop(context);
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
+                        Navigator.pop(context);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withAlpha(30),
+                          color: customTheme.sovereignAccent.withAlpha(30),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.accentColor.withAlpha(60)),
+                          border: Border.all(
+                            color: customTheme.sovereignAccent.withAlpha(70),
+                          ),
                         ),
-                        child: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.accentColor, size: 20),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: customTheme.sovereignAccent,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
@@ -140,7 +149,13 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
               // Levels List
               Expanded(
                 child: _isLoading
-                    ? Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentColor)))
+                    ? Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            customTheme.sovereignAccent,
+                          ),
+                        ),
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                         itemCount: _levels.length,

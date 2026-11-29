@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 import 'royal_control_dialog_shell.dart';
@@ -24,6 +24,7 @@ Future<MaintenanceDialogResult?> showMaintenanceGateDialog(
     builder: (dialogCtx) {
       return StatefulBuilder(
         builder: (ctx, setDialogState) {
+          final customTheme = AppCustomTheme.of(ctx);
           return PopScope(
             canPop: false,
             child: RoyalControlDialogShell(
@@ -40,7 +41,7 @@ Future<MaintenanceDialogResult?> showMaintenanceGateDialog(
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFF59E0B),
-                      foregroundColor: AppTheme.primaryDark,
+                      foregroundColor: const Color(0xFF0A0E17),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 8,
@@ -80,7 +81,7 @@ Future<MaintenanceDialogResult?> showMaintenanceGateDialog(
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppTheme.primaryDark,
+                              color: Color(0xFF0A0E17),
                             ),
                           )
                         : const Icon(Icons.refresh_rounded, size: 20),
@@ -105,9 +106,10 @@ Future<MaintenanceDialogResult?> showMaintenanceGateDialog(
                     height: 48,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.accentLight,
+                        foregroundColor: customTheme.secondaryAccent,
                         side: BorderSide(
-                          color: AppTheme.accentColor.withValues(alpha: 0.7),
+                          color: customTheme.sovereignAccent
+                              .withValues(alpha: 0.7),
                         ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,

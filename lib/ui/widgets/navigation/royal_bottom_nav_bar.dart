@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
@@ -154,7 +155,8 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
                 key: widget.challengeKey,
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
-                  SoundService().playClick();
+                  unawaited(SoundService().playTap());
+                  unawaited(HapticService.instance.tap());
                   widget.onTap(2);
                 },
                 child: ScaleTransition(
@@ -197,7 +199,7 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
                           child: Icon(
                             Icons.sports_kabaddi_rounded,
                             size: 28,
-                            color: AppTheme.primaryDark,
+                            color: customTheme.onAccent,
                           ),
                         ),
                       ),
@@ -227,7 +229,8 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
         key: key,
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          SoundService().playClick();
+          unawaited(SoundService().playTap());
+          unawaited(HapticService.instance.tap());
           widget.onTap(index);
         },
         child: AnimatedContainer(

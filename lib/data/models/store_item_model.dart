@@ -27,6 +27,9 @@ class StoreItemModel {
   final Map<String, dynamic> metadata;
   final int cmsRevision;
 
+  bool get isConquestExclusive => metadata['source'] == 'conquest_campaign';
+  String get unlockHint => (metadata['unlockHint'] ?? '').toString().trim();
+
   const StoreItemModel({
     required this.id,
     required this.title,
@@ -288,6 +291,207 @@ class StoreItemModel {
     ),
   ];
 
+  /// Exclusive Conquest Campaign rewards (4 Chapter 30/30 Frames + 8 Boss Titles).
+  /// Kept separate from [defaultCatalog] (20 classic store items) and merged into
+  /// `StoreService` so players can inspect & equip unlocked conquest rewards.
+  static const List<StoreItemModel> conquestRewardsCatalog = [
+    // 4 Exclusive Chapter 30/30 Mastery Frames
+    StoreItemModel(
+      id: 'frame_conquest_ch1',
+      title: 'إطار راية الحجاز الذهبي',
+      description: 'يُفتح بإكمال 30/30 نجمة في الفصل الأول (الحجاز)',
+      category: StoreItemCategory.frame,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'frame_conquest_ch1',
+      previewColor: Color(0xFFD97706),
+      icon: Icons.auto_awesome_rounded,
+      sortOrder: 140,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'اجمع 30/30 نجمة في الفصل الأول على خريطة الفتوحات',
+      },
+    ),
+    StoreItemModel(
+      id: 'frame_conquest_ch2',
+      title: 'إطار زيتون الشام والقدس',
+      description: 'يُفتح بإكمال 30/30 نجمة في الفصل الثاني (الشام والعراق)',
+      category: StoreItemCategory.frame,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'frame_conquest_ch2',
+      previewColor: Color(0xFF10B981),
+      icon: Icons.park_rounded,
+      sortOrder: 141,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'اجمع 30/30 نجمة في الفصل الثاني على خريطة الفتوحات',
+      },
+    ),
+    StoreItemModel(
+      id: 'frame_conquest_ch3',
+      title: 'إطار منارة الفسطاط والقيروان',
+      description: 'يُفتح بإكمال 30/30 نجمة في الفصل الثالث (مصر والمغرب)',
+      category: StoreItemCategory.frame,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'frame_conquest_ch3',
+      previewColor: Color(0xFF0EA5E9),
+      icon: Icons.water_rounded,
+      sortOrder: 142,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'اجمع 30/30 نجمة في الفصل الثالث على خريطة الفتوحات',
+      },
+    ),
+    StoreItemModel(
+      id: 'frame_conquest_ch4',
+      title: 'إطار قصر قرطبة الأندلسي',
+      description: 'يُفتح بإكمال 30/30 نجمة في الفصل الرابع (الأندلس)',
+      category: StoreItemCategory.frame,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'frame_conquest_ch4',
+      previewColor: Color(0xFFE11D48),
+      icon: Icons.castle_rounded,
+      sortOrder: 143,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'اجمع 30/30 نجمة في الفصل الرابع على خريطة الفتوحات',
+      },
+    ),
+
+    // 8 Exclusive Boss Honor Titles
+    StoreItemModel(
+      id: 'title_conquest_ch1_b5',
+      title: 'لقب «فارس يوم الفرقان»',
+      description: 'وسام النصر في المعركة الفاصلة (غزوة بدر الكبرى)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'فارس يوم الفرقان',
+      previewColor: Color(0xFFF59E0B),
+      icon: Icons.military_tech_rounded,
+      sortOrder: 150,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في معركة بدر الكبرى (الفصل 1 — المرحلة 5)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch1_b10',
+      title: 'لقب «حامل راية الفتح الأعظم»',
+      description: 'وسام النصر في المعركة الفاصلة (فتح مكة المكرمة)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'حامل راية الفتح الأعظم',
+      previewColor: Color(0xFFEAB308),
+      icon: Icons.emoji_events_rounded,
+      sortOrder: 151,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في الفتح الأعظم لمكة (الفصل 1 — المرحلة 10)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch2_b5',
+      title: 'لقب «بطل كراديس اليرموك»',
+      description: 'وسام النصر في المعركة الفاصلة (معركة اليرموك)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'بطل كراديس اليرموك',
+      previewColor: Color(0xFF10B981),
+      icon: Icons.shield_rounded,
+      sortOrder: 152,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في معركة اليرموك (الفصل 2 — المرحلة 5)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch2_b10',
+      title: 'لقب «حارس العهدة العمرية»',
+      description: 'وسام النصر في المعركة الفاصلة (فتح بيت المقدس)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'حارس العهدة العمرية',
+      previewColor: Color(0xFF14B8A6),
+      icon: Icons.verified_rounded,
+      sortOrder: 153,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في فتح بيت المقدس (الفصل 2 — المرحلة 10)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch3_b5',
+      title: 'لقب «باني الفسطاط وفاتح النيل»',
+      description: 'وسام النصر في المعركة الفاصلة (فتح الإسكندرية)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'باني الفسطاط وفاتح النيل',
+      previewColor: Color(0xFF38BDF8),
+      icon: Icons.sailing_rounded,
+      sortOrder: 154,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في فتح الإسكندرية (الفصل 3 — المرحلة 5)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch3_b10',
+      title: 'لقب «فارس القيروان والأطلسي»',
+      description: 'وسام النصر في المعركة الفاصلة (طنجة نحو المضيق)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'فارس القيروان والأطلسي',
+      previewColor: Color(0xFF6366F1),
+      icon: Icons.explore_rounded,
+      sortOrder: 155,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في طنجة نحو المضيق (الفصل 3 — المرحلة 10)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch4_b5',
+      title: 'لقب «فاتح المضيق والأندلس»',
+      description: 'وسام النصر في المعركة الفاصلة (استكمال فتح الأندلس)',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'فاتح المضيق والأندلس',
+      previewColor: Color(0xFFF43F5E),
+      icon: Icons.flag_rounded,
+      sortOrder: 156,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في استكمال فتح الأندلس (الفصل 4 — المرحلة 5)',
+      },
+    ),
+    StoreItemModel(
+      id: 'title_conquest_ch4_b10',
+      title: 'لقب «سلطان منارة قرطبة»',
+      description: 'وسام النصر الختامي في تاج الحضارة الأندلسية',
+      category: StoreItemCategory.title,
+      priceCoins: 0,
+      minLevel: 1,
+      assetKey: 'سلطان منارة قرطبة',
+      previewColor: Color(0xFFA855F7),
+      icon: Icons.workspace_premium_rounded,
+      sortOrder: 157,
+      metadata: {
+        'source': 'conquest_campaign',
+        'unlockHint': 'انتصر في تاج الحضارة الأندلسية (الفصل 4 — المرحلة 10)',
+      },
+    ),
+  ];
+
   static IconData defaultIconForCategory(StoreItemCategory category) {
     switch (category) {
       case StoreItemCategory.theme:
@@ -361,22 +565,33 @@ class StoreItemModel {
   StoreItemModel withFallback(StoreItemModel? fallback) {
     if (fallback == null) return this;
     final hasMeta = metadata.isNotEmpty;
+    final isConquest = fallback.isConquestExclusive || isConquestExclusive;
+    final mergedMeta = isConquest
+        ? <String, dynamic>{
+            ...fallback.metadata,
+            ...metadata,
+            'source': 'conquest_campaign',
+          }
+        : (hasMeta ? metadata : fallback.metadata);
     return StoreItemModel(
       id: id,
       title: title.isNotEmpty ? title : fallback.title,
       description: description.isNotEmpty ? description : fallback.description,
       category: category,
-      priceCoins: priceCoins,
-      priceGems: priceGems,
-      minLevel: minLevel,
+      // Conquest rewards are stored in `store_items` with is_visible=FALSE,
+      // price_coins=999999, min_level=999 strictly to protect older Play Store
+      // clients; on Conquest-capable builds keep them conquest-exclusive!
+      priceCoins: isConquest ? 0 : priceCoins,
+      priceGems: isConquest ? 0 : priceGems,
+      minLevel: isConquest ? 1 : minLevel,
       assetKey: assetKey.isNotEmpty ? assetKey : fallback.assetKey,
       previewColor:
-          hasMeta ? previewColor : fallback.previewColor,
+          isConquest ? fallback.previewColor : (hasMeta ? previewColor : fallback.previewColor),
       icon: metaIconOr(fallback.icon),
       isDefaultFree: fallback.isDefaultFree,
-      isVisible: isVisible,
+      isVisible: isConquest ? fallback.isVisible : isVisible,
       sortOrder: sortOrder,
-      metadata: hasMeta ? metadata : fallback.metadata,
+      metadata: mergedMeta,
       cmsRevision: cmsRevision,
     );
   }

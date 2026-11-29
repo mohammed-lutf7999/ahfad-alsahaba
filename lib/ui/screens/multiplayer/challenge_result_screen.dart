@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/challenge_game_service.dart';
 import '../../widgets/result_card.dart';
 
@@ -37,7 +40,16 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     );
     
     _scaleController.forward();
-    SoundService().playLevelComplete();
+    final result = ChallengeGameService.instance.result;
+    final localPlayer = ChallengeGameService.instance.localPlayer;
+    final isWinner = result == null || localPlayer?.id == result.winnerId;
+    if (isWinner) {
+      unawaited(SoundService().playVictory());
+      unawaited(HapticService.instance.victoryPulse());
+    } else {
+      unawaited(SoundService().playDefeat());
+      unawaited(HapticService.instance.defeatPulse());
+    }
   }
 
   @override
@@ -49,12 +61,20 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final result = ChallengeGameService.instance.result;
     final localPlayer = ChallengeGameService.instance.localPlayer;
     
     if (result == null) {
-      return const Scaffold(
-        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+      return Scaffold(
+        backgroundColor: customTheme.deepBackground,
+        body: SafeArea(
+          child: Center(
+            child: CircularProgressIndicator(
+              color: customTheme.sovereignAccent,
+            ),
+          ),
+        ),
       );
     }
     
@@ -70,8 +90,9 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
         await _exitToHome();
       },
       child: Scaffold(
+        backgroundColor: customTheme.deepBackground,
         body: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+          decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
           child: SafeArea(
             child: SingleChildScrollView(
               child: Column(
@@ -79,7 +100,7 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
                   const SizedBox(height: 20),
                   
                   // Header
-                  _buildHeader(isWinner),
+                  _buildHeader(isWinner, customTheme),
                   
                   const SizedBox(height: 20),
                   
@@ -103,10 +124,10 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Row(
                         children: [
-                          const Text(
+                          Text(
                             'المنافسون',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: customTheme.textLight,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
@@ -115,7 +136,7 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
                           Text(
                             '${otherPlayers.length} لاعبين',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.5),
+                              color: customTheme.textMuted,
                               fontSize: 14,
                             ),
                           ),
@@ -149,7 +170,7 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
                   const SizedBox(height: 30),
                   
                   // Exit Button
-                  _buildExitButton(),
+                  _buildExitButton(customTheme),
                   
                   const SizedBox(height: 40),
                 ],
@@ -161,17 +182,19 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     );
   }
 
-  Widget _buildHeader(bool isWinner) {
+  Widget _buildHeader(bool isWinner, AppCustomTheme customTheme) {
     return Column(
       children: [
         Text(
           isWinner ? '🎉 انتصار ساحق! 🎉' : '🔥 منافسة قوية!',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: customTheme.textLight,
             fontFamily: 'Cairo',
-            shadows: [Shadow(color: AppTheme.accentColor, blurRadius: 20)],
+            shadows: [
+              Shadow(color: customTheme.sovereignAccent, blurRadius: 20),
+            ],
           ),
         ),
         const SizedBox(height: 8),
@@ -179,14 +202,14 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
           isWinner ? 'لقد تفوقت على الجميع بجدارة' : 'حظاً أوفر في المرة القادمة',
           style: TextStyle(
             fontSize: 14,
-            color: Colors.white.withValues(alpha: 0.7),
+            color: customTheme.textMuted,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildExitButton() {
+  Widget _buildExitButton(AppCustomTheme customTheme) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 24),
       child: GestureDetector(
@@ -195,29 +218,27 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppTheme.accentLight, AppTheme.accentColor],
-            ),
+            gradient: customTheme.buttonGradient,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.accentColor.withValues(alpha: 0.4),
+                color: customTheme.sovereignAccent.withValues(alpha: 0.4),
                 blurRadius: 15,
                 offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.home_rounded, color: AppTheme.primaryDark),
-              SizedBox(width: 8),
+              Icon(Icons.home_rounded, color: customTheme.onAccent),
+              const SizedBox(width: 8),
               Text(
                 'العودة للرئيسية',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryDark,
+                  color: customTheme.onAccent,
                 ),
               ),
             ],

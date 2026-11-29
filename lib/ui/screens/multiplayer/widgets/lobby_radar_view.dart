@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 class LobbyRadarView extends StatelessWidget {
   final AnimationController radarController;
@@ -24,6 +24,8 @@ class LobbyRadarView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompactHeight = constraints.maxHeight < 680;
@@ -38,10 +40,10 @@ class LobbyRadarView extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   'تحدي مباشر',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: customTheme.textLight,
                     fontFamily: 'Cairo',
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -68,8 +70,7 @@ class LobbyRadarView extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AppTheme.accentColor
-                                        .withValues(alpha: 0.5),
+                                    color: accent.withValues(alpha: 0.5),
                                     width: 2,
                                   ),
                                 ),
@@ -82,20 +83,19 @@ class LobbyRadarView extends StatelessWidget {
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppTheme.accentColor,
+                          color: accent,
                           boxShadow: [
                             BoxShadow(
-                              color:
-                                  AppTheme.accentColor.withValues(alpha: 0.5),
+                              color: accent.withValues(alpha: 0.5),
                               blurRadius: 20,
                               spreadRadius: 5,
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.search,
                           size: 50,
-                          color: Colors.white,
+                          color: customTheme.onAccent,
                         ),
                       ),
                     ],
@@ -106,8 +106,8 @@ class LobbyRadarView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
                     statusText,
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: customTheme.textMuted,
                       fontFamily: 'Cairo',
                       fontSize: 18,
                     ),
@@ -128,17 +128,17 @@ class LobbyRadarView extends StatelessWidget {
                               SoundService().playClick();
                               onRetry();
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.refresh_rounded,
-                              color: AppTheme.primaryDark,
+                              color: customTheme.onAccent,
                             ),
-                            label: const FittedBox(
+                            label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 'إعادة المحاولة',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryDark,
+                                  color: customTheme.onAccent,
                                   fontFamily: 'Cairo',
                                   fontSize: 16,
                                   height: 1.2,
@@ -146,7 +146,7 @@ class LobbyRadarView extends StatelessWidget {
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.accentColor,
+                              backgroundColor: accent,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 8,
@@ -185,8 +185,7 @@ class LobbyRadarView extends StatelessWidget {
                                 horizontal: 20,
                                 vertical: 8,
                               ),
-                              side:
-                                  const BorderSide(color: AppTheme.accentColor),
+                              side: BorderSide(color: accent),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(26),
                               ),

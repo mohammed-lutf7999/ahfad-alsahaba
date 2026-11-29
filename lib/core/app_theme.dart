@@ -184,28 +184,137 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: customTheme.sovereignAccent,
-          foregroundColor: customTheme.deepBackground,
+          foregroundColor: customTheme.onAccent,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: buttonText,
+          textStyle: buttonText.copyWith(color: customTheme.onAccent),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: customTheme.sovereignAccent,
-          side: BorderSide(color: customTheme.sovereignAccent.withAlpha(150), width: 2),
+          side: BorderSide(color: customTheme.borderAccent, width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: customTheme.sovereignAccent,
+          textStyle: const TextStyle(
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       cardTheme: CardThemeData(
-        color: cardColor,
+        color: customTheme.surfaceCard,
         elevation: 8,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: customTheme.borderSubtle),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: customTheme.surfaceCard,
+        contentTextStyle: TextStyle(
+          fontFamily: 'Cairo',
+          color: customTheme.textLight,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+        ),
+        actionTextColor: customTheme.sovereignAccent,
+        behavior: SnackBarBehavior.floating,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: customTheme.borderAccent, width: 1.2),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: customTheme.surfaceCard,
+        surfaceTintColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.85),
+        elevation: 16,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: customTheme.sovereignAccent,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 14,
+          color: customTheme.textLight,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: customTheme.borderAccent, width: 1.2),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: customTheme.surfaceCard,
+        modalBackgroundColor: customTheme.surfaceCard,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: Colors.black.withValues(alpha: 0.85),
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: customTheme.sovereignAccent,
+        labelColor: customTheme.sovereignAccent,
+        unselectedLabelColor: customTheme.textMuted,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? customTheme.sovereignAccent
+              : customTheme.textMuted;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? customTheme.sovereignAccent.withValues(alpha: 0.35)
+              : Colors.white.withValues(alpha: 0.14);
+        }),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: customTheme.sovereignAccent,
+        thumbColor: customTheme.sovereignAccent,
+        inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: customTheme.deepBackground.withValues(alpha: 0.55),
+        labelStyle: TextStyle(
+          fontFamily: 'Cairo',
+          color: customTheme.textMuted,
+        ),
+        hintStyle: TextStyle(
+          fontFamily: 'Cairo',
+          color: customTheme.textMuted.withValues(alpha: 0.7),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: customTheme.borderSubtle),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: customTheme.borderSubtle),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: customTheme.sovereignAccent, width: 1.6),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: customTheme.borderSubtle,
+        thickness: 1,
       ),
       textTheme: const TextTheme(
         headlineLarge: headingLarge,

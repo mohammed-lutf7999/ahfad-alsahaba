@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../../../data/services/multiplayer_service.dart';
 import '../../../../data/services/profile_service.dart';
@@ -38,6 +38,7 @@ class GameMatchResultDialog {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.86),
       builder: (_) => _GameMatchResultDialogContent(
         isWinner: isWinner,
         isDraw: isDraw,
@@ -262,12 +263,18 @@ class _GameMatchResultDialogContentState
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return AlertDialog(
-      backgroundColor: AppTheme.primaryDark,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
+      backgroundColor: customTheme.surfaceCard.withValues(alpha: 1.0),
+      surfaceTintColor: Colors.transparent,
+      elevation: 16,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: customTheme.borderAccent),
+      ),
+      title: Text(
         'انتهت المباراة!',
-        style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+        style: TextStyle(color: customTheme.textLight, fontFamily: 'Cairo'),
         textAlign: TextAlign.center,
       ),
       content: SingleChildScrollView(

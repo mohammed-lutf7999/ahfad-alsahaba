@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_level_model.dart';
 import '../../../widgets/glory_progress_bar.dart';
+import '../../../widgets/royal_coin_icon.dart';
 
 /// بطاقة مستوى سُلّم طريق المجد (المستويات 1..100)
 /// تتضمن لافتة المرتبة التاريخية، وزر تفعيل الإطار، وشارة الدنانير، وشريط الخبرة المباشر
@@ -275,19 +276,26 @@ class GloryLevelStepCard extends StatelessWidget {
                               : const Color(0xFFF3C644).withValues(alpha: 0.45),
                         ),
                       ),
-                      child: Text(
-                        isCompleted
-                            ? '+${milestone.coinGrantForThisLevel} 🪙 ✓'
-                            : '+${milestone.coinGrantForThisLevel} 🪙',
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          color: isCompleted
-                              ? const Color(0xFF6EE7B7)
-                              : const Color(0xFFF3C644),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                          height: 1.2,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isCompleted
+                                ? '+${milestone.coinGrantForThisLevel} ✓'
+                                : '+${milestone.coinGrantForThisLevel}',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              color: isCompleted
+                                  ? const Color(0xFF6EE7B7)
+                                  : const Color(0xFFF3C644),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const RoyalCoinIcon(size: 12),
+                        ],
                       ),
                     ),
                   ],

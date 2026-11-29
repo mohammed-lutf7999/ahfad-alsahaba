@@ -44,7 +44,7 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('سوق الفرسان الملكي 🪙'), findsOneWidget);
+      expect(find.text('سوق الفرسان الملكي'), findsOneWidget);
       expect(find.byKey(const Key('wallet_coins_badge')), findsOneWidget);
       expect(find.byKey(const Key('wallet_gems_badge')), findsOneWidget);
 
@@ -52,8 +52,8 @@ void main() {
       expect(find.text('ثيم الدرع الأندلسي'), findsOneWidget);
       expect(find.text('ثيم راية الفتح الزمردي'), findsOneWidget);
 
-      // Switch to Tab 2: Frames
-      await tester.tap(find.text('الأطر المتوهجة (10)'));
+      // Switch to Tab 2: Frames (10 classic + 4 Conquest campaign frames = 14)
+      await tester.tap(find.text('الأطر المتوهجة (14)'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('store_tab_frames')), findsOneWidget);

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
+import '../../core/haptic_service.dart';
+import '../../core/sound_service.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
 import '../../data/services/cms_cache_service.dart';
 import '../../data/services/library_service.dart';
-import '../../core/sound_service.dart';
 import 'content_list_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -13,7 +15,8 @@ class LibraryScreen extends StatefulWidget {
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProviderStateMixin {
+class _LibraryScreenState extends State<LibraryScreen>
+    with SingleTickerProviderStateMixin {
   late Future<List<LibrarySection>> _libraryData;
   late AnimationController _animationController;
 
@@ -23,7 +26,9 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
     _libraryData = LibraryService.loadLibraryContent();
     CmsCacheService.instance.addListener(_reloadLibrary);
     _animationController = AnimationController(
-        duration: const Duration(milliseconds: 800), vsync: this);
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
     _animationController.forward();
   }
 
@@ -43,72 +48,92 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
+
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
-              // Header
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            gradient: AppTheme.goldGradient,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                  color: AppTheme.accentColor.withAlpha(80),
-                                  blurRadius: 10)
-                            ],
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              gradient: customTheme.buttonGradient,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: accent.withAlpha(80),
+                                  blurRadius: 10,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Icons.library_books_rounded,
+                              color: customTheme.onAccent,
+                              size: 22,
+                            ),
                           ),
-                          child: const Icon(Icons.library_books_rounded,
-                              color: AppTheme.primaryDark, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
-                            colors: [AppTheme.accentLight, AppTheme.accentColor],
-                          ).createShader(bounds),
-                          child: const Text(
-                            'مكتبة الأحفاد',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: ShaderMask(
+                                shaderCallback: (bounds) => LinearGradient(
+                                  colors: [customTheme.secondaryAccent, accent],
+                                ).createShader(bounds),
+                                child: const Text(
+                                  'مكتبة الأحفاد',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       onTap: () {
-                        SoundService().playClick();
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
                         Navigator.pop(context);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withAlpha(40),
+                          color: accent.withAlpha(40),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: AppTheme.accentColor.withAlpha(80)),
+                          border: Border.all(color: accent.withAlpha(80)),
                         ),
-                        child: const Icon(Icons.arrow_back_ios_new_rounded,
-                            color: AppTheme.accentColor, size: 20),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: accent,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
@@ -117,42 +142,56 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ),
-
               const SizedBox(height: 20),
-
-              // Grid
               Expanded(
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.cardGradient,
+                    color: customTheme.readingSurface,
                     borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(35),
-                        topRight: Radius.circular(35)),
+                      topLeft: Radius.circular(35),
+                      topRight: Radius.circular(35),
+                    ),
                     border: Border.all(
-                        color: AppTheme.accentColor.withAlpha(60), width: 1.5),
+                      color: accent.withAlpha(70),
+                      width: 1.5,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                          color: AppTheme.accentColor.withAlpha(30),
-                          blurRadius: 20,
-                          offset: const Offset(0, -5))
+                        color: accent.withAlpha(24),
+                        blurRadius: 20,
+                        offset: const Offset(0, -5),
+                      ),
                     ],
                   ),
                   child: FutureBuilder<List<LibrarySection>>(
                     future: _libraryData,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator(color: AppTheme.accentColor));
+                        return Center(
+                          child: CircularProgressIndicator(color: accent),
+                        );
                       } else if (snapshot.hasError) {
-                        return Center(child: Text('خطأ في تحميل المكتبة', style: TextStyle(color: AppTheme.primaryDark)));
+                        return Center(
+                          child: Text(
+                            'خطأ في تحميل المكتبة',
+                            style: TextStyle(color: customTheme.readingText),
+                          ),
+                        );
                       } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                         return const Center(child: Text('لا يوجد محتوى حالياً', style: TextStyle(color: AppTheme.primaryDark)));
+                        return Center(
+                          child: Text(
+                            'لا يوجد محتوى حالياً',
+                            style: TextStyle(color: customTheme.readingText),
+                          ),
+                        );
                       }
 
                       return GridView.builder(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           crossAxisSpacing: 14,
                           mainAxisSpacing: 14,
@@ -164,22 +203,31 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
                           return AnimatedBuilder(
                             animation: _animationController,
                             builder: (context, child) {
-                                final delay = index * 0.1;
-                                final animValue = Curves.easeOutCubic.transform(
-                                  (_animationController.value - delay).clamp(0.0, 1.0),
-                                );
-                                return Transform.translate(
-                                  offset: Offset(0, 50 * (1 - animValue)),
-                                  child: Opacity(opacity: animValue, child: child),
-                                );
+                              final delay = index * 0.1;
+                              final animValue = Curves.easeOutCubic.transform(
+                                (_animationController.value - delay)
+                                    .clamp(0.0, 1.0),
+                              );
+                              return Transform.translate(
+                                offset: Offset(0, 50 * (1 - animValue)),
+                                child: Opacity(
+                                  opacity: animValue,
+                                  child: child,
+                                ),
+                              );
                             },
                             child: _LibrarySectionCard(
                               section: section,
+                              customTheme: customTheme,
                               onTap: () {
-                                SoundService().playClick();
+                                unawaited(SoundService().playPapyrusFlip());
+                                unawaited(HapticService.instance.tap());
                                 Navigator.push(
-                                  context, 
-                                  MaterialPageRoute(builder: (context) => ContentListScreen(section: section))
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        ContentListScreen(section: section),
+                                  ),
                                 );
                               },
                             ),
@@ -200,22 +248,29 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
 
 class _LibrarySectionCard extends StatelessWidget {
   final LibrarySection section;
+  final AppCustomTheme customTheme;
   final VoidCallback onTap;
 
-  const _LibrarySectionCard({required this.section, required this.onTap});
+  const _LibrarySectionCard({
+    required this.section,
+    required this.customTheme,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final accent = customTheme.sovereignAccent;
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: customTheme.surfaceCard.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+          border: Border.all(color: accent.withValues(alpha: 0.38)),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.accentColor.withValues(alpha: 0.1),
+              color: Colors.black.withValues(alpha: 0.28),
               blurRadius: 10,
               offset: const Offset(0, 5),
             ),
@@ -225,27 +280,30 @@ class _LibrarySectionCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: AppTheme.imperialGradient,
+                gradient: customTheme.backgroundGradient,
+                border: Border.all(color: accent.withValues(alpha: 0.55)),
               ),
-              child: Icon(section.icon, color: AppTheme.accentColor, size: 30),
+              child: Icon(section.icon, color: accent, size: 28),
             ),
             const SizedBox(height: 12),
             Text(
               section.title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppTheme.primaryDark,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: customTheme.readingText,
                 fontWeight: FontWeight.bold,
-                fontSize: 16,
+                fontSize: 15,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               '${section.items.length} عنصر',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+              style: TextStyle(color: customTheme.textMuted, fontSize: 12),
             ),
           ],
         ),

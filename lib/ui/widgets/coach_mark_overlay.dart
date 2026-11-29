@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:ui' as ui;
-import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 
 class CoachMarkOverlay extends StatefulWidget {
   final List<CoachMarkStep> steps;
@@ -63,6 +63,7 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     // Determine target rect
     // If key is not found (e.g. widget not rendered yet or off screen), we might skip or show default center
     Rect? targetRect = _getRect(_currentStep.key);
@@ -96,8 +97,9 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
                 size: MediaQuery.of(context).size,
                 painter: _OverlayPainter(
                   holeRect: rect ?? paddedRect,
-                  holeShape: _currentStep.shape, // We assume shape doesn't animate interpolation, hard swap is fine or we keep it same
-                  opacity: 0.75,
+                  holeShape: _currentStep.shape,
+                  overlayColor: customTheme.deepBackground,
+                  opacity: 0.78,
                 ),
               );
             },
@@ -124,7 +126,8 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
                            borderRadius: _currentStep.shape == BoxShape.rectangle 
                                ? BorderRadius.circular(20) : null,
                            border: Border.all(
-                             color: AppTheme.accentColor.withValues(alpha: 0.5),
+                             color: customTheme.sovereignAccent
+                                 .withValues(alpha: 0.6),
                              width: 2,
                            ),
                          ),
@@ -162,7 +165,7 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
                     : null,
                 left: safeLeft,
                 right: safeRight,
-                child: _buildTooltip(context, showBelow),
+                child: _buildTooltip(context, showBelow, customTheme),
               );
             },
           ),
@@ -186,8 +189,8 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
                     ElevatedButton(
                       onPressed: _nextStep,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accentColor,
-                        foregroundColor: AppTheme.primaryDark,
+                        backgroundColor: customTheme.sovereignAccent,
+                        foregroundColor: customTheme.onAccent,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                       ),
@@ -206,32 +209,36 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
     );
   }
 
-  Widget _buildTooltip(BuildContext context, bool arrowOnTop) {
+  Widget _buildTooltip(
+    BuildContext context,
+    bool arrowOnTop,
+    AppCustomTheme customTheme,
+  ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (arrowOnTop) ...[
-          const Icon(Icons.keyboard_arrow_up_rounded, color: AppTheme.accentColor, size: 30),
+          Icon(
+            Icons.keyboard_arrow_up_rounded,
+            color: customTheme.sovereignAccent,
+            size: 30,
+          ),
           const SizedBox(height: 4),
         ],
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: customTheme.surfaceElevated,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: customTheme.borderAccent, width: 1.4),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.accentColor.withValues(alpha: 0.2),
+                color: customTheme.sovereignAccent.withValues(alpha: 0.22),
                 blurRadius: 20,
                 spreadRadius: 2,
-              )
+              ),
             ],
-            gradient: const LinearGradient(
-              colors: [Colors.white, Color(0xFFFAF9F6)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight
-            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,9 +247,9 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
               Text(
                 _currentStep.title,
                 textAlign: TextAlign.right,
-                style: const TextStyle(
-                  color: AppTheme.primaryDark,
-                  fontFamily: 'Cairo', // User requested font
+                style: TextStyle(
+                  color: customTheme.sovereignAccent,
+                  fontFamily: 'Cairo',
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -251,8 +258,8 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
               Text(
                 _currentStep.description,
                 textAlign: TextAlign.right,
-                style: const TextStyle(
-                  color: Colors.black87,
+                style: TextStyle(
+                  color: customTheme.textLight.withValues(alpha: 0.9),
                   fontFamily: 'Cairo',
                   fontSize: 14,
                   height: 1.5,
@@ -263,7 +270,11 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
         ),
         if (!arrowOnTop) ...[
           const SizedBox(height: 4),
-          const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.accentColor, size: 30),
+          Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: customTheme.sovereignAccent,
+            size: 30,
+          ),
         ],
       ],
     );
@@ -273,17 +284,19 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay> with SingleTickerPr
 class _OverlayPainter extends CustomPainter {
   final Rect holeRect;
   final BoxShape holeShape;
+  final Color overlayColor;
   final double opacity;
 
   _OverlayPainter({
     required this.holeRect,
     required this.holeShape,
+    required this.overlayColor,
     required this.opacity,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFF001e1d).withValues(alpha: opacity);
+    final paint = Paint()..color = overlayColor.withValues(alpha: opacity);
 
     // Create a path that covers the whole screen
     final backgroundPath = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
@@ -308,7 +321,9 @@ class _OverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OverlayPainter oldDelegate) {
-    return holeRect != oldDelegate.holeRect || opacity != oldDelegate.opacity;
+    return holeRect != oldDelegate.holeRect ||
+        opacity != oldDelegate.opacity ||
+        overlayColor != oldDelegate.overlayColor;
   }
 }
 

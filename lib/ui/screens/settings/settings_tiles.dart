@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_constants.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 
 class SettingsSectionTitle extends StatelessWidget {
   final String title;
@@ -10,13 +10,14 @@ class SettingsSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Text(
       title,
       textAlign: TextAlign.right,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.bold,
-        color: AppTheme.accentDark,
+        color: customTheme.sovereignAccent,
       ),
     );
   }
@@ -40,15 +41,17 @@ class SettingsSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.cardColor,
+        color: customTheme.surfaceElevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.accentColor.withAlpha(50)),
+        border: Border.all(color: customTheme.borderSubtle),
         boxShadow: [
-          BoxShadow(color: AppTheme.accentColor.withAlpha(20), blurRadius: 6),
+          BoxShadow(color: accent.withAlpha(18), blurRadius: 6),
         ],
       ),
       child: Row(
@@ -57,10 +60,10 @@ class SettingsSwitchTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.accentColor.withAlpha(30),
+              color: accent.withAlpha(32),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: AppTheme.accentDark, size: 22),
+            child: Icon(icon, color: accent, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -69,18 +72,18 @@ class SettingsSwitchTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryDark,
+                    color: customTheme.textLight,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: customTheme.textMuted,
                   ),
                 ),
               ],
@@ -90,8 +93,12 @@ class SettingsSwitchTile extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeColor: AppTheme.accentColor,
-            activeTrackColor: AppTheme.accentColor.withAlpha(80),
+            thumbColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? accent
+                  : customTheme.textMuted,
+            ),
+            activeTrackColor: accent.withAlpha(90),
           ),
         ],
       ),
@@ -111,14 +118,16 @@ class SettingsTimerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.cardColor,
+        color: customTheme.surfaceElevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.accentColor.withAlpha(50)),
+        border: Border.all(color: customTheme.borderSubtle),
         boxShadow: [
-          BoxShadow(color: AppTheme.accentColor.withAlpha(20), blurRadius: 6),
+          BoxShadow(color: accent.withAlpha(18), blurRadius: 6),
         ],
       ),
       child: Column(
@@ -130,12 +139,12 @@ class SettingsTimerTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppTheme.accentColor.withAlpha(30),
+                  color: accent.withAlpha(32),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.timer_rounded,
-                  color: AppTheme.accentDark,
+                  color: accent,
                   size: 22,
                 ),
               ),
@@ -144,20 +153,20 @@ class SettingsTimerTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
+                    Text(
                       'وقت السؤال',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.primaryDark,
+                        color: customTheme.textLight,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '$questionTime ثانية لكل سؤال',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: customTheme.textMuted,
                       ),
                     ),
                   ],
@@ -169,9 +178,9 @@ class SettingsTimerTile extends StatelessWidget {
           Row(
             textDirection: TextDirection.rtl,
             children: [
-              const Text(
+              Text(
                 '${AppConstants.maxQuestionTime}ث',
-                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                style: TextStyle(fontSize: 11, color: customTheme.textMuted),
               ),
               Expanded(
                 child: Slider(
@@ -181,14 +190,14 @@ class SettingsTimerTile extends StatelessWidget {
                   divisions: (AppConstants.maxQuestionTime -
                           AppConstants.minQuestionTime) ~/
                       5,
-                  activeColor: AppTheme.accentColor,
-                  inactiveColor: AppTheme.accentColor.withAlpha(50),
+                  activeColor: accent,
+                  inactiveColor: accent.withAlpha(55),
                   onChanged: onChanged,
                 ),
               ),
-              const Text(
+              Text(
                 '${AppConstants.minQuestionTime}ث',
-                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                style: TextStyle(fontSize: 11, color: customTheme.textMuted),
               ),
             ],
           ),
@@ -224,9 +233,9 @@ class SettingsActionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: color.withAlpha(20),
+          color: color.withAlpha(24),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withAlpha(80)),
+          border: Border.all(color: color.withAlpha(90)),
         ),
         child: Row(
           textDirection: TextDirection.rtl,
@@ -234,7 +243,7 @@ class SettingsActionTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: color.withAlpha(40),
+                color: color.withAlpha(42),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: color, size: 22),
@@ -255,7 +264,7 @@ class SettingsActionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: color.withAlpha(180)),
+                    style: TextStyle(fontSize: 12, color: color.withAlpha(210)),
                   ),
                 ],
               ),
@@ -282,15 +291,17 @@ class SettingsInfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.cardColor,
+        color: customTheme.surfaceElevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.accentColor.withAlpha(50)),
+        border: Border.all(color: customTheme.borderSubtle),
         boxShadow: [
-          BoxShadow(color: AppTheme.accentColor.withAlpha(20), blurRadius: 6),
+          BoxShadow(color: accent.withAlpha(18), blurRadius: 6),
         ],
       ),
       child: Row(
@@ -299,10 +310,10 @@ class SettingsInfoTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.accentColor.withAlpha(30),
+              color: accent.withAlpha(32),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: AppTheme.accentDark, size: 22),
+            child: Icon(icon, color: accent, size: 22),
           ),
           const SizedBox(width: 14),
           Flexible(
@@ -313,10 +324,10 @@ class SettingsInfoTile extends StatelessWidget {
               textAlign: TextAlign.right,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.primaryDark,
+                color: customTheme.textLight,
               ),
             ),
           ),
@@ -328,7 +339,7 @@ class SettingsInfoTile extends StatelessWidget {
               textAlign: TextAlign.left,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, color: AppTheme.accentDark),
+              style: TextStyle(fontSize: 14, color: accent),
             ),
           ),
         ],

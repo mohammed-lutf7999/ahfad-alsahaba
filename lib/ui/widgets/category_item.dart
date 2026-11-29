@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/category_model.dart';
 
 class CategoryItem extends StatefulWidget {
@@ -31,6 +32,7 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final bool isComingSoon = widget.category.isComingSoon;
     final bool isLocked = !isComingSoon && widget.category.isLocked;
     final bool isRestricted = isComingSoon || isLocked;
@@ -58,26 +60,34 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: isComingSoon
-                    ? const [Color(0xFF283549), Color(0xFF162032)]
+                    ? [
+                        customTheme.surfaceElevated,
+                        customTheme.deepBackground,
+                      ]
                     : (isLocked
                         ? [
-                            AppTheme.primaryLight.withValues(alpha: 0.72),
-                            AppTheme.primaryDark,
+                            customTheme.surfaceElevated.withValues(alpha: 0.72),
+                            customTheme.deepBackground,
                           ]
-                        : [AppTheme.primaryLight, AppTheme.primaryColor]),
+                        : [
+                            customTheme.surfaceElevated,
+                            customTheme.deepBackground,
+                          ]),
               ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: isComingSoon
-                    ? AppTheme.accentColor.withValues(alpha: 0.72)
+                    ? customTheme.sovereignAccent.withValues(alpha: 0.72)
                     : (isLocked
-                        ? Colors.white.withValues(alpha: 0.28)
-                        : AppTheme.accentColor.withAlpha(100)),
+                        ? customTheme.borderSubtle
+                        : customTheme.borderAccent),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: (isLocked ? Colors.black : AppTheme.accentColor)
+                  color: (isLocked
+                          ? Colors.black
+                          : customTheme.sovereignAccent)
                       .withAlpha(40),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
@@ -94,8 +104,10 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                     height: 90,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (isLocked ? Colors.white : AppTheme.accentColor)
-                          .withAlpha(20),
+                      color: (isLocked
+                              ? Colors.white
+                              : customTheme.sovereignAccent)
+                          .withAlpha(22),
                     ),
                   ),
                 ),
@@ -107,9 +119,12 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          gradient: isRestricted ? null : AppTheme.goldGradient,
+                          gradient: isRestricted
+                              ? null
+                              : customTheme.buttonGradient,
                           color: isComingSoon
-                              ? AppTheme.accentColor.withValues(alpha: 0.2)
+                              ? customTheme.sovereignAccent
+                                  .withValues(alpha: 0.2)
                               : (isLocked
                                   ? Colors.white.withValues(alpha: 0.14)
                                   : null),
@@ -118,7 +133,8 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                               ? null
                               : [
                                   BoxShadow(
-                                    color: AppTheme.accentColor.withAlpha(80),
+                                    color: customTheme.sovereignAccent
+                                        .withAlpha(80),
                                     blurRadius: 8,
                                   ),
                                 ],
@@ -130,10 +146,10 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                                   ? Icons.lock_rounded
                                   : widget.category.icon),
                           color: isComingSoon
-                              ? AppTheme.accentLight
+                              ? customTheme.secondaryAccent
                               : (isLocked
                                   ? Colors.white70
-                                  : AppTheme.primaryDark),
+                                  : customTheme.onAccent),
                           size: 26,
                         ),
                       ),
@@ -141,8 +157,8 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                       Text(
                         widget.category.name,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: customTheme.textLight,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Cairo',
@@ -155,7 +171,7 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                         _buildStatusChip(
                           Icons.hourglass_top_rounded,
                           'قريباً ⏳',
-                          AppTheme.accentLight,
+                          customTheme.secondaryAccent,
                         )
                       else if (isLocked)
                         _buildStatusChip(
@@ -186,8 +202,8 @@ class _CategoryItemState extends State<CategoryItem> with SingleTickerProviderSt
                           child: LinearProgressIndicator(
                             value: widget.category.progressPercentage,
                             backgroundColor: Colors.white.withAlpha(30),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              AppTheme.accentColor,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              customTheme.sovereignAccent,
                             ),
                             minHeight: 5,
                           ),

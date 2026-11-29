@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/challenge_config.dart';
 import '../../../widgets/avatar_selector.dart';
 
@@ -10,13 +10,14 @@ class WaitingRoomChallengeInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: customTheme.surfaceCard.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+        border: Border.all(color: customTheme.borderAccent),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -124,6 +125,8 @@ class _WaitingRoomPlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -131,16 +134,15 @@ class _WaitingRoomPlayerCard extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            (isHost ? AppTheme.accentColor : Colors.white)
-                .withValues(alpha: 0.15),
-            (isHost ? AppTheme.accentColor : Colors.white)
-                .withValues(alpha: 0.05),
+            (isHost ? accent : customTheme.surfaceElevated)
+                .withValues(alpha: isHost ? 0.18 : 0.78),
+            customTheme.surfaceCard.withValues(alpha: 0.72),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: (isHost ? AppTheme.accentColor : Colors.white)
-              .withValues(alpha: 0.3),
+          color: (isHost ? accent : customTheme.borderSubtle)
+              .withValues(alpha: isHost ? 0.55 : 1.0),
           width: isHost ? 2 : 1,
         ),
       ),

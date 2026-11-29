@@ -3,6 +3,7 @@ import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_level_model.dart';
 import '../../../widgets/animated_avatar_frame.dart';
 import '../../../widgets/level_badge_widget.dart';
+import '../../../widgets/royal_coin_icon.dart';
 
 class StoreClosedView extends StatelessWidget {
   final AppCustomTheme customTheme;
@@ -187,15 +188,22 @@ class StoreWalletHeader extends StatelessWidget {
                     color: const Color(0xFFF3C644).withValues(alpha: 0.65),
                   ),
                 ),
-                child: Text(
-                  '$coins 🪙',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    color: Color(0xFFF3C644),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                    height: 1.15,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$coins',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        color: Color(0xFFF3C644),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    const RoyalCoinIcon(size: 14),
+                  ],
                 ),
               ),
               const SizedBox(height: 4),

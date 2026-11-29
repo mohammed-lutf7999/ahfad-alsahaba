@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
+import '../../../widgets/royal_coin_icon.dart';
 import 'rematch_action_bar.dart';
 
 /// Renders the victory/draw/defeat emblem, trophy & coin badges, scores card,
@@ -39,7 +40,9 @@ class MatchRewardsSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trophyColor = effectiveDelta >= 0 ? Colors.amber : Colors.redAccent;
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
+    final trophyColor = effectiveDelta >= 0 ? accent : const Color(0xFFF87171);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -49,14 +52,18 @@ class MatchRewardsSummary extends StatelessWidget {
               : (isWinner ? Icons.emoji_events : Icons.sentiment_dissatisfied),
           size: 56,
           color: isDraw
-              ? Colors.blue
-              : (isWinner ? AppTheme.accentColor : Colors.red),
+              ? const Color(0xFF38BDF8)
+              : (isWinner ? accent : const Color(0xFFF87171)),
         ),
         const SizedBox(height: 12),
         Text(
           isDraw ? 'تعادل!' : (isWinner ? '🎉 أنت الفائز!' : 'حظاً أوفر..'),
           style: TextStyle(
-            color: isDraw ? Colors.blue : (isWinner ? Colors.green : Colors.red),
+            color: isDraw
+                ? const Color(0xFF38BDF8)
+                : (isWinner
+                    ? const Color(0xFF4ADE80)
+                    : const Color(0xFFF87171)),
             fontSize: 20,
             fontWeight: FontWeight.bold,
             fontFamily: 'Cairo',
@@ -78,9 +85,7 @@ class MatchRewardsSummary extends StatelessWidget {
               child: Text(
                 '${effectiveDelta >= 0 ? "+$effectiveDelta" : "$effectiveDelta"} كأساً 🏆${totalTrophies != null ? " ($totalTrophies)" : ""}',
                 style: TextStyle(
-                  color: effectiveDelta >= 0
-                      ? Colors.amberAccent
-                      : Colors.redAccent,
+                  color: trophyColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                   fontFamily: 'Cairo',
@@ -91,19 +96,29 @@ class MatchRewardsSummary extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                  color: accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFFFFD700).withValues(alpha: 0.5),
+                    color: accent.withValues(alpha: 0.5),
                   ),
                 ),
-                child: Text(
-                  '+$coinsEarned 🪙 دنانير الفتح',
-                  style: const TextStyle(
-                    color: Color(0xFFFFD700),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    fontFamily: 'Cairo',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const RoyalCoinIcon(size: 16),
+                      const SizedBox(width: 5),
+                      Text(
+                        '+$coinsEarned دنانير الفتح',
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -151,9 +166,9 @@ class MatchRewardsSummary extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: customTheme.surfaceElevated,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(color: customTheme.borderSubtle),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -161,16 +176,19 @@ class MatchRewardsSummary extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'أنت',
-                      style: TextStyle(color: Colors.white70, fontFamily: 'Cairo'),
+                      style: TextStyle(
+                        color: customTheme.textMuted,
+                        fontFamily: 'Cairo',
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       '$myScore',
-                      style: const TextStyle(
-                        color: AppTheme.accentColor,
+                      style: TextStyle(
+                        color: accent,
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
                       ),
@@ -178,14 +196,14 @@ class MatchRewardsSummary extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(width: 2, height: 45, color: Colors.white24),
+              Container(width: 2, height: 45, color: customTheme.borderSubtle),
               Expanded(
                 child: Column(
                   children: [
                     Text(
                       opponentName,
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: customTheme.textMuted,
                         fontFamily: 'Cairo',
                       ),
                       maxLines: 1,
@@ -195,7 +213,7 @@ class MatchRewardsSummary extends StatelessWidget {
                     Text(
                       '$opponentScore',
                       style: const TextStyle(
-                        color: Colors.redAccent,
+                        color: Color(0xFFF87171),
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
                       ),
@@ -211,24 +229,24 @@ class MatchRewardsSummary extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppTheme.accentColor.withValues(alpha: 0.15),
+              color: accent.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.accentColor),
+              border: Border.all(color: accent),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.flash_on,
-                  color: AppTheme.accentColor,
+                  color: accent,
                   size: 20,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     'الخصم يطلب إعادة النزال! (${countdown}s)',
-                    style: const TextStyle(
-                      color: AppTheme.accentColor,
+                    style: TextStyle(
+                      color: accent,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                       fontFamily: 'Cairo',

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../widgets/animated_avatar_frame.dart';
 import '../../../widgets/avatar_selector.dart';
 
@@ -27,14 +27,17 @@ class PrivateRoomMatchupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Row(
       children: [
         Expanded(
           child: _buildPlayerSlot(
+            customTheme: customTheme,
             name: hostName,
             avatarIndex: hostAvatarIndex,
             frameKey: hostFrameKey,
-            borderColor: Colors.greenAccent.withValues(alpha: 0.4),
+            borderColor: const Color(0xFF4ADE80).withValues(alpha: 0.45),
             badgeText: '👑 المضيف (جاهز)',
           ),
         ),
@@ -44,15 +47,15 @@ class PrivateRoomMatchupRow extends StatelessWidget {
               ? Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppTheme.accentColor,
+                    color: accent,
                   ),
                   child: Center(
                     child: Text(
                       '$startCountdown',
-                      style: const TextStyle(
-                        color: AppTheme.primaryDark,
+                      style: TextStyle(
+                        color: customTheme.onAccent,
                         fontWeight: FontWeight.bold,
                         fontSize: 22,
                         fontFamily: 'Cairo',
@@ -63,7 +66,7 @@ class PrivateRoomMatchupRow extends StatelessWidget {
               : Text(
                   'VS',
                   style: TextStyle(
-                    color: AppTheme.accentColor.withValues(alpha: 0.8),
+                    color: accent.withValues(alpha: 0.85),
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Cairo',
@@ -73,22 +76,24 @@ class PrivateRoomMatchupRow extends StatelessWidget {
         Expanded(
           child: guestJoined
               ? _buildPlayerSlot(
+                  customTheme: customTheme,
                   name: guestData?['display_name'] ??
                       guestData?['name'] ??
                       'الفارس الضيف',
                   avatarIndex:
                       (guestData?['avatar_index'] as num?)?.toInt() ?? 0,
                   frameKey: guestData?['equipped_frame'] ?? 'frame_bronze',
-                  borderColor: AppTheme.accentColor.withValues(alpha: 0.6),
+                  borderColor: accent.withValues(alpha: 0.65),
                   badgeText: '⚔️ انضم للنزال!',
                 )
-              : _buildWaitingSlot(),
+              : _buildWaitingSlot(customTheme),
         ),
       ],
     );
   }
 
   Widget _buildPlayerSlot({
+    required AppCustomTheme customTheme,
     required String name,
     required int avatarIndex,
     required String frameKey,
@@ -98,7 +103,7 @@ class PrivateRoomMatchupRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: customTheme.surfaceCard.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor),
       ),
@@ -112,8 +117,8 @@ class PrivateRoomMatchupRow extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             name,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: customTheme.textLight,
               fontWeight: FontWeight.bold,
               fontSize: 14,
               fontFamily: 'Cairo',
@@ -125,13 +130,13 @@ class PrivateRoomMatchupRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.green.withValues(alpha: 0.2),
+              color: const Color(0xFF10B981).withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               badgeText,
               style: const TextStyle(
-                color: Colors.greenAccent,
+                color: Color(0xFF4ADE80),
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Cairo',
@@ -143,16 +148,17 @@ class PrivateRoomMatchupRow extends StatelessWidget {
     );
   }
 
-  Widget _buildWaitingSlot() {
+  Widget _buildWaitingSlot(AppCustomTheme customTheme) {
+    final accent = customTheme.sovereignAccent;
     return ScaleTransition(
       scale: pulseAnimation,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
+          color: customTheme.surfaceCard.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppTheme.accentColor.withValues(alpha: 0.3),
+            color: accent.withValues(alpha: 0.35),
           ),
         ),
         child: Column(
@@ -164,31 +170,31 @@ class PrivateRoomMatchupRow extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: Colors.white.withValues(alpha: 0.05),
               ),
-              child: const Center(
+              child: Center(
                 child: SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppTheme.accentColor,
+                    color: accent,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'بانتظار الصديق..',
               style: TextStyle(
-                color: Colors.white70,
+                color: customTheme.textMuted,
                 fontSize: 13,
                 fontFamily: 'Cairo',
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'شارك الكود معه',
               style: TextStyle(
-                color: Colors.white38,
+                color: customTheme.textMuted.withValues(alpha: 0.65),
                 fontSize: 11,
                 fontFamily: 'Cairo',
               ),

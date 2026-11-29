@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 
 class QuizReviewQuestionCard extends StatelessWidget {
@@ -49,6 +49,8 @@ class QuizReviewQuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -167,7 +169,7 @@ class QuizReviewQuestionCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withValues(alpha: 0.1),
+                color: accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -177,16 +179,16 @@ class QuizReviewQuestionCard extends StatelessWidget {
                     child: Text(
                       'توضيح: ${question.explanation}',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        color: AppTheme.accentColor,
+                      style: TextStyle(
+                        color: accent,
                         fontSize: 13,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     Icons.lightbulb,
-                    color: AppTheme.accentColor,
+                    color: accent,
                     size: 16,
                   ),
                 ],
@@ -234,25 +236,25 @@ class QuizReviewQuestionCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentColor.withValues(alpha: 0.15),
+                    color: accent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: AppTheme.accentColor.withValues(alpha: 0.4),
+                      color: accent.withValues(alpha: 0.45),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.copy_rounded,
-                        color: AppTheme.accentColor,
+                        color: accent,
                         size: 18,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Text(
                         'نسخ',
                         style: TextStyle(
-                          color: AppTheme.accentColor,
+                          color: accent,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
@@ -271,29 +273,29 @@ class QuizReviewQuestionCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.goldGradient,
+                    gradient: customTheme.buttonGradient,
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.accentColor.withValues(alpha: 0.3),
+                        color: accent.withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.share_rounded,
-                        color: AppTheme.primaryDark,
+                        color: customTheme.onAccent,
                         size: 18,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Text(
                         'مشاركة',
                         style: TextStyle(
-                          color: AppTheme.primaryDark,
+                          color: customTheme.onAccent,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),

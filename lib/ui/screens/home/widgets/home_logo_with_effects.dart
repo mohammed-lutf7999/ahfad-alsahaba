@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/size_config.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../widgets/particles/unified_particle_system.dart';
 
 /// الشعار الرئيسي التفاعلي مع أشعة الشمس وجزيئات الذهب الطافية والنبض الحي
@@ -77,6 +77,7 @@ class _HomeLogoWithEffectsState extends State<HomeLogoWithEffects>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final double size = widget.customSize ?? getProportionateScreenWidth(130);
 
     return GestureDetector(
@@ -96,7 +97,10 @@ class _HomeLogoWithEffectsState extends State<HomeLogoWithEffects>
                 // 1. Solar Rays (Background)
                 RotationTransition(
                   turns: _rotationController,
-                  child: _SolarRays(size: size),
+                  child: _SolarRays(
+                    size: size,
+                    accentColor: customTheme.sovereignAccent,
+                  ),
                 ),
 
                 // 2. Gold Particles (Falling/Floating)
@@ -115,17 +119,19 @@ class _HomeLogoWithEffectsState extends State<HomeLogoWithEffects>
                       height: innerSize,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: AppTheme.goldGradient,
+                        gradient: customTheme.buttonGradient,
                         boxShadow: [
                           // Bloom/Glow Effect
                           BoxShadow(
-                            color: AppTheme.accentColor.withValues(alpha: 0.4 * _intensity),
+                            color: customTheme.sovereignAccent
+                                .withValues(alpha: 0.4 * _intensity),
                             blurRadius: (30 + (20 * glowValue * _intensity)) * (size / 180),
                             spreadRadius: 5 + (10 * glowValue),
                           ),
                           // Inner "Hot" Glow
                           BoxShadow(
-                            color: Colors.orangeAccent.withValues(alpha: 0.3 * _intensity),
+                            color: customTheme.secondaryAccent
+                                .withValues(alpha: 0.3 * _intensity),
                             blurRadius: 15,
                             spreadRadius: -2,
                           ),
@@ -183,25 +189,29 @@ class _HomeLogoWithEffectsState extends State<HomeLogoWithEffects>
 
 class _SolarRays extends StatelessWidget {
   final double size;
-  const _SolarRays({required this.size});
+  final Color accentColor;
+  const _SolarRays({required this.size, required this.accentColor});
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size(size, size),
-      painter: _SolarRaysPainter(),
+      painter: _SolarRaysPainter(accentColor: accentColor),
     );
   }
 }
 
 class _SolarRaysPainter extends CustomPainter {
+  final Color accentColor;
+  _SolarRaysPainter({required this.accentColor});
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final paint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFFFFD700).withValues(alpha: 0.3), // Gold
+          accentColor.withValues(alpha: 0.3),
           Colors.transparent,
         ],
         stops: const [0.0, 1.0],
@@ -212,7 +222,7 @@ class _SolarRaysPainter extends CustomPainter {
 
     // Draw Rays
     final rayPaint = Paint()
-      ..color = const Color(0xFFFFD700).withValues(alpha: 0.1)
+      ..color = accentColor.withValues(alpha: 0.12)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
@@ -228,5 +238,6 @@ class _SolarRaysPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SolarRaysPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }

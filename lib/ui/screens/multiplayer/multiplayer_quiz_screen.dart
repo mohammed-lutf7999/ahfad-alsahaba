@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/challenge_config.dart';
 import '../../../data/services/challenge_game_service.dart';
 import 'challenge_result_screen.dart';
@@ -83,6 +84,9 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
       setState(() {
         _timeLeft--;
         if (_timeLeft == 5) SoundService().startTimerTick();
+        if (_timeLeft <= 3 && _timeLeft > 0) {
+          unawaited(HapticService.instance.heartbeat());
+        }
         if (_timeLeft <= 0) {
           timer.cancel();
           SoundService().stopTimerTick();
@@ -111,10 +115,12 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
         ChallengeGameService.instance.currentQuestion?.correctAnswerIndex;
     if (isCorrect) {
       SoundService().playCorrect();
+      unawaited(HapticService.instance.correct());
       _streak++;
       if (_streak % 3 == 0) SoundService().playStreak();
     } else {
       SoundService().playWrong();
+      unawaited(HapticService.instance.wrong());
       _streak = 0;
     }
 
@@ -131,18 +137,23 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
   }
 
   Future<void> _confirmExit() async {
+    final customTheme = AppCustomTheme.of(context);
     SoundService().playAlert();
     final shouldExit = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.primaryDark,
-        title: const Text(
-          'انسحاب من التحدي؟',
-          style: TextStyle(color: Colors.white),
+        backgroundColor: customTheme.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: customTheme.borderAccent),
         ),
-        content: const Text(
+        title: Text(
+          'انسحاب من التحدي؟',
+          style: TextStyle(color: customTheme.textLight),
+        ),
+        content: Text(
           'هل أنت متأكد من أنك تريد الخروج؟ سيتم اعتبار الجولة خاسرة.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: customTheme.textMuted),
         ),
         actions: [
           TextButton(
@@ -150,14 +161,20 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
               SoundService().playBack();
               Navigator.of(context).pop(false);
             },
-            child: const Text('إلغاء'),
+            child: Text(
+              'إلغاء',
+              style: TextStyle(color: customTheme.sovereignAccent),
+            ),
           ),
           TextButton(
             onPressed: () {
               SoundService().playClick();
               Navigator.of(context).pop(true);
             },
-            child: const Text('خروج', style: TextStyle(color: Colors.red)),
+            child: const Text(
+              'خروج',
+              style: TextStyle(color: Color(0xFFF87171)),
+            ),
           ),
         ],
       ),
@@ -181,6 +198,7 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final gameService = ChallengeGameService.instance;
     final question = gameService.currentQuestion;
     final players = gameService.players;
@@ -195,16 +213,24 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
           correctAnswers: player.correctAnswers,
         );
       }
-      return const Scaffold(
-        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+      return Scaffold(
+        backgroundColor: customTheme.deepBackground,
+        body: SafeArea(
+          child: Center(
+            child: CircularProgressIndicator(
+              color: customTheme.sovereignAccent,
+            ),
+          ),
+        ),
       );
     }
 
     return PopScope(
       canPop: false,
       child: Scaffold(
+        backgroundColor: customTheme.deepBackground,
         body: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+          decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
           child: SafeArea(
             child: Column(
               children: [

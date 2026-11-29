@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../core/app_constants.dart';
 import '../../core/app_routes.dart';
-import '../../core/app_theme.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
-import '../../data/local/shared_prefs_service.dart';
 import '../../data/models/achievement_model.dart';
 import '../../data/services/achievement_service.dart';
 import '../../data/services/progression_service.dart';
@@ -101,6 +99,9 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         onTimeUp: _onTimeUp,
         onTick: (remaining) {
           if (remaining == 5) SoundService().startTimerTick();
+          if (remaining <= 3 && remaining > 0) {
+            unawaited(HapticService.instance.heartbeat());
+          }
         },
       );
 
@@ -117,9 +118,11 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     final isCorrect =
         selectedIndex == _gameController.currentQuestion?.correctAnswerIndex;
 
-    if (SharedPrefsService.getVibrationEnabled()) {
-      isCorrect ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
-    }
+    unawaited(
+      isCorrect
+          ? HapticService.instance.correct()
+          : HapticService.instance.wrong(),
+    );
 
     if (isCorrect) {
       _successController.forward(from: 0);
@@ -162,6 +165,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
 
     _nextQuestionTimer?.cancel();
     if (_gameController.lives == 0 && !hasPassedOnLastQuestion) {
+      unawaited(HapticService.instance.defeatPulse());
       showQuizGameOverDialog(
         context,
         onRetry: () {
@@ -216,7 +220,21 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
 
     final preSnapshot = ProgressionService.instance.captureSnapshot();
     await _gameController.completeLevel();
-    if (_gameController.score > 0) SoundService().playLevelComplete();
+    final totalQs = _gameController.currentQuestions.length;
+    final pct = totalQs > 0
+        ? (_gameController.correctAnswers / totalQs) * 100
+        : 0.0;
+    final earnedStars = AppConstants.calculateStars(pct);
+    if (earnedStars >= 3) {
+      unawaited(SoundService().playVictory());
+      unawaited(HapticService.instance.victoryPulse());
+    } else if (pct >= AppConstants.passingScore) {
+      unawaited(SoundService().playLevelComplete());
+      unawaited(HapticService.instance.victoryPulse());
+    } else {
+      unawaited(SoundService().playDefeat());
+      unawaited(HapticService.instance.defeatPulse());
+    }
 
     if (mounted) {
       Navigator.pushReplacementNamed(
@@ -261,16 +279,20 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundGradient = AppCustomTheme.of(context).backgroundGradient;
+    final customTheme = AppCustomTheme.of(context);
+    final backgroundGradient = customTheme.backgroundGradient;
 
     if (_isLoading) {
       return Scaffold(
+        backgroundColor: customTheme.deepBackground,
         body: Container(
           decoration: BoxDecoration(gradient: backgroundGradient),
-          child: const SafeArea(
+          child: SafeArea(
             child: Center(
               child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentColor),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  customTheme.sovereignAccent,
+                ),
               ),
             ),
           ),

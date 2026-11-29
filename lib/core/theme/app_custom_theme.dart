@@ -106,14 +106,18 @@ class AppCustomTheme extends ThemeExtension<AppCustomTheme> {
           meta['secondaryAccent'] ?? meta['accent_secondary'],
         ) ??
         accent;
-    final deepBg = CmsIconRegistry.tryParseColor(
-          meta['deepBackground'] ?? meta['bg_primary'],
-        ) ??
-        andalusianGold.deepBackground;
-    final surface = CmsIconRegistry.tryParseColor(
-          meta['surfaceCard'] ?? meta['surface_card'] ?? meta['bg_secondary'],
-        ) ??
-        andalusianGold.surfaceCard;
+    final deepBg = (CmsIconRegistry.tryParseColor(
+              meta['deepBackground'] ?? meta['bg_primary'],
+            ) ??
+            andalusianGold.deepBackground)
+        .withValues(alpha: 1.0);
+    final surface = (CmsIconRegistry.tryParseColor(
+              meta['surfaceCard'] ??
+                  meta['surface_card'] ??
+                  meta['bg_secondary'],
+            ) ??
+            andalusianGold.surfaceCard)
+        .withValues(alpha: 1.0);
     final textLightColor = CmsIconRegistry.tryParseColor(
           meta['textLight'] ?? meta['text_light'],
         ) ??
@@ -160,6 +164,48 @@ class AppCustomTheme extends ThemeExtension<AppCustomTheme> {
     return Theme.of(context).extension<AppCustomTheme>() ?? andalusianGold;
   }
 
+  /// WCAG 2.1 relative-luminance contrast ratio between [a] and [b].
+  static double contrastRatio(Color a, Color b) {
+    final l1 = a.computeLuminance();
+    final l2 = b.computeLuminance();
+    final lighter = l1 > l2 ? l1 : l2;
+    final darker = l1 > l2 ? l2 : l1;
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  /// High-contrast foreground ink (`>= 4.5:1` WCAG AA) computed automatically
+  /// for buttons and badges painted with [sovereignAccent] (works for built-in
+  /// and dynamic CMS themes alike).
+  Color get onAccent {
+    const darkInk = Color(0xFF0B0E14);
+    const lightInk = Color(0xFFFFFFFF);
+    return contrastRatio(darkInk, sovereignAccent) >=
+            contrastRatio(lightInk, sovereignAccent)
+        ? darkInk
+        : lightInk;
+  }
+
+  /// Slightly elevated surface for nested cards, sheets, and dialogs.
+  Color get surfaceElevated =>
+      Color.lerp(surfaceCard, Colors.white, 0.08) ?? surfaceCard;
+
+  /// Calm, low-saturation dark neutral reading surface with a subtle 18% theme
+  /// whisper so extended reading stays eye-comfortable (`>= 7:1` WCAG AAA with
+  /// [readingText]) even under vivid themes like `yarmouk_carnelian` or
+  /// `emerald_banner`.
+  Color get readingSurface =>
+      Color.lerp(const Color(0xFF101318), surfaceCard, 0.18) ??
+      const Color(0xFF101318);
+
+  /// Soft bright ink optimized for reading on [readingSurface].
+  Color get readingText => const Color(0xFFF1F5F9);
+
+  /// Subtle hairline border harmonized with the active theme.
+  Color get borderSubtle => sovereignAccent.withValues(alpha: 0.28);
+
+  /// Prominent accent border harmonized with the active theme.
+  Color get borderAccent => sovereignAccent.withValues(alpha: 0.65);
+
   /// Dynamic background gradient for full-screen scaffolds.
   LinearGradient get backgroundGradient => LinearGradient(
         begin: Alignment.topCenter,
@@ -181,6 +227,19 @@ class AppCustomTheme extends ThemeExtension<AppCustomTheme> {
           sovereignAccent,
           secondaryAccent,
         ],
+      );
+
+  /// Rich metallic primary CTA gradient adapting seamlessly to the active theme.
+  LinearGradient get buttonGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          secondaryAccent,
+          sovereignAccent,
+          Color.lerp(sovereignAccent, Colors.white, 0.18) ?? sovereignAccent,
+          secondaryAccent,
+        ],
+        stops: const [0.0, 0.35, 0.68, 1.0],
       );
 
   /// Sculpted glassmorphic card decoration (85% opacity, 1.5px glowing border).

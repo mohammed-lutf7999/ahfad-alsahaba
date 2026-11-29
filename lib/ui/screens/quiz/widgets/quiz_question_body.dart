@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 import '../../../widgets/option_button.dart';
 import '../../../widgets/question_card.dart';
@@ -30,6 +30,7 @@ class QuizQuestionBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       physics: const BouncingScrollPhysics(),
@@ -53,18 +54,18 @@ class QuizQuestionBody extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.4),
+                    color: customTheme.surfaceCard.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppTheme.accentColor.withValues(alpha: 0.3),
+                      color: customTheme.borderAccent,
                     ),
                   ),
                   child: Row(
                     textDirection: TextDirection.rtl,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lightbulb_rounded,
-                        color: AppTheme.accentColor,
+                        color: customTheme.sovereignAccent,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
@@ -73,10 +74,10 @@ class QuizQuestionBody extends StatelessWidget {
                           question.explanation!,
                           textAlign: TextAlign.right,
                           textDirection: TextDirection.rtl,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Colors.white,
-                            height: 1.3,
+                            color: customTheme.readingText,
+                            height: 1.35,
                           ),
                         ),
                       ),

@@ -6,6 +6,7 @@ import '../../../data/services/progression_service.dart';
 import '../../widgets/animated_avatar_frame.dart';
 import '../../widgets/glory_progress_bar.dart';
 import '../../widgets/level_badge_widget.dart';
+import '../../widgets/royal_coin_icon.dart';
 import 'widgets/glory_arenas_road_tab.dart';
 import 'widgets/glory_level_step_card.dart';
 
@@ -104,9 +105,7 @@ class _GloryRoadScreenState extends State<GloryRoadScreen>
 
   @override
   Widget build(BuildContext context) {
-    final customTheme =
-        Theme.of(context).extension<AppCustomTheme>() ??
-        AppCustomTheme.andalusianGold;
+    final customTheme = AppCustomTheme.of(context);
     final profile = ProfileService.instance.activeProfile;
     final levelInfo = ProgressionService.instance.currentLevelInfo;
     final arenaInfo = ProgressionService.instance.currentArena;
@@ -290,15 +289,22 @@ class _GloryRoadScreenState extends State<GloryRoadScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '$coins 🪙',
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            color: Color(0xFFF3C644),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            height: 1.15,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$coins',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                color: Color(0xFFF3C644),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                                height: 1.15,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const RoyalCoinIcon(size: 14),
+                          ],
                         ),
                         Text(
                           '${levelInfo.totalScore} XP',

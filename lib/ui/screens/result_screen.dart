@@ -326,7 +326,7 @@ class _ResultScreenState extends State<ResultScreen>
                           child: Text(
                             isPassed ? 'مبارك! 🏆' : 'حاول مرة أخرى 💪',
                             style: TextStyle(
-                              color: AppTheme.accentColor,
+                              color: AppCustomTheme.of(context).sovereignAccent,
                               fontSize: isSmallScreen ? 26 : 30,
                               fontWeight: FontWeight.bold,
                             ),

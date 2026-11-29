@@ -143,6 +143,58 @@ class RoyalFrameStyle {
     ),
   };
 
+  /// Exclusive Conquest Campaign 30/30 chapter mastery frames.
+  static const Map<String, RoyalFrameStyle> conquestStyles = {
+    'frame_conquest_ch1': RoyalFrameStyle(
+      frameKey: 'frame_conquest_ch1',
+      name: 'إطار راية الحجاز الذهبي',
+      tierIndex: 8,
+      primaryColor: Color(0xFF92400E),
+      secondaryColor: Color(0xFFF59E0B),
+      highlightColor: Color(0xFFFFFBEB),
+      hasOctagonalStar: true,
+      hasCornerGems: true,
+      hasCrownCrest: true,
+      strokeRatio: 0.10,
+    ),
+    'frame_conquest_ch2': RoyalFrameStyle(
+      frameKey: 'frame_conquest_ch2',
+      name: 'إطار زيتون الشام والقدس',
+      tierIndex: 9,
+      primaryColor: Color(0xFF065F46),
+      secondaryColor: Color(0xFF10B981),
+      highlightColor: Color(0xFFD1FAE5),
+      hasOctagonalStar: true,
+      hasCornerGems: true,
+      hasCrownCrest: true,
+      strokeRatio: 0.102,
+    ),
+    'frame_conquest_ch3': RoyalFrameStyle(
+      frameKey: 'frame_conquest_ch3',
+      name: 'إطار منارة الفسطاط والقيروان',
+      tierIndex: 9,
+      primaryColor: Color(0xFF075985),
+      secondaryColor: Color(0xFF38BDF8),
+      highlightColor: Color(0xFFE0F2FE),
+      hasOctagonalStar: true,
+      hasCornerGems: true,
+      hasCrownCrest: true,
+      strokeRatio: 0.105,
+    ),
+    'frame_conquest_ch4': RoyalFrameStyle(
+      frameKey: 'frame_conquest_ch4',
+      name: 'إطار قصر قرطبة الأندلسي',
+      tierIndex: 10,
+      primaryColor: Color(0xFF881337),
+      secondaryColor: Color(0xFFF43F5E),
+      highlightColor: Color(0xFFFFE4E6),
+      hasOctagonalStar: true,
+      hasCornerGems: true,
+      hasCrownCrest: true,
+      strokeRatio: 0.11,
+    ),
+  };
+
   factory RoyalFrameStyle.fromStoreItem(StoreItemModel item) {
     final meta = item.metadata;
     final secondary = CmsIconRegistry.tryParseColor(
@@ -194,6 +246,9 @@ class RoyalFrameStyle {
   static RoyalFrameStyle resolve({String? frameKey, int? level}) {
     if (frameKey != null && styles.containsKey(frameKey)) {
       return styles[frameKey]!;
+    }
+    if (frameKey != null && conquestStyles.containsKey(frameKey)) {
+      return conquestStyles[frameKey]!;
     }
     if (frameKey != null && frameKey.isNotEmpty) {
       final cloudFrame = CmsCacheService.instance.findStoreItemByAssetKey(

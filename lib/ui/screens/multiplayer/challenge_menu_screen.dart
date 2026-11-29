@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/app_constants.dart';
 import '../../../core/app_routes.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/auth_service.dart';
@@ -96,15 +96,17 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: FadeTransition(
             opacity: _fadeAnimation,
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(customTheme),
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -120,7 +122,7 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
                         valueListenable:
                             AppControlService.instance.playerPermissionsNotifier,
                         builder: (context, perms, _) =>
-                            _buildMenuBody(flags, perms),
+                            _buildMenuBody(flags, perms, customTheme),
                       ),
                     ),
                   ),
@@ -133,7 +135,11 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
     );
   }
 
-  Widget _buildMenuBody(AppFeatureFlags flags, PlayerPermissions perms) {
+  Widget _buildMenuBody(
+    AppFeatureFlags flags,
+    PlayerPermissions perms,
+    AppCustomTheme customTheme,
+  ) {
     final isAdmin = AppControlService.instance.isAdminNotifier.value;
     final isLoggedIn = AuthService().isLoggedIn;
     final banned = !isAdmin && perms.isEffectivelyBannedNow;
@@ -161,7 +167,7 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
               : (!flags.privateRooms
                   ? 'متوفرة قريباً — متوقفة مؤقتاً للصيانة 🔒'
                   : 'تم تقييد اللعب الأونلاين على هذا الحساب 🔒'),
-          color: AppTheme.accentColor,
+          color: customTheme.sovereignAccent,
           isEnabled: privateAllowed,
           onTap: () => _handleGatedTap(
             isEnabled: privateAllowed,
@@ -180,7 +186,7 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
               : (!flags.onlineMultiplayer
                   ? 'المباريات الأونلاين متوقفة مؤقتاً للصيانة 🔒'
                   : 'تم تقييد اللعب الأونلاين على هذا الحساب 🔒'),
-          color: AppTheme.accentLight,
+          color: customTheme.secondaryAccent,
           isEnabled: quickOnlineAllowed,
           onTap: () => _handleGatedTap(
             isEnabled: quickOnlineAllowed,
@@ -256,7 +262,8 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(AppCustomTheme customTheme) {
+    final accent = customTheme.sovereignAccent;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
@@ -268,26 +275,26 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.goldGradient,
+                    gradient: customTheme.buttonGradient,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.accentColor.withValues(alpha: 0.3),
+                        color: accent.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ],
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.sports_kabaddi_rounded,
-                    color: AppTheme.primaryDark,
+                    color: customTheme.onAccent,
                     size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Flexible(
                   child: ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [AppTheme.accentLight, AppTheme.accentColor],
+                    shaderCallback: (bounds) => LinearGradient(
+                      colors: [customTheme.secondaryAccent, accent],
                     ).createShader(bounds),
                     child: const Text(
                       'وضع التحدي',
@@ -313,15 +320,15 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withValues(alpha: 0.15),
+                color: accent.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppTheme.accentColor.withValues(alpha: 0.3),
+                  color: accent.withValues(alpha: 0.35),
                 ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: AppTheme.accentColor,
+                color: accent,
                 size: 20,
               ),
             ),

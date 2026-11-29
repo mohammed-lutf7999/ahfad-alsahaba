@@ -23,7 +23,8 @@ class BulkPackPublishCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppCustomTheme.of(context).sovereignAccent;
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return AdminSectionCard(
       title: '3. التنفيذ والنشر السحابي (Gzip CDN)',
       icon: Icons.cloud_upload_rounded,
@@ -37,7 +38,7 @@ class BulkPackPublishCard extends StatelessWidget {
               onPressed: (isBusy || !canUpload) ? null : onUpload,
               style: ElevatedButton.styleFrom(
                 backgroundColor: accent,
-                foregroundColor: Colors.black,
+                foregroundColor: customTheme.onAccent,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,

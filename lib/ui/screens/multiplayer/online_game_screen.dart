@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../../core/app_theme.dart';
+import '../../../core/haptic_service.dart';
+import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/multiplayer_service.dart';
 import '../../../data/services/profile_service.dart';
@@ -122,6 +125,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
     }
     if (!mounted) return;
 
+    if (summary.isWinner) {
+      unawaited(SoundService().playVictory());
+      unawaited(HapticService.instance.victoryPulse());
+    } else if (summary.isDraw) {
+      unawaited(SoundService().playLevelComplete());
+      unawaited(HapticService.instance.tap());
+    } else {
+      unawaited(SoundService().playDefeat());
+      unawaited(HapticService.instance.defeatPulse());
+    }
+
     final effectiveDelta = summary.trophiesDelta ??
         (summary.isDraw ? 5 : (summary.isWinner ? 25 : -12));
 
@@ -209,18 +223,26 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
   }
 
   void _showErrorDialog(String message) {
+    final customTheme = AppCustomTheme.of(context);
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        backgroundColor: AppTheme.primaryDark,
-        title: const Text('خطأ', style: TextStyle(color: Colors.white)),
-        content: Text(message, style: const TextStyle(color: Colors.white70)),
+        backgroundColor: customTheme.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: customTheme.borderAccent),
+        ),
+        title: Text('خطأ', style: TextStyle(color: customTheme.textLight)),
+        content: Text(message, style: TextStyle(color: customTheme.textMuted)),
         actions: [
           TextButton(
             onPressed: () =>
                 Navigator.of(context).popUntil((route) => route.isFirst),
-            child: const Text('عودة'),
+            child: Text(
+              'عودة',
+              style: TextStyle(color: customTheme.sovereignAccent),
+            ),
           ),
         ],
       ),
@@ -287,6 +309,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
             );
           },
           child: Scaffold(
+            backgroundColor: AppCustomTheme.of(context).deepBackground,
             body: Container(
               decoration: BoxDecoration(
                 gradient: AppCustomTheme.of(context).backgroundGradient,
@@ -350,9 +373,11 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
   }
 
   Widget _buildPlaceholderScaffold(Widget child) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(child: Center(child: child)),
       ),
     );

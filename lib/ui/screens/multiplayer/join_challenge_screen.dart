@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/challenge_game_service.dart';
 import '../../../data/services/nearby_service.dart' as nearby;
 import 'waiting_room_screen.dart';
@@ -102,6 +102,7 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final discoveredChallenges =
         nearby.NearbyService.instance.discoveredChallenges;
 
@@ -111,12 +112,13 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
         nearby.NearbyService.instance.stopAll();
       },
       child: Scaffold(
+        backgroundColor: customTheme.deepBackground,
         body: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+          decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
           child: SafeArea(
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(customTheme),
                 NearbySearchIndicator(
                   searchController: _searchController,
                   isSearching: _isSearching,
@@ -138,7 +140,7 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
                           },
                         ),
                 ),
-                _buildRefreshButton(),
+                _buildRefreshButton(customTheme),
                 const SizedBox(height: 20),
               ],
             ),
@@ -148,48 +150,59 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(AppCustomTheme customTheme) {
+    final accent = customTheme.sovereignAccent;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.goldGradient,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentColor.withAlpha(80),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.search_rounded,
-                  color: AppTheme.primaryDark,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [AppTheme.accentLight, AppTheme.accentColor],
-                ).createShader(bounds),
-                child: const Text(
-                  'البحث عن تحدي',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: customTheme.buttonGradient,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withAlpha(80),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.search_rounded,
+                    color: customTheme.onAccent,
+                    size: 22,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: ShaderMask(
+                      shaderCallback: (bounds) => LinearGradient(
+                        colors: [customTheme.secondaryAccent, accent],
+                      ).createShader(bounds),
+                      child: const Text(
+                        'البحث عن تحدي',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           GestureDetector(
             onTap: () async {
               SoundService().playClick();
@@ -200,13 +213,13 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withAlpha(40),
+                color: accent.withAlpha(40),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.accentColor.withAlpha(80)),
+                border: Border.all(color: accent.withAlpha(80)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: AppTheme.accentColor,
+                color: accent,
                 size: 20,
               ),
             ),
@@ -247,7 +260,7 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
     );
   }
 
-  Widget _buildRefreshButton() {
+  Widget _buildRefreshButton(AppCustomTheme customTheme) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       child: GestureDetector(
@@ -255,24 +268,24 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
+            color: customTheme.surfaceCard.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+            border: Border.all(color: customTheme.borderAccent),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.refresh_rounded,
-                color:
-                    Colors.white.withValues(alpha: _isSearching ? 0.3 : 0.7),
+                color: customTheme.sovereignAccent
+                    .withValues(alpha: _isSearching ? 0.35 : 0.9),
               ),
               const SizedBox(width: 8),
               Text(
                 'إعادة البحث',
                 style: TextStyle(
-                  color:
-                      Colors.white.withValues(alpha: _isSearching ? 0.3 : 0.7),
+                  color: customTheme.textLight
+                      .withValues(alpha: _isSearching ? 0.35 : 0.9),
                 ),
               ),
             ],

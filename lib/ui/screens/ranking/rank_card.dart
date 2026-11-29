@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/arena_model.dart';
 import '../../../data/models/leaderboard_model.dart';
 import '../../../data/models/player_level_model.dart';
@@ -18,6 +19,7 @@ class GlobalRankCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final isTop3 = entry.rank <= 3;
     final rankColor = _getRankColor(entry.rank);
     final glowColor = entry.isMe ? Colors.green : rankColor;
@@ -37,12 +39,18 @@ class GlobalRankCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: entry.isMe ? const Color(0xFF1E3A1E) : const Color(0xFF1A1A1A),
+        color: entry.isMe
+            ? Color.lerp(customTheme.surfaceCard, const Color(0xFF14532D), 0.45)
+            : (isTop3
+                ? customTheme.surfaceElevated.withValues(alpha: 0.92)
+                : customTheme.surfaceCard.withValues(alpha: 0.85)),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: entry.isMe
-              ? Colors.green.withValues(alpha: 0.5)
-              : (isTop3 ? rankColor.withValues(alpha: 0.4) : Colors.white12),
+              ? Colors.green.withValues(alpha: 0.55)
+              : (isTop3
+                  ? rankColor.withValues(alpha: 0.5)
+                  : customTheme.borderSubtle),
           width: (entry.isMe || isTop3) ? 1.8 : 1,
         ),
         boxShadow: [
@@ -179,16 +187,16 @@ class GlobalRankCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.star_rounded,
-                  color: Color(0xFFFFD700),
+                  color: customTheme.sovereignAccent,
                   size: 15,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   '${entry.score}',
-                  style: const TextStyle(
-                    color: Color(0xFFFFD700),
+                  style: TextStyle(
+                    color: customTheme.sovereignAccent,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),

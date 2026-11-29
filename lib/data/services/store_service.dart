@@ -1,8 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
-import '../local/shared_prefs_service.dart';
 import '../models/store_item_model.dart';
 import 'app_control_service.dart';
 import 'cms_cache_service.dart';
@@ -39,6 +39,7 @@ class StoreService extends ChangeNotifier {
   void _rebuildCatalogFromCache() {
     final Map<String, StoreItemModel> merged = {
       for (final item in StoreItemModel.defaultCatalog) item.id: item,
+      for (final item in StoreItemModel.conquestRewardsCatalog) item.id: item,
     };
 
     for (final entry in CmsCacheService.instance.snapshot.storeItems.entries) {
@@ -84,7 +85,10 @@ class StoreService extends ChangeNotifier {
     if (profile == null) return false;
     if (profile.unlockedItemIds.contains(item.id)) return true;
 
-    // Frames also unlock automatically when reaching their historical tier level
+    // Conquest-exclusive frames/titles unlock ONLY through Conquest Campaign victories
+    if (item.isConquestExclusive) return false;
+
+    // Classic frames also unlock automatically when reaching their historical tier level
     if (item.category == StoreItemCategory.frame &&
         profile.levelInfo.level >= item.minLevel) {
       return true;
@@ -169,7 +173,13 @@ class StoreService extends ChangeNotifier {
       }
     }
 
-    // 2. Reject purchasing unowned hidden items locally before any RPC round-trip
+    // 2. Reject purchasing conquest-exclusive or unowned hidden items locally
+    if (item.isConquestExclusive) {
+      final hint = item.unlockHint.isNotEmpty
+          ? item.unlockHint
+          : 'أكمل تحدي خريطة الفتوحات لفتح هذه المكافأة';
+      return (success: false, message: 'مكافأة فتوحات حصرية ⚔️ — $hint');
+    }
     if (!item.isVisible) {
       return (success: false, message: 'هذا العنصر مخفي حالياً عن الشراء');
     }
@@ -245,18 +255,20 @@ class StoreService extends ChangeNotifier {
 
   void _triggerFeedback({required bool isPurchase}) {
     try {
-      if (SharedPrefsService.getVibrationEnabled()) {
-        HapticFeedback.mediumImpact();
-      }
+      unawaited(
+        isPurchase
+            ? HapticService.instance.chestOpen()
+            : HapticService.instance.tap(),
+      );
     } catch (e) {
       debugPrint('StoreService haptic error: $e');
     }
 
     try {
       if (isPurchase) {
-        SoundService().playLevelComplete();
+        unawaited(SoundService().playChestOpen());
       } else {
-        SoundService().playClick();
+        unawaited(SoundService().playTap());
       }
     } catch (e) {
       debugPrint('StoreService sound error: $e');

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import '../../../../core/app_routes.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/app_control_models.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../../../data/services/auth_service.dart';
@@ -10,10 +10,9 @@ import '../../../widgets/top_notification.dart';
 import '../../creative_empire_screen.dart';
 import '../../global_ranking_screen.dart';
 import '../../chat/global_chat_bottom_sheet.dart';
-import '../../multiplayer/lobby_screen.dart';
 
 /// القائمة العائمة السريعة في زاوية الشاشة الرئيسية
-/// تضم: التحدي الأونلاين، تحدي البوت، الإعدادات، الإمبراطورية، الترتيب العالمي، وتسجيل الدخول
+/// تضم: ساحة التحديات، الإعدادات، الإمبراطورية، الترتيب العالمي، البريد، الديوان، وتسجيل الدخول
 class HomeSpeedDial extends StatelessWidget {
   final GlobalKey? challengeKey;
   final VoidCallback onRefresh;
@@ -26,6 +25,7 @@ class HomeSpeedDial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return ValueListenableBuilder<AppFeatureFlags>(
       valueListenable: AppControlService.instance.featureFlagsNotifier,
       builder: (context, flags, _) => ValueListenableBuilder<PlayerPermissions>(
@@ -34,8 +34,6 @@ class HomeSpeedDial extends StatelessWidget {
           final isAdmin = AppControlService.instance.isAdminNotifier.value;
           final isLoggedIn = AuthService().isLoggedIn;
           final banned = !isAdmin && perms.isEffectivelyBannedNow;
-          final onlineAllowed =
-              (isAdmin || flags.onlineMultiplayer) && !banned && (isAdmin || perms.canUseOnline);
           final inboxAllowed = isAdmin || flags.royalInbox;
           final diwanAllowed = (isAdmin || flags.diwanChat) &&
               !banned &&
@@ -49,10 +47,10 @@ class HomeSpeedDial extends StatelessWidget {
                 key: challengeKey,
                 icon: Icons.keyboard_arrow_down_rounded,
                 activeIcon: Icons.close_rounded,
-                iconTheme: const IconThemeData(color: AppTheme.primaryDark, size: 20),
+                iconTheme: IconThemeData(color: customTheme.onAccent, size: 20),
                 buttonSize: const Size(40, 40),
                 childrenButtonSize: const Size(44, 44),
-                backgroundColor: AppTheme.accentColor,
+                backgroundColor: customTheme.sovereignAccent,
                 activeBackgroundColor: Colors.red.shade400,
                 elevation: 4,
                 overlayColor: Colors.black,
@@ -64,104 +62,72 @@ class HomeSpeedDial extends StatelessWidget {
                 tooltip: '',
                 heroTag: 'speed-dial',
                 children: [
-                  // Online Challenge Button
+                  // Challenge Menu Button
                   SpeedDialChild(
                     child: Icon(
-                      onlineAllowed
-                          ? Icons.language_rounded
-                          : Icons.lock_clock_rounded,
-                      color: onlineAllowed
-                          ? AppTheme.primaryDark
-                          : Colors.white70,
-                      size: 22,
+                      Icons.sports_kabaddi_rounded,
+                      color: customTheme.onAccent,
+                      size: 20,
                     ),
-                    backgroundColor: onlineAllowed
-                        ? const Color(0xFF00E676)
-                        : Colors.blueGrey.shade700,
+                    backgroundColor: customTheme.sovereignAccent,
                     onTap: () {
                       SoundService().playClick();
-                      if (!onlineAllowed) {
-                        TopNotification.showError(
-                          context,
-                          !flags.onlineMultiplayer
-                              ? 'المباريات الأونلاين متوقفة مؤقتاً للصيانة ⚙️'
-                              : 'تم تقييد اللعب الأونلاين على هذا الحساب من الإدارة 🔒',
-                        );
-                        return;
-                      }
+                      Navigator.pushNamed(context, AppRoutes.challenge);
+                    },
+                  ),
+
+                  // Settings Button
+                  SpeedDialChild(
+                    child: Icon(
+                      Icons.settings_rounded,
+                      color: customTheme.onAccent,
+                      size: 20,
+                    ),
+                    backgroundColor: customTheme.secondaryAccent,
+                    onTap: () async {
+                      SoundService().playClick();
+                      await Navigator.pushNamed(context, AppRoutes.settings);
+                      onRefresh();
+                    },
+                  ),
+
+                  // Creative Empire Button
+                  SpeedDialChild(
+                    child: Icon(
+                      Icons.diamond_rounded,
+                      color: customTheme.onAccent,
+                      size: 22,
+                    ),
+                    backgroundColor: customTheme.sovereignAccent,
+                    onTap: () {
+                      SoundService().playClick();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const LobbyScreen()),
+                        MaterialPageRoute(
+                          builder: (context) => const CreativeEmpireScreen(),
+                        ),
                       );
                     },
                   ),
 
-            // Challenge Button
-            SpeedDialChild(
-              child: const Icon(
-                Icons.sports_kabaddi_rounded,
-                color: AppTheme.primaryDark,
-                size: 20,
-              ),
-              backgroundColor: AppTheme.accentColor,
-              onTap: () {
-                SoundService().playClick();
-                Navigator.pushNamed(context, AppRoutes.challenge);
-              },
-            ),
-
-            // Settings Button
-            SpeedDialChild(
-              child: const Icon(
-                Icons.settings_rounded,
-                color: AppTheme.primaryDark,
-                size: 20,
-              ),
-              backgroundColor: AppTheme.accentLight,
-              onTap: () async {
-                SoundService().playClick();
-                await Navigator.pushNamed(context, AppRoutes.settings);
-                onRefresh();
-              },
-            ),
-
-            // Creative Empire Button
-            SpeedDialChild(
-              child: const Icon(
-                Icons.diamond_rounded,
-                color: AppTheme.primaryDark,
-                size: 22,
-              ),
-              backgroundColor: const Color(0xFFFFD700),
-              onTap: () {
-                SoundService().playClick();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const CreativeEmpireScreen(),
+                  // Global Ranking Button
+                  SpeedDialChild(
+                    child: Icon(
+                      Icons.public_rounded,
+                      color: customTheme.deepBackground,
+                      size: 22,
+                    ),
+                    backgroundColor: Colors.cyanAccent,
+                    onTap: () {
+                      SoundService().playClick();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const GlobalRankingScreen(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-
-            // Global Ranking Button
-            SpeedDialChild(
-              child: const Icon(
-                Icons.public_rounded,
-                color: AppTheme.primaryDark,
-                size: 22,
-              ),
-              backgroundColor: Colors.cyanAccent,
-              onTap: () {
-                SoundService().playClick();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const GlobalRankingScreen(),
-                  ),
-                );
-              },
-            ),
 
             SpeedDialChild(
               child: Icon(
@@ -215,9 +181,9 @@ class HomeSpeedDial extends StatelessWidget {
             SpeedDialChild(
               child: AuthService().isLoggedIn
                   ? const Icon(Icons.logout_rounded, color: Colors.white, size: 22)
-                  : const Icon(
+                  : Icon(
                       Icons.login_rounded,
-                      color: AppTheme.primaryDark,
+                      color: customTheme.deepBackground,
                       size: 22,
                     ),
               backgroundColor: AuthService().isLoggedIn

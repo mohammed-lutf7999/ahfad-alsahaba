@@ -1,5 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
+import '../../core/haptic_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/app_routes.dart';
 import '../../data/services/cms_cache_service.dart';
@@ -50,12 +51,14 @@ class _CategoriesScreenState extends State<CategoriesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: AppCustomTheme.of(context).backgroundGradient,
+          gradient: customTheme.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -67,44 +70,77 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     // Title and Icon (Right - Start in RTL)
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            gradient: AppTheme.goldGradient,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [BoxShadow(color: AppTheme.accentColor.withAlpha(80), blurRadius: 10)],
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              gradient: customTheme.buttonGradient,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: customTheme.sovereignAccent.withAlpha(80),
+                                  blurRadius: 10,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Icons.category_rounded,
+                              color: customTheme.onAccent,
+                              size: 22,
+                            ),
                           ),
-                          child: const Icon(Icons.category_rounded, color: AppTheme.primaryDark, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
-                            colors: [AppTheme.accentLight, AppTheme.accentColor],
-                          ).createShader(bounds),
-                          child: const Text(
-                            'الأقسام',
-                            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: ShaderMask(
+                                shaderCallback: (bounds) => LinearGradient(
+                                  colors: [
+                                    customTheme.secondaryAccent,
+                                    customTheme.sovereignAccent,
+                                  ],
+                                ).createShader(bounds),
+                                child: const Text(
+                                  'الأقسام',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
 
                     // Back button (Left - End in RTL)
                     GestureDetector(
                       onTap: () {
-                        SoundService().playClick();
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
                         Navigator.pop(context);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withAlpha(40),
+                          color: customTheme.sovereignAccent.withAlpha(40),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.accentColor.withAlpha(80)),
+                          border: Border.all(
+                            color: customTheme.sovereignAccent.withAlpha(80),
+                          ),
                         ),
-                        child: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.accentColor, size: 20),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: customTheme.sovereignAccent,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
@@ -117,7 +153,10 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                 child: Text(
                   'اختر القسم الذي تريد اختبار معلوماتك فيه',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withAlpha(180), fontSize: 14),
+                  style: TextStyle(
+                    color: customTheme.textLight.withAlpha(190),
+                    fontSize: 14,
+                  ),
                 ),
               ),
 
@@ -129,16 +168,32 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.cardGradient,
-                    borderRadius: const BorderRadius.only(topLeft: Radius.circular(35), topRight: Radius.circular(35)),
-                    border: Border.all(color: AppTheme.accentColor.withAlpha(60), width: 1.5),
-                    boxShadow: [BoxShadow(color: AppTheme.accentColor.withAlpha(30), blurRadius: 20, offset: const Offset(0, -5))],
+                    color: customTheme.surfaceCard,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(35),
+                      topRight: Radius.circular(35),
+                    ),
+                    border: Border.all(
+                      color: customTheme.borderAccent,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: customTheme.sovereignAccent.withAlpha(30),
+                        blurRadius: 20,
+                        offset: const Offset(0, -5),
+                      ),
+                    ],
                   ),
                   child: Column(
                     children: [
                       Container(
-                        width: 45, height: 4,
-                        decoration: BoxDecoration(color: AppTheme.accentColor.withAlpha(100), borderRadius: BorderRadius.circular(2)),
+                        width: 45,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: customTheme.sovereignAccent.withAlpha(110),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Expanded(

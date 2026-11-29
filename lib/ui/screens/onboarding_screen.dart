@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/app_routes.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/shared_prefs_service.dart';
 import '../../core/sound_service.dart';
 
@@ -75,9 +75,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -136,7 +138,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: _currentPage == index ? 24 : 8,
                           decoration: BoxDecoration(
                             color: _currentPage == index
-                                ? AppTheme.accentColor
+                                ? customTheme.sovereignAccent
                                 : Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -152,11 +154,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: ElevatedButton(
                         onPressed: _nextPage,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.accentColor,
-                          foregroundColor: AppTheme.primaryDark,
+                          backgroundColor: customTheme.sovereignAccent,
+                          foregroundColor: customTheme.onAccent,
                           elevation: 10,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                          shadowColor: AppTheme.accentColor.withValues(alpha: 0.5),
+                          shadowColor: customTheme.sovereignAccent.withValues(alpha: 0.5),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -244,6 +246,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildAnimatedIcon(IconData icon, bool isVisible) {
+    final accent = AppCustomTheme.of(context).sovereignAccent;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: isVisible ? 1.0 : 0.0),
       duration: const Duration(milliseconds: 600),
@@ -258,7 +261,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppTheme.accentColor.withValues(alpha: 0.2),
+                  accent.withValues(alpha: 0.2),
                   Colors.transparent,
                 ],
                 radius: 0.8,
@@ -271,12 +274,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   shape: BoxShape.circle,
                   color: Colors.white.withValues(alpha: 0.05),
                   border: Border.all(
-                    color: AppTheme.accentColor.withValues(alpha: 0.3),
+                    color: accent.withValues(alpha: 0.35),
                     width: 2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.accentColor.withValues(alpha: 0.2 * value),
+                      color: accent.withValues(alpha: 0.22 * value),
                       blurRadius: 30,
                       spreadRadius: 5,
                     )
@@ -285,7 +288,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Icon(
                   icon,
                   size: 80,
-                  color: AppTheme.accentColor,
+                  color: accent,
                 ),
               ),
             ),

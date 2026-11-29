@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/app_theme.dart';
 import '../../../core/sound_service.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 import 'royal_control_dialog_shell.dart';
@@ -124,9 +124,10 @@ Future<void> showOptionalUpdatePromptDialog(
     builder: (dialogCtx) {
       return StatefulBuilder(
         builder: (ctx, setDialogState) {
+          final customTheme = AppCustomTheme.of(ctx);
           return RoyalControlDialogShell(
             icon: Icons.new_releases_rounded,
-            accent: AppTheme.accentColor,
+            accent: customTheme.sovereignAccent,
             badgeText: 'تحديث جديد ${config.latestVersionName}',
             title: config.updateTitle,
             body: config.updateMessage,
@@ -136,8 +137,8 @@ Future<void> showOptionalUpdatePromptDialog(
                 height: 48,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentColor,
-                    foregroundColor: AppTheme.primaryDark,
+                    backgroundColor: customTheme.sovereignAccent,
+                    foregroundColor: customTheme.onAccent,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,

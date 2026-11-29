@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/player_profile_model.dart';
 import '../local/shared_prefs_service.dart';
 import 'cloud_sync_service.dart';
+import 'conquest/conquest_campaign_service.dart';
 import 'profile/profile_merger.dart';
 
 /// Service for managing player profiles with cloud sync support.
@@ -208,18 +209,18 @@ class ProfileService extends ChangeNotifier {
         // Merge legacy SharedPrefs if any
         _mergeLegacySharedPrefsInto(cloudProfile);
 
+        String? previousLocalId;
+        var shouldSyncMergedBack = false;
         if (localIndex >= 0) {
           final localProfile = _profiles[localIndex];
+          previousLocalId = localProfile.id;
           // Preserve local ID and custom name if user customized it
           final scoreBeforeMerge = cloudProfile.totalScore;
           final starsBeforeMerge = cloudProfile.levelStars.length;
           _mergeProfiles(localProfile, cloudProfile);
           _profiles[localIndex] = cloudProfile;
-
-          // If local profile had higher score or more progress than cloud, sync back to cloud!
-          if (cloudProfile.totalScore > scoreBeforeMerge || cloudProfile.levelStars.length > starsBeforeMerge) {
-            await _cloudSync.syncProfileToCloud(cloudProfile);
-          }
+          shouldSyncMergedBack = cloudProfile.totalScore > scoreBeforeMerge ||
+              cloudProfile.levelStars.length > starsBeforeMerge;
         } else {
           final existingDeviceCode = SharedPrefsService.getDevicePlayerCode();
           if (existingDeviceCode != null) {
@@ -229,10 +230,30 @@ class ProfileService extends ChangeNotifier {
           }
           _profiles.add(cloudProfile);
         }
-        
+
         _activeProfileId = cloudProfile.id;
         await _saveProfiles();
         await SharedPrefsService.setActiveProfileId(cloudProfile.id);
+
+        // Zero-Data-Loss: migrate local guest Conquest Map progress into
+        // `cloudProfile.id` BEFORE syncing `user_progress` so `pendingUnreconciledCoins`
+        // is accurately accounted for and never double-credited.
+        await ConquestCampaignService.instance.migrateAndSyncForProfile(
+          previousProfileId: previousLocalId,
+          targetProfileId: cloudProfile.id,
+          syncWithCloud: false,
+        );
+
+        // If local profile had higher score or more progress than cloud, sync back to cloud!
+        if (shouldSyncMergedBack) {
+          await _cloudSync.syncProfileToCloud(cloudProfile);
+        }
+
+        unawaited(
+          ConquestCampaignService.instance
+              .syncFromCloud()
+              .then((_) => ConquestCampaignService.instance.flushPendingSync()),
+        );
         
         debugPrint('Loaded & merged profile from cloud: ${cloudProfile.name}, score: ${cloudProfile.totalScore}');
         
@@ -253,9 +274,21 @@ class ProfileService extends ChangeNotifier {
         _activeProfileId = existingLocal.id;
         await _saveProfiles();
         await SharedPrefsService.setActiveProfileId(existingLocal.id);
+
+        // Migrate any guest Conquest progress into `existingLocal.id` BEFORE
+        // syncing local profile coins to cloud.
+        await ConquestCampaignService.instance.migrateAndSyncForProfile(
+          targetProfileId: existingLocal.id,
+          syncWithCloud: false,
+        );
         
         // Sync local progress to cloud
         await _cloudSync.syncProfileToCloud(existingLocal);
+        unawaited(
+          ConquestCampaignService.instance
+              .syncFromCloud()
+              .then((_) => ConquestCampaignService.instance.flushPendingSync()),
+        );
         
         _isSyncing = false;
         notifyListeners();
@@ -279,9 +312,21 @@ class ProfileService extends ChangeNotifier {
       _activeProfileId = newProfile.id;
       await _saveProfiles();
       await SharedPrefsService.setActiveProfileId(newProfile.id);
+
+      // Migrate any offline guest Conquest progress into `newProfile.id`
+      // BEFORE uploading initial cloud progress.
+      await ConquestCampaignService.instance.migrateAndSyncForProfile(
+        targetProfileId: newProfile.id,
+        syncWithCloud: false,
+      );
       
       // Sync new profile to cloud
       await _cloudSync.syncProfileToCloud(newProfile);
+      unawaited(
+        ConquestCampaignService.instance
+            .syncFromCloud()
+            .then((_) => ConquestCampaignService.instance.flushPendingSync()),
+      );
       
       debugPrint('Created new profile for user: $userId, name: $displayName');
       
@@ -341,6 +386,8 @@ class ProfileService extends ChangeNotifier {
     notifyListeners();
     
     try {
+      // CRITICAL: Flush pending Conquest campaign events BEFORE profile sync & sign-out
+      await ConquestCampaignService.instance.flushPendingSync();
       // CRITICAL: Sync current profile to cloud BEFORE clearing
       final profile = activeProfile;
       if (profile != null) {
@@ -352,11 +399,15 @@ class ProfileService extends ChangeNotifier {
       debugPrint('Error syncing before sign-out: $e');
     }
     
-    // Now clear local data
+    // Now clear local data (including Conquest RAM + persisted keys so another
+    // account signing into this device starts completely clean)
     _profiles.clear();
     _activeProfileId = null;
     await SharedPrefsService.saveProfilesJson('');
     await SharedPrefsService.setProfileSetupComplete(false);
+    await ConquestCampaignService.instance.clearLocalState(
+      removeAllStoredKeys: true,
+    );
     
     _isSyncing = false;
     notifyListeners();
@@ -453,6 +504,10 @@ class ProfileService extends ChangeNotifier {
     }
     
     await _saveProfiles();
+    await ConquestCampaignService.instance.clearLocalState(
+      profileId: profileId,
+    );
+    await ConquestCampaignService.instance.init(forceReload: true);
     notifyListeners();
     return true;
   }
@@ -462,6 +517,7 @@ class ProfileService extends ChangeNotifier {
     if (_profiles.any((p) => p.id == profileId)) {
       _activeProfileId = profileId;
       await SharedPrefsService.setActiveProfileId(profileId);
+      await ConquestCampaignService.instance.init(forceReload: true);
       notifyListeners();
     }
   }
@@ -497,6 +553,9 @@ class ProfileService extends ChangeNotifier {
     await SharedPrefsService.saveProfilesJson('[]');
     await SharedPrefsService.setActiveProfileId('');
     await SharedPrefsService.setProfileSetupComplete(false);
+    await ConquestCampaignService.instance.clearLocalState(
+      removeAllStoredKeys: true,
+    );
     notifyListeners();
   }
 }

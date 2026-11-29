@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/cms_models.dart';
 import '../../../../data/services/admin_service.dart';
 import '../widgets/admin_ui_kit.dart';
@@ -163,6 +164,7 @@ class _CmsLevelManagerTabState extends State<CmsLevelManagerTab> {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final cat = _selectedCategory;
     if (cat == null) {
       return const Center(
@@ -180,7 +182,7 @@ class _CmsLevelManagerTabState extends State<CmsLevelManagerTab> {
           key: ValueKey('lvl_cat_${cat.id}'),
           value: cat.id,
           isExpanded: true,
-          dropdownColor: const Color(0xFF17202E),
+          dropdownColor: customTheme.surfaceCard,
           style: const TextStyle(fontFamily: 'Cairo', color: Colors.white),
           decoration: cmsAdminInputDecoration('اختر القسم المستهدف'),
           items: [
@@ -212,7 +214,7 @@ class _CmsLevelManagerTabState extends State<CmsLevelManagerTab> {
                 key: ValueKey('lvl_cat_status_${cat.id}_$_catStatus'),
                 value: _catStatus,
                 isExpanded: true,
-                dropdownColor: const Color(0xFF17202E),
+                dropdownColor: customTheme.surfaceCard,
                 style:
                     const TextStyle(fontFamily: 'Cairo', color: Colors.white),
                 decoration: cmsAdminInputDecoration('حالة القسم'),
@@ -299,7 +301,7 @@ class _CmsLevelManagerTabState extends State<CmsLevelManagerTab> {
                 key: ValueKey('lvl_range_status_$_rangeStatus'),
                 value: _rangeStatus,
                 isExpanded: true,
-                dropdownColor: const Color(0xFF17202E),
+                dropdownColor: customTheme.surfaceCard,
                 style:
                     const TextStyle(fontFamily: 'Cairo', color: Colors.white),
                 decoration: cmsAdminInputDecoration('الحالة المطلوبة'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/app_theme.dart';
 import '../../core/size_config.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/empire_data.dart';
 import 'empire/empire_backgrounds.dart';
 import 'empire/empire_identity_and_team.dart';
@@ -41,13 +42,15 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
     setState(() => _isDarkMode = !_isDarkMode);
   }
 
-  Color get _backgroundColor =>
-      _isDarkMode ? const Color(0xFF001020) : const Color(0xFFF5F5F5);
+  Color _backgroundColor(AppCustomTheme theme) =>
+      _isDarkMode ? theme.deepBackground : const Color(0xFFF5F5F5);
   Color get _textColor => _isDarkMode ? Colors.white : Colors.black87;
-  Color get _goldColor => const Color(0xFFFFD700);
+  Color _accentColor(AppCustomTheme theme) => theme.sovereignAccent;
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = _accentColor(customTheme);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _isDarkMode
           ? AppTheme.royalOverlayStyle
@@ -55,13 +58,13 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: _backgroundColor,
+          backgroundColor: _backgroundColor(customTheme),
           floatingActionButton: FloatingActionButton(
             onPressed: _toggleTheme,
-            backgroundColor: _goldColor,
+            backgroundColor: accent,
             child: Icon(
               _isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              color: Colors.black87,
+              color: customTheme.onAccent,
             ),
           ),
           body: Stack(
@@ -100,7 +103,7 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
                             children: [
                               Icon(
                                 Icons.verified_user_rounded,
-                                color: _goldColor,
+                                color: accent,
                                 size: 40,
                               ),
                               const SizedBox(height: 10),
@@ -110,10 +113,10 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
                                   fontFamily: 'Cairo',
                                   fontSize: 28,
                                   fontWeight: FontWeight.bold,
-                                  color: _goldColor,
+                                  color: accent,
                                   shadows: [
                                     BoxShadow(
-                                      color: _goldColor.withValues(alpha: 0.5),
+                                      color: accent.withValues(alpha: 0.5),
                                       blurRadius: 20,
                                       spreadRadius: 5,
                                     ),
@@ -140,7 +143,7 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
                     SliverToBoxAdapter(
                       child: SizedBox(height: getProportionateScreenHeight(40)),
                     ),
-                    _buildSectionTitle('صرح الإنجازات'),
+                    _buildSectionTitle('صرح الإنجازات', accent),
                     SliverPadding(
                       padding: const EdgeInsets.all(16),
                       sliver: SliverList(
@@ -156,7 +159,7 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
                     SliverToBoxAdapter(
                       child: SizedBox(height: getProportionateScreenHeight(40)),
                     ),
-                    _buildSectionTitle('فريق الإمبراطورية'),
+                    _buildSectionTitle('فريق الإمبراطورية', accent),
                     SliverPadding(
                       padding: const EdgeInsets.all(16),
                       sliver: SliverList(
@@ -194,7 +197,7 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(String title, Color accent) {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
@@ -203,12 +206,12 @@ class _CreativeEmpireScreenState extends State<CreativeEmpireScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             decoration: BoxDecoration(
-              border: Border(right: BorderSide(color: _goldColor, width: 4)),
+              border: Border(right: BorderSide(color: accent, width: 4)),
             ),
             child: Text(
               title,
               style: TextStyle(
-                color: _isDarkMode ? _goldColor : Colors.black87,
+                color: _isDarkMode ? accent : Colors.black87,
                 fontFamily: 'Cairo',
                 fontSize: 22,
                 fontWeight: FontWeight.bold,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/nearby_service.dart';
 
 /// Requests local Bluetooth/Nearby permissions with an explanatory dialog if denied.
@@ -10,13 +10,17 @@ Future<bool> requestNearbyPermissionsWithDialog(BuildContext context) async {
   final result = await NearbyService.instance.requestPermissionsDetailed();
   if (result.isGranted) return true;
   if (!context.mounted) return false;
+  final customTheme = AppCustomTheme.of(context);
 
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppTheme.primaryColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: customTheme.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: customTheme.borderAccent),
+      ),
       title: const Row(
         children: [
           Icon(Icons.bluetooth_disabled, color: Colors.orange, size: 28),
@@ -88,8 +92,8 @@ Future<bool> requestNearbyPermissionsWithDialog(BuildContext context) async {
         if (result.isPermanentlyDenied)
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentColor,
-              foregroundColor: AppTheme.primaryDark,
+              backgroundColor: customTheme.sovereignAccent,
+              foregroundColor: customTheme.onAccent,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -111,8 +115,8 @@ Future<bool> requestNearbyPermissionsWithDialog(BuildContext context) async {
         else
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentColor,
-              foregroundColor: AppTheme.primaryDark,
+              backgroundColor: customTheme.sovereignAccent,
+              foregroundColor: customTheme.onAccent,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -139,17 +143,19 @@ void showNearbyRoleBottomSheet(
   required VoidCallback onHostSelected,
   required VoidCallback onGuestSelected,
 }) {
+  final customTheme = AppCustomTheme.of(context);
   SoundService().playClick();
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.84),
     isScrollControlled: true,
     builder: (ctx) => Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppTheme.primaryDark,
+        color: customTheme.surfaceCard,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+        border: Border.all(color: customTheme.borderAccent),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.6),
@@ -219,7 +225,7 @@ void showNearbyRoleBottomSheet(
                 icon: Icons.add_circle_outline_rounded,
                 title: 'إنشاء تحدي جديد (مضيف 👑)',
                 subtitle: 'كن القائد وحدد نوع الأسئلة وعددها',
-                color: AppTheme.accentColor,
+                color: customTheme.sovereignAccent,
                 onTap: () async {
                   Navigator.pop(ctx);
                   final granted =

@@ -1,16 +1,26 @@
 package com.ahfad.alsahaba.battle
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
+    companion object {
+        private const val HAPTICS_CHANNEL = "com.ahfad.alsahaba.battle/haptics"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             enableEdgeToEdge(
@@ -24,6 +34,102 @@ class MainActivity : FlutterFragmentActivity() {
         // Re-apply after FlutterFragmentActivity.onCreate because Flutter embedding
         // sets legacy status bar flags/scrim inside private configureStatusBarForFullscreenFlutterExperience.
         configureEdgeToEdge()
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HAPTICS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "vibrate" -> {
+                        val rawTimings = call.argument<List<Number>>("timings")
+                        val rawAmplitudes = call.argument<List<Number>>("amplitudes")
+                        val handled = triggerVibrationWaveform(rawTimings, rawAmplitudes)
+                        result.success(handled)
+                    }
+                    "cancel" -> {
+                        cancelVibration()
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun resolveVibrator(): Vibrator? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                manager?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun triggerVibrationWaveform(
+        rawTimings: List<Number>?,
+        rawAmplitudes: List<Number>?,
+    ): Boolean {
+        if (rawTimings.isNullOrEmpty()) return false
+        return try {
+            val vibrator = resolveVibrator() ?: return false
+            if (!vibrator.hasVibrator()) return false
+
+            val timings = LongArray(rawTimings.size) { index ->
+                rawTimings[index].toLong().coerceAtLeast(0L)
+            }
+            val amplitudes = if (rawAmplitudes != null && rawAmplitudes.size == timings.size) {
+                IntArray(rawAmplitudes.size) { index ->
+                    rawAmplitudes[index].toInt().coerceIn(0, 255)
+                }
+            } else {
+                null
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (timings.size == 1) {
+                    val durationMs = timings[0].coerceAtLeast(1L)
+                    val amp = if (amplitudes != null && vibrator.hasAmplitudeControl()) {
+                        amplitudes[0].coerceIn(1, 255)
+                    } else {
+                        VibrationEffect.DEFAULT_AMPLITUDE
+                    }
+                    vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amp))
+                } else {
+                    val effect = if (amplitudes != null && vibrator.hasAmplitudeControl()) {
+                        VibrationEffect.createWaveform(timings, amplitudes, -1)
+                    } else {
+                        VibrationEffect.createWaveform(timings, -1)
+                    }
+                    vibrator.vibrate(effect)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                if (timings.size == 1) {
+                    vibrator.vibrate(timings[0].coerceAtLeast(1L))
+                } else {
+                    vibrator.vibrate(timings, -1)
+                }
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun cancelVibration() {
+        try {
+            val vibrator = resolveVibrator()
+            if (vibrator != null && vibrator.hasVibrator()) {
+                vibrator.cancel()
+            }
+        } catch (_: Exception) {
+            // Ignore hardware cancel errors safely
+        }
     }
 
     private fun configureEdgeToEdge() {

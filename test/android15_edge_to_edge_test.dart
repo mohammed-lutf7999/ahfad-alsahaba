@@ -555,7 +555,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       for (final tabLabel in const [
-        'الأطر المتوهجة (10)',
+        'الأطر المتوهجة (14)',
         'أوسمة الفرسان',
         'وسائل المساعدة',
         'الثيمات الملكية (4)',

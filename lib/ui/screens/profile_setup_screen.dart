@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_routes.dart';
-import '../../core/app_theme.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../core/sound_service.dart';
 import '../../data/local/shared_prefs_service.dart';
 import '../../data/models/player_profile_model.dart';
@@ -148,12 +148,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.existingProfile != null;
+    final customTheme = AppCustomTheme.of(context);
 
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -176,14 +178,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           ),
                           const SizedBox(height: 32),
                           Container(
+                            key: const ValueKey('profile_setup_form_card'),
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              gradient: AppTheme.cardGradient,
+                              color: customTheme.surfaceCard.withValues(alpha: 0.90),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color:
-                                    AppTheme.accentColor.withValues(alpha: 0.3),
+                                color: customTheme.borderAccent,
+                                width: 1.2,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.32),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                             ),
                             child: Column(
                               children: [
@@ -200,7 +210,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                                     gradient: LinearGradient(
                                       colors: [
                                         Colors.transparent,
-                                        AppTheme.accentColor
+                                        customTheme.sovereignAccent
                                             .withValues(alpha: 0.5),
                                         Colors.transparent,
                                       ],

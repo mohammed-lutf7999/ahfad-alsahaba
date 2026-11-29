@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/progression_service.dart';
 import '../../../../logic/game_controller.dart';
 import '../../../../logic/timer_controller.dart';
@@ -23,22 +23,23 @@ class QuizLifelinesDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.primaryDark.withValues(alpha: 0.9),
+        color: customTheme.surfaceCard.withValues(alpha: 0.94),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(24),
           topRight: Radius.circular(24),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
         ],
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: customTheme.borderSubtle),
       ),
       child: SafeArea(
         top: false,
@@ -114,7 +115,7 @@ class QuizLifelinesDock extends StatelessWidget {
             _LinearLifeline(
               icon: Icons.lightbulb_rounded,
               label: 'بصيرة القائد',
-              color: const Color(0xFFFFD700),
+              color: customTheme.sovereignAccent,
               isUsed: !ProgressionService.instance.hasItem('powerup_insight') ||
                   gameController.hiddenOptionIndices.isNotEmpty,
               onTap: () async {
@@ -126,11 +127,11 @@ class QuizLifelinesDock extends StatelessWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: const Text(
-                        'يمكنك اقتناء «بصيرة القائد 💡» من سوق الفرسان 🪙',
+                        'يمكنك اقتناء «بصيرة القائد 💡» من سوق الفرسان',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontFamily: 'Cairo'),
                       ),
-                      backgroundColor: AppTheme.primaryDark,
+                      backgroundColor: customTheme.surfaceCard,
                       duration: const Duration(seconds: 2),
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(

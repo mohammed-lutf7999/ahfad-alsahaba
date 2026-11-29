@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/app_theme.dart';
 import '../../../core/date_formatters.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/achievement_model.dart';
 import '../../../data/services/achievement_service.dart';
 
@@ -12,14 +12,14 @@ class AchievementCard extends StatelessWidget {
     required this.achievementWithProgress,
   });
 
-  Color get _rarityColor {
+  Color _rarityColor(AppCustomTheme customTheme) {
     switch (achievementWithProgress.achievement.rarity) {
       case AchievementRarity.common:
         return const Color(0xFFCD7F32);
       case AchievementRarity.rare:
         return const Color(0xFFC0C0C0);
       case AchievementRarity.epic:
-        return AppTheme.accentColor;
+        return customTheme.sovereignAccent;
       case AchievementRarity.legendary:
         return const Color(0xFFB9F2FF);
     }
@@ -40,6 +40,8 @@ class AchievementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final rarityColor = _rarityColor(customTheme);
     final achievement = achievementWithProgress.achievement;
     final isUnlocked = achievementWithProgress.isUnlocked;
     final progress = achievementWithProgress.progressPercent;
@@ -54,25 +56,25 @@ class AchievementCard extends StatelessWidget {
           end: Alignment.bottomLeft,
           colors: isUnlocked
               ? [
-                  _rarityColor.withValues(alpha: 0.2),
-                  _rarityColor.withValues(alpha: 0.05),
+                  rarityColor.withValues(alpha: 0.2),
+                  customTheme.surfaceElevated.withValues(alpha: 0.72),
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.05),
-                  Colors.white.withValues(alpha: 0.02),
+                  customTheme.surfaceCard.withValues(alpha: 0.65),
+                  customTheme.surfaceCard.withValues(alpha: 0.4),
                 ],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isUnlocked
-              ? _rarityColor.withValues(alpha: 0.5)
-              : Colors.white.withValues(alpha: 0.1),
+              ? rarityColor.withValues(alpha: 0.55)
+              : customTheme.borderSubtle,
           width: isUnlocked ? 2 : 1,
         ),
         boxShadow: isUnlocked
             ? [
                 BoxShadow(
-                  color: _rarityColor.withValues(alpha: 0.2),
+                  color: rarityColor.withValues(alpha: 0.2),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -113,13 +115,13 @@ class AchievementCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: _rarityColor.withValues(alpha: 0.2),
+                          color: rarityColor.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           _rarityName,
                           style: TextStyle(
-                            color: _rarityColor,
+                            color: rarityColor,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
@@ -166,8 +168,8 @@ class AchievementCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  _rarityColor.withValues(alpha: 0.5),
-                                  _rarityColor,
+                                  rarityColor.withValues(alpha: 0.5),
+                                  rarityColor,
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(3),
@@ -182,7 +184,7 @@ class AchievementCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         color: isUnlocked
-                            ? _rarityColor
+                            ? rarityColor
                             : Colors.white.withValues(alpha: 0.5),
                         fontWeight: FontWeight.bold,
                       ),
@@ -197,7 +199,7 @@ class AchievementCard extends StatelessWidget {
                       'تم الفتح: ${DateFormatters.formatShortDate(achievementWithProgress.progress.unlockedAt!)}',
                       style: TextStyle(
                         fontSize: 10,
-                        color: _rarityColor.withValues(alpha: 0.7),
+                        color: rarityColor.withValues(alpha: 0.75),
                       ),
                       textAlign: TextAlign.right,
                     ),
@@ -212,17 +214,17 @@ class AchievementCard extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isUnlocked
-                  ? _rarityColor.withValues(alpha: 0.2)
+                  ? rarityColor.withValues(alpha: 0.2)
                   : Colors.white.withValues(alpha: 0.05),
               border: Border.all(
                 color: isUnlocked
-                    ? _rarityColor.withValues(alpha: 0.5)
+                    ? rarityColor.withValues(alpha: 0.5)
                     : Colors.white.withValues(alpha: 0.1),
               ),
               boxShadow: isUnlocked
                   ? [
                       BoxShadow(
-                        color: _rarityColor.withValues(alpha: 0.3),
+                        color: rarityColor.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ]

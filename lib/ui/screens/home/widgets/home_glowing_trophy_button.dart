@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 /// زر الكؤوس المتوهج مع تأثيرات أشعة الدوران والاهتزاز الدوري وشارة الإشعارات
 class HomeGlowingTrophyButton extends StatefulWidget {
@@ -93,6 +93,8 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     final bool showBadge = widget.hasNotification && widget.notificationCount > 0;
 
     return RepaintBoundary(
@@ -120,8 +122,8 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              AppTheme.accentColor.withValues(alpha: 0.3 * _glowAnimation.value),
-                              AppTheme.accentColor.withValues(alpha: 0.1 * _glowAnimation.value),
+                              accent.withValues(alpha: 0.3 * _glowAnimation.value),
+                              accent.withValues(alpha: 0.1 * _glowAnimation.value),
                               Colors.transparent,
                             ],
                             stops: const [0.0, 0.5, 1.0],
@@ -129,7 +131,7 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
                         ),
                         child: CustomPaint(
                           painter: _TrophyRaysPainter(
-                            color: AppTheme.accentColor.withValues(alpha: 0.5 * _glowAnimation.value),
+                            color: accent.withValues(alpha: 0.5 * _glowAnimation.value),
                           ),
                         ),
                       ),
@@ -143,13 +145,13 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            AppTheme.accentColor.withValues(alpha: 0.2),
-                            AppTheme.accentColor.withValues(alpha: 0.05),
+                            accent.withValues(alpha: 0.2),
+                            accent.withValues(alpha: 0.05),
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accentColor.withValues(alpha: 0.4 * _glowAnimation.value),
+                            color: accent.withValues(alpha: 0.4 * _glowAnimation.value),
                             blurRadius: 12 * _glowAnimation.value,
                             spreadRadius: 2 * _glowAnimation.value,
                           ),
@@ -162,11 +164,11 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
                       scale: _scaleAnimation.value,
                       child: Icon(
                         Icons.emoji_events_rounded,
-                        color: AppTheme.accentColor,
+                        color: accent,
                         size: 26,
                         shadows: [
                           Shadow(
-                            color: AppTheme.accentColor.withValues(alpha: 0.5),
+                            color: accent.withValues(alpha: 0.5),
                             blurRadius: 10,
                           ),
                         ],

@@ -3,6 +3,7 @@ import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/store_item_model.dart';
 import '../../../../data/services/store_service.dart';
 import '../../../widgets/animated_avatar_frame.dart';
+import '../../../widgets/royal_coin_icon.dart';
 
 class StoreItemCard extends StatelessWidget {
   final StoreItemModel item;
@@ -22,8 +23,11 @@ class StoreItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOwned = StoreService.instance.isItemOwned(item);
     final isEquipped = StoreService.instance.isItemEquipped(item);
-    final isLevelLocked = !isOwned && playerLevel < item.minLevel;
+    final isConquest = item.isConquestExclusive;
+    final isLevelLocked = !isOwned && !isConquest && playerLevel < item.minLevel;
 
+    final bool showCoinPrice =
+        !isEquipped && !isOwned && !isConquest && item.priceCoins > 0;
     final String buttonText;
     if (isEquipped) {
       buttonText = item.category == StoreItemCategory.powerup
@@ -31,10 +35,12 @@ class StoreItemCard extends StatelessWidget {
           : 'مُفعّل حالياً ✓';
     } else if (isOwned) {
       buttonText = 'تفعيل مجاناً';
+    } else if (isConquest) {
+      buttonText = 'يُفتح بالفتح ⚔️';
     } else if (item.priceGems > 0) {
-      buttonText = '${item.priceCoins} 🪙 + ${item.priceGems} 💎';
+      buttonText = '${item.priceCoins} + ${item.priceGems} 💎';
     } else {
-      buttonText = 'اقتناء بـ ${item.priceCoins} 🪙';
+      buttonText = 'اقتناء بـ ${item.priceCoins}';
     }
 
     return Container(
@@ -102,18 +108,25 @@ class StoreItemCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: isLevelLocked
-                            ? const Color(0xFFBE123C).withValues(alpha: 0.22)
-                            : Colors.white.withValues(alpha: 0.08),
+                        color: isConquest
+                            ? const Color(0xFF065F46).withValues(alpha: 0.45)
+                            : isLevelLocked
+                                ? const Color(0xFFBE123C)
+                                    .withValues(alpha: 0.22)
+                                : Colors.white.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'يتطلب المستوى ${item.minLevel}',
+                        isConquest
+                            ? '⚔️ مكافأة فتوحات'
+                            : 'يتطلب المستوى ${item.minLevel}',
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          color: isLevelLocked
-                              ? const Color(0xFFFDA4AF)
-                              : Colors.white70,
+                          color: isConquest
+                              ? const Color(0xFFFDE68A)
+                              : isLevelLocked
+                                  ? const Color(0xFFFDA4AF)
+                                  : Colors.white70,
                           fontWeight: FontWeight.w700,
                           fontSize: 10,
                           height: 1.15,
@@ -184,15 +197,32 @@ class StoreItemCard extends StatelessWidget {
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    buttonText,
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontWeight: FontWeight.w900,
-                      fontSize: 11.5,
-                      height: 1.2,
-                    ),
-                  ),
+                  child: showCoinPrice
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              buttonText,
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11.5,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const RoyalCoinIcon(size: 13),
+                          ],
+                        )
+                      : Text(
+                          buttonText,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11.5,
+                            height: 1.2,
+                          ),
+                        ),
                 ),
               ),
             ),

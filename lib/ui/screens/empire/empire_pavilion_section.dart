@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/empire_model.dart';
 
 class EmpirePavilionSection extends StatelessWidget {
@@ -149,6 +150,7 @@ class _AnimatedProjectCardState extends State<_AnimatedProjectCard>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return AnimatedBuilder(
       animation: _floatAnimation,
       builder: (context, child) {
@@ -161,10 +163,14 @@ class _AnimatedProjectCardState extends State<_AnimatedProjectCard>
         onTap: () => _showDetails(context),
         child: Container(
           decoration: BoxDecoration(
-            color: widget.isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: widget.isDark
+                ? customTheme.surfaceCard.withValues(alpha: 0.90)
+                : Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: widget.isDark ? Colors.white10 : Colors.grey.shade300,
+              color: widget.isDark
+                  ? customTheme.borderSubtle
+                  : Colors.grey.shade300,
             ),
             boxShadow: [
               BoxShadow(
@@ -246,6 +252,7 @@ class _EmpireProjectPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -256,7 +263,7 @@ class _EmpireProjectPopup extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF222222) : Colors.white,
+            color: isDark ? customTheme.surfaceCard : Colors.white,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: color, width: 2),
             boxShadow: [

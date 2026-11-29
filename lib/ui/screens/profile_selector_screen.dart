@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import '../../core/sound_service.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/player_profile_model.dart';
 import '../../data/services/profile_service.dart';
 import '../widgets/top_notification.dart';
@@ -82,7 +82,7 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: AppCustomTheme.of(context).surfaceCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
           'حذف السجل',
@@ -117,18 +117,20 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final profiles = ProfileService.instance.profiles;
     final activeId = ProfileService.instance.activeProfile?.id;
 
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.imperialGradient),
+        decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
         child: SafeArea(
           child: Column(
             children: [
-              _buildHeader(),
+              _buildHeader(customTheme),
               Expanded(
                 child: FadeTransition(
                   opacity: _animController,
@@ -137,7 +139,7 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
                     itemCount: profiles.length + 1,
                     itemBuilder: (context, index) {
                       if (index == profiles.length) {
-                        return _buildAddProfileButton();
+                        return _buildAddProfileButton(customTheme);
                       }
                       final profile = profiles[index];
                       return ProfileSelectorCard(
@@ -160,7 +162,8 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(AppCustomTheme customTheme) {
+    final accent = customTheme.sovereignAccent;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
@@ -171,25 +174,25 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: AppTheme.goldGradient,
+                  gradient: customTheme.buttonGradient,
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.accentColor.withAlpha(80),
+                      color: accent.withAlpha(80),
                       blurRadius: 10,
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.switch_account_rounded,
-                  color: AppTheme.primaryDark,
+                  color: customTheme.onAccent,
                   size: 22,
                 ),
               ),
               const SizedBox(width: 12),
               ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [AppTheme.accentLight, AppTheme.accentColor],
+                shaderCallback: (bounds) => LinearGradient(
+                  colors: [customTheme.secondaryAccent, accent],
                 ).createShader(bounds),
                 child: const Text(
                   'اختر سجلك',
@@ -210,15 +213,15 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withValues(alpha: 0.1),
+                color: accent.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppTheme.accentColor.withValues(alpha: 0.3),
+                  color: accent.withValues(alpha: 0.35),
                 ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: AppTheme.accentColor,
+                color: accent,
                 size: 20,
               ),
             ),
@@ -228,8 +231,9 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
     );
   }
 
-  Widget _buildAddProfileButton() {
+  Widget _buildAddProfileButton(AppCustomTheme customTheme) {
     final canAdd = ProfileService.instance.profiles.length < 5;
+    final accent = customTheme.sovereignAccent;
 
     return GestureDetector(
       onTap: canAdd ? _createNewProfile : null,
@@ -238,12 +242,12 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
           color: canAdd
-              ? AppTheme.accentColor.withValues(alpha: 0.1)
+              ? accent.withValues(alpha: 0.12)
               : Colors.grey.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: canAdd
-                ? AppTheme.accentColor.withValues(alpha: 0.5)
+                ? accent.withValues(alpha: 0.5)
                 : Colors.grey.withValues(alpha: 0.3),
             width: 2,
           ),
@@ -253,14 +257,14 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen>
           children: [
             Icon(
               Icons.add_rounded,
-              color: canAdd ? AppTheme.accentColor : Colors.grey,
+              color: canAdd ? accent : Colors.grey,
               size: 28,
             ),
             const SizedBox(width: 12),
             Text(
               'إضافة سجل جديد',
               style: TextStyle(
-                color: canAdd ? AppTheme.accentColor : Colors.grey,
+                color: canAdd ? accent : Colors.grey,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),

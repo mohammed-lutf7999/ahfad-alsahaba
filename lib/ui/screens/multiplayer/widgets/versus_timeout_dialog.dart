@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/app_theme.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_level_model.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../../../data/services/multiplayer_service.dart';
@@ -81,24 +81,28 @@ Future<void> launchVersusAiOrGhostFallback(BuildContext context) async {
 
 /// Shows the 15-second opponent timeout dialog with an instant AI/Ghost fallback action.
 void showVersusOpponentTimeoutDialog(BuildContext context) {
+  final customTheme = AppCustomTheme.of(context);
   showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppTheme.primaryDark,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
+      backgroundColor: customTheme.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: customTheme.borderAccent),
+      ),
+      title: Text(
         'الخصم غير متصل',
         style: TextStyle(
-          color: Colors.white,
+          color: customTheme.textLight,
           fontFamily: 'Cairo',
           fontWeight: FontWeight.bold,
         ),
         textAlign: TextAlign.center,
       ),
-      content: const Text(
+      content: Text(
         'يبدو أن الخصم غادر الغرفة أو فقد الاتصال بالإنترنت.\nهل ترغب في بدء جولة فورية ضد الذكاء الاصطناعي؟',
-        style: TextStyle(color: Colors.white70, fontFamily: 'Cairo'),
+        style: TextStyle(color: customTheme.textMuted, fontFamily: 'Cairo'),
         textAlign: TextAlign.center,
       ),
       actionsAlignment: MainAxisAlignment.center,
@@ -108,15 +112,15 @@ void showVersusOpponentTimeoutDialog(BuildContext context) {
             Navigator.of(ctx).pop();
             Navigator.of(context).pop();
           },
-          child: const Text(
+          child: Text(
             'العودة',
-            style: TextStyle(color: Colors.white60, fontFamily: 'Cairo'),
+            style: TextStyle(color: customTheme.textMuted, fontFamily: 'Cairo'),
           ),
         ),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.accentColor,
-            foregroundColor: AppTheme.primaryDark,
+            backgroundColor: customTheme.sovereignAccent,
+            foregroundColor: customTheme.onAccent,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),

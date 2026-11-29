@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 
 class QuizErrorView extends StatelessWidget {
   final Gradient backgroundGradient;
@@ -18,7 +19,9 @@ class QuizErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -30,9 +33,12 @@ class QuizErrorView extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  gradient: AppTheme.cardGradient,
+                  color: customTheme.surfaceCard,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppTheme.accentColor, width: 1.5),
+                  border: Border.all(
+                    color: customTheme.sovereignAccent,
+                    width: 1.5,
+                  ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -46,10 +52,10 @@ class QuizErrorView extends StatelessWidget {
                     Text(
                       errorMessage ?? 'تعذّر تحميل أسئلة هذا المستوى',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: customTheme.textLight,
                         fontFamily: 'Cairo',
                       ),
                     ),
@@ -156,6 +162,7 @@ void showQuizGameOverDialog(
   required VoidCallback onRetry,
   required VoidCallback onExit,
 }) {
+  final customTheme = AppCustomTheme.of(context);
   SoundService().playDefeat();
   showGeneralDialog(
     context: context,
@@ -182,22 +189,25 @@ void showQuizGameOverDialog(
                       width: dialogWidth,
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF311B92), Color(0xFF673AB7)],
+                        gradient: LinearGradient(
+                          colors: [
+                            customTheme.surfaceElevated,
+                            customTheme.deepBackground,
+                          ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                         ),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: const Color(0xFF9575CD),
+                          color: customTheme.borderAccent,
                           width: 2,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF311B92)
-                                .withValues(alpha: 0.6),
-                            blurRadius: 40,
-                            spreadRadius: 5,
+                            color: customTheme.sovereignAccent
+                                .withValues(alpha: 0.3),
+                            blurRadius: 36,
+                            spreadRadius: 4,
                           ),
                         ],
                       ),
@@ -210,7 +220,7 @@ void showQuizGameOverDialog(
                             builder: (context, value, child) =>
                                 Opacity(opacity: value, child: child),
                             child: const Text(
-                              'حسرت المسابقة',
+                              'خسرت المسابقة',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 32,
@@ -227,12 +237,12 @@ void showQuizGameOverDialog(
                             ),
                           ),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             'هل ترغب في إعادة المحاولة؟',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 18,
-                              color: Color(0xFFFFD700),
+                              color: customTheme.sovereignAccent,
                               height: 1.5,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Cairo',
@@ -248,8 +258,9 @@ void showQuizGameOverDialog(
                                     onRetry();
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF7E57C2),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor:
+                                        customTheme.sovereignAccent,
+                                    foregroundColor: customTheme.onAccent,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 10,
@@ -258,7 +269,7 @@ void showQuizGameOverDialog(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     elevation: 8,
-                                    shadowColor: const Color(0xFFFFD700)
+                                    shadowColor: customTheme.sovereignAccent
                                         .withValues(alpha: 0.4),
                                   ),
                                   child: const FittedBox(
@@ -282,13 +293,13 @@ void showQuizGameOverDialog(
                                     onExit();
                                   },
                                   style: OutlinedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF210857),
+                                    backgroundColor: customTheme.surfaceCard,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 10,
                                     ),
-                                    side: const BorderSide(
-                                      color: Color(0xFF9575CD),
+                                    side: BorderSide(
+                                      color: customTheme.borderAccent,
                                       width: 1.5,
                                     ),
                                     shape: RoundedRectangleBorder(

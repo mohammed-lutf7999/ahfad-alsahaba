@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/app_constants.dart';
 import '../../core/app_routes.dart';
+import '../../core/theme/app_custom_theme.dart';
 import '../../core/startup_bootstrap.dart';
 import '../../data/local/shared_prefs_service.dart';
 import '../../data/models/achievement_model.dart';
@@ -190,23 +191,15 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final customTheme = AppCustomTheme.of(context);
 
     return Scaffold(
+      backgroundColor: customTheme.deepBackground,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF1A0F2E),
-              Color(0xFF2D1B4E),
-              Color(0xFF1A0F2E),
-              Color(0xFF0D0618),
-            ],
-            stops: [0.0, 0.4, 0.7, 1.0],
-          ),
+        decoration: BoxDecoration(
+          gradient: customTheme.backgroundGradient,
         ),
         child: Stack(
           children: [

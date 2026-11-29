@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/progression_service.dart';
 import '../../widgets/animated_avatar_frame.dart';
 import '../../widgets/level_badge_widget.dart';
+import '../../widgets/royal_coin_icon.dart';
 
 class LevelUpCardContent extends StatelessWidget {
   final LevelUpTransition transition;
@@ -17,6 +19,7 @@ class LevelUpCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
     final newLevel = transition.newLevel;
     final oldLevel = transition.oldLevel;
     final primary = newLevel.badgeColor;
@@ -28,9 +31,8 @@ class LevelUpCardContent extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            const Color(0xFF140B29).withValues(alpha: 0.96),
-            Color.lerp(const Color(0xFF0A192F), primary, 0.28)!
-                .withValues(alpha: 0.96),
+            customTheme.surfaceElevated,
+            Color.lerp(customTheme.deepBackground, primary, 0.28)!,
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -156,24 +158,20 @@ class LevelUpCardContent extends StatelessWidget {
                 color: Colors.black.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: const Color(0xFFF3C644).withValues(alpha: 0.55),
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.55),
                 ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.monetization_on_rounded,
-                    color: Color(0xFFF3C644),
-                    size: 24,
-                  ),
+                  const RoyalCoinIcon(size: 22),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'منحة الترقية: +${transition.coinsAwarded} دينار فتح 🪙',
-                      style: const TextStyle(
+                      'منحة الترقية: +${transition.coinsAwarded} دينار فتح',
+                      style: TextStyle(
                         fontFamily: 'Cairo',
-                        color: Color(0xFFF3C644),
+                        color: customTheme.sovereignAccent,
                         fontWeight: FontWeight.w900,
                         fontSize: 14,
                         height: 1.2,
@@ -190,8 +188,8 @@ class LevelUpCardContent extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: onContinue,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF3C644),
-                  foregroundColor: const Color(0xFF140B29),
+                  backgroundColor: customTheme.sovereignAccent,
+                  foregroundColor: customTheme.onAccent,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 8,

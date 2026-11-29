@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/app_theme.dart';
 import '../../../../core/sound_service.dart';
+import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/challenge_config.dart';
 
 class ChallengeCategoryOption {
@@ -72,6 +72,8 @@ class _TypeOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -81,17 +83,17 @@ class _TypeOptionCard extends StatelessWidget {
           gradient: isSelected
               ? LinearGradient(
                   colors: [
-                    AppTheme.accentColor.withValues(alpha: 0.3),
-                    AppTheme.accentColor.withValues(alpha: 0.1),
+                    accent.withValues(alpha: 0.3),
+                    accent.withValues(alpha: 0.1),
                   ],
                 )
               : null,
-          color: isSelected ? null : Colors.white.withValues(alpha: 0.05),
+          color: isSelected
+              ? null
+              : customTheme.surfaceCard.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected
-                ? AppTheme.accentColor
-                : Colors.white.withValues(alpha: 0.1),
+            color: isSelected ? accent : customTheme.borderSubtle,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -103,14 +105,14 @@ class _TypeOptionCard extends StatelessWidget {
               title,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: isSelected ? AppTheme.accentColor : Colors.white,
+                color: isSelected ? accent : customTheme.textLight,
               ),
             ),
             Text(
               subtitle,
               style: TextStyle(
                 fontSize: 10,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: customTheme.textMuted,
               ),
             ),
           ],
@@ -134,6 +136,8 @@ class ChallengeCategorySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -155,17 +159,13 @@ class ChallengeCategorySelector extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
-              gradient: isSelected
-                  ? const LinearGradient(
-                      colors: [AppTheme.accentLight, AppTheme.accentColor],
-                    )
-                  : null,
-              color: isSelected ? null : Colors.white.withValues(alpha: 0.05),
+              gradient: isSelected ? customTheme.buttonGradient : null,
+              color: isSelected
+                  ? null
+                  : customTheme.surfaceCard.withValues(alpha: 0.72),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isSelected
-                    ? AppTheme.accentColor
-                    : Colors.white.withValues(alpha: 0.1),
+                color: isSelected ? accent : customTheme.borderSubtle,
                 width: isSelected ? 2 : 1,
               ),
             ),
@@ -175,15 +175,16 @@ class ChallengeCategorySelector extends StatelessWidget {
                 Icon(
                   cat.icon,
                   size: 20,
-                  color:
-                      isSelected ? AppTheme.primaryDark : AppTheme.accentColor,
+                  color: isSelected ? customTheme.onAccent : accent,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   cat.name,
                   style: TextStyle(
                     fontSize: 13,
-                    color: isSelected ? AppTheme.primaryDark : Colors.white,
+                    color: isSelected
+                        ? customTheme.onAccent
+                        : customTheme.textLight,
                     fontWeight:
                         isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
@@ -209,6 +210,8 @@ class ChallengeQuestionCountSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Row(
       children: [5, 10, 15, 20].map((count) {
         final isSelected = selectedCount == count;
@@ -222,17 +225,13 @@ class ChallengeQuestionCountSelector extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 4),
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                gradient: isSelected
-                    ? const LinearGradient(
-                        colors: [AppTheme.accentLight, AppTheme.accentColor],
-                      )
-                    : null,
-                color: isSelected ? null : Colors.white.withValues(alpha: 0.05),
+                gradient: isSelected ? customTheme.buttonGradient : null,
+                color: isSelected
+                    ? null
+                    : customTheme.surfaceCard.withValues(alpha: 0.72),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isSelected
-                      ? AppTheme.accentColor
-                      : Colors.white.withValues(alpha: 0.1),
+                  color: isSelected ? accent : customTheme.borderSubtle,
                 ),
               ),
               child: Text(
@@ -240,7 +239,9 @@ class ChallengeQuestionCountSelector extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? AppTheme.primaryDark : Colors.white,
+                  color: isSelected
+                      ? customTheme.onAccent
+                      : customTheme.textLight,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -270,26 +271,29 @@ class ChallengeSettingsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    final accent = customTheme.sovereignAccent;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: customTheme.surfaceCard.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: customTheme.borderSubtle),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(Icons.speed_rounded, color: AppTheme.accentColor),
+              Icon(Icons.speed_rounded, color: accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'نقاط السرعة',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: customTheme.textLight,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -297,7 +301,7 @@ class ChallengeSettingsPanel extends StatelessWidget {
                       'من يجيب أسرع يحصل على نقاط أكثر',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: customTheme.textMuted,
                       ),
                     ),
                   ],
@@ -305,24 +309,29 @@ class ChallengeSettingsPanel extends StatelessWidget {
               ),
               Switch(
                 value: speedMode,
-                activeColor: AppTheme.accentColor,
+                thumbColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? accent
+                      : customTheme.textMuted,
+                ),
+                activeTrackColor: accent.withValues(alpha: 0.35),
                 onChanged: onSpeedModeChanged,
               ),
             ],
           ),
-          const Divider(color: Colors.white12),
+          Divider(color: customTheme.borderSubtle),
           Row(
             children: [
-              const Icon(Icons.people_rounded, color: AppTheme.accentColor),
+              Icon(Icons.people_rounded, color: accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'الحد الأقصى للاعبين',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: customTheme.textLight,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -330,7 +339,7 @@ class ChallengeSettingsPanel extends StatelessWidget {
                       '$maxPlayers لاعبين',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: customTheme.textMuted,
                       ),
                     ),
                   ],
@@ -343,8 +352,8 @@ class ChallengeSettingsPanel extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       '$maxPlayers',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: customTheme.textLight,
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
                       ),
@@ -369,6 +378,7 @@ class _CounterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppCustomTheme.of(context).sovereignAccent;
     return GestureDetector(
       onTap: () {
         SoundService().playClick();
@@ -377,10 +387,10 @@ class _CounterButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: AppTheme.accentColor.withValues(alpha: 0.2),
+          color: accent.withValues(alpha: 0.2),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, color: AppTheme.accentColor, size: 18),
+        child: Icon(icon, color: accent, size: 18),
       ),
     );
   }
