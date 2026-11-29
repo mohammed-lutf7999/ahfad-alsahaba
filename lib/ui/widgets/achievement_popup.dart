@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../data/models/achievement_model.dart';
 import '../../data/services/achievement_service.dart';
@@ -72,7 +74,8 @@ class _AchievementPopupState extends State<AchievementPopup>
   @override
   void initState() {
     super.initState();
-    SoundService().playLevelComplete();
+    unawaited(SoundService().playLevelComplete());
+    unawaited(HapticService.instance.victoryPulse());
 
     _glowController = AnimationController(
       duration: const Duration(milliseconds: 1500),

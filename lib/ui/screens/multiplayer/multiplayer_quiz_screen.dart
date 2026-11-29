@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/challenge_config.dart';
@@ -83,6 +84,9 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
       setState(() {
         _timeLeft--;
         if (_timeLeft == 5) SoundService().startTimerTick();
+        if (_timeLeft <= 3 && _timeLeft > 0) {
+          unawaited(HapticService.instance.heartbeat());
+        }
         if (_timeLeft <= 0) {
           timer.cancel();
           SoundService().stopTimerTick();
@@ -111,10 +115,12 @@ class _MultiplayerQuizScreenState extends State<MultiplayerQuizScreen>
         ChallengeGameService.instance.currentQuestion?.correctAnswerIndex;
     if (isCorrect) {
       SoundService().playCorrect();
+      unawaited(HapticService.instance.correct());
       _streak++;
       if (_streak % 3 == 0) SoundService().playStreak();
     } else {
       SoundService().playWrong();
+      unawaited(HapticService.instance.wrong());
       _streak = 0;
     }
 

@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
-import '../../data/local/shared_prefs_service.dart';
 import '../../data/models/player_level_model.dart';
 import '../../data/services/progression_service.dart';
 import 'celebration/andalusian_particle_painter.dart';
@@ -74,16 +73,7 @@ class LevelUpCelebrationDialog extends StatefulWidget {
 
   static Future<void> triggerSensoryEffect() async {
     try {
-      if (SharedPrefsService.getVibrationEnabled()) {
-        unawaited(HapticFeedback.heavyImpact());
-        Future<void>.delayed(const Duration(milliseconds: 150), () {
-          try {
-            HapticFeedback.heavyImpact();
-          } catch (e) {
-            debugPrint('LevelUpCelebration delayed haptic error: $e');
-          }
-        });
-      }
+      unawaited(HapticService.instance.victoryPulse());
     } catch (e) {
       debugPrint('LevelUpCelebration haptic error: $e');
     }

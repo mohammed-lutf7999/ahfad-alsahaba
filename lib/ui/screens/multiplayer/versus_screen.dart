@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/arena_model.dart';
@@ -104,6 +105,7 @@ class _VersusScreenState extends State<VersusScreen>
       });
       _vsController.forward();
       SoundService().playGameStart();
+      unawaited(HapticService.instance.shieldBreak());
       _startCountdown();
       return;
     }
@@ -191,6 +193,7 @@ class _VersusScreenState extends State<VersusScreen>
     if (_bothReady || !mounted) return;
     _pollTimer?.cancel();
     _safetyTimeoutTimer?.cancel();
+    unawaited(HapticService.instance.shieldBreak());
     setState(() {
       _bothReady = true;
       _waitingForOpponent = false;
@@ -238,6 +241,7 @@ class _VersusScreenState extends State<VersusScreen>
       if (_countdown > 1) {
         if (mounted) setState(() => _countdown--);
         SoundService().playClick();
+        unawaited(HapticService.instance.heartbeat());
       } else {
         _countdownTimer?.cancel();
         _startGame();

@@ -1,8 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
-import '../local/shared_prefs_service.dart';
 import '../models/store_item_model.dart';
 import 'app_control_service.dart';
 import 'cms_cache_service.dart';
@@ -255,18 +255,20 @@ class StoreService extends ChangeNotifier {
 
   void _triggerFeedback({required bool isPurchase}) {
     try {
-      if (SharedPrefsService.getVibrationEnabled()) {
-        HapticFeedback.mediumImpact();
-      }
+      unawaited(
+        isPurchase
+            ? HapticService.instance.chestOpen()
+            : HapticService.instance.tap(),
+      );
     } catch (e) {
       debugPrint('StoreService haptic error: $e');
     }
 
     try {
       if (isPurchase) {
-        SoundService().playLevelComplete();
+        unawaited(SoundService().playChestOpen());
       } else {
-        SoundService().playClick();
+        unawaited(SoundService().playTap());
       }
     } catch (e) {
       debugPrint('StoreService sound error: $e');

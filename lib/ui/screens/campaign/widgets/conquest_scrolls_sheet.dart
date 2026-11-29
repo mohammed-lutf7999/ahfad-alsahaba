@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../../core/haptic_service.dart';
+import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/conquest/conquest_chapters_catalog.dart';
 import '../../../../data/models/conquest/conquest_models.dart';
@@ -168,9 +172,13 @@ class _ConquestScrollsSheetState extends State<ConquestScrollsSheet> {
         key: ValueKey('conquest_scroll_$scrollId'),
         borderRadius: BorderRadius.circular(16),
         onTap: isUnlocked
-            ? () => setState(
+            ? () {
+                unawaited(SoundService().playPapyrusFlip());
+                unawaited(HapticService.instance.tap());
+                setState(
                   () => _expandedScrollId = isExpanded ? null : scrollId,
-                )
+                );
+              }
             : null,
         child: Container(
           padding: const EdgeInsets.all(14),

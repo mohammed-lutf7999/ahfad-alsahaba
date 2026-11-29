@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/haptic_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/app_routes.dart';
 import '../../data/services/cms_cache_service.dart';
@@ -121,7 +123,8 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                     // Back button (Left - End in RTL)
                     GestureDetector(
                       onTap: () {
-                        SoundService().playClick();
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
                         Navigator.pop(context);
                       },
                       child: Container(

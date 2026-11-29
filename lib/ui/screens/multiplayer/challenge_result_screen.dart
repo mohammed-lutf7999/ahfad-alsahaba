@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/challenge_game_service.dart';
@@ -37,7 +40,16 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     );
     
     _scaleController.forward();
-    SoundService().playLevelComplete();
+    final result = ChallengeGameService.instance.result;
+    final localPlayer = ChallengeGameService.instance.localPlayer;
+    final isWinner = result == null || localPlayer?.id == result.winnerId;
+    if (isWinner) {
+      unawaited(SoundService().playVictory());
+      unawaited(HapticService.instance.victoryPulse());
+    } else {
+      unawaited(SoundService().playDefeat());
+      unawaited(HapticService.instance.defeatPulse());
+    }
   }
 
   @override

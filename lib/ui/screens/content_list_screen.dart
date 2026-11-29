@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
@@ -40,7 +42,8 @@ class ContentListScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     GestureDetector(
                       onTap: () {
-                        SoundService().playClick();
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
                         Navigator.pop(context);
                       },
                       child: Container(
@@ -114,7 +117,8 @@ class ContentListScreen extends StatelessWidget {
                             ),
                           ),
                           onTap: () {
-                            SoundService().playClick();
+                            unawaited(SoundService().playPapyrusFlip());
+                            unawaited(HapticService.instance.tap());
                             Navigator.push(
                               context,
                               MaterialPageRoute(

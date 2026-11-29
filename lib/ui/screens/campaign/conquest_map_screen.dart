@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/app_routes.dart';
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/cms_models.dart';
@@ -126,7 +126,8 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
   }
 
   void _handleTapStage(ConquestStage stage) {
-    unawaited(SoundService().playClick());
+    unawaited(SoundService().playTap());
+    unawaited(HapticService.instance.tap());
     final service = ConquestCampaignService.instance;
     final stars = service.progress.starsForStage(
       stage.chapterId,
@@ -179,10 +180,11 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     );
     if (!mounted) return;
     if (result.success) {
-      unawaited(SoundService().playLevelComplete());
-      unawaited(HapticFeedback.mediumImpact());
+      unawaited(SoundService().playChestOpen());
+      unawaited(HapticService.instance.chestOpen());
     } else {
       unawaited(SoundService().playClick());
+      unawaited(HapticService.instance.tap());
     }
     final customTheme = AppCustomTheme.of(context);
     ScaffoldMessenger.of(context)
@@ -243,12 +245,15 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
       if (target != null) {
         _scrollToStage(target, animate: true);
       }
+      unawaited(SoundService().playChapterUnlock());
+      unawaited(HapticService.instance.victoryPulse());
       _fogRevealController.forward(from: 0.0);
     }
   }
 
   void _openScrollsSheet() {
-    unawaited(SoundService().playClick());
+    unawaited(SoundService().playPapyrusFlip());
+    unawaited(HapticService.instance.tap());
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -293,7 +298,11 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
               maxStars: 120,
               unlockedScrollsCount: service.progress.unlockedScrolls.length,
               activeStage: activeStage,
-              onBack: () => Navigator.pop(context),
+              onBack: () {
+                unawaited(SoundService().playBack());
+                unawaited(HapticService.instance.tap());
+                Navigator.pop(context);
+              },
               onTapScrolls: _openScrollsSheet,
               onTapPrimaryBattle: () => _handleTapStage(activeStage),
               onTapMissions: () =>

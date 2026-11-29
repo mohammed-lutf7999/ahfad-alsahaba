@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/haptic_service.dart';
 import '../../../../core/size_config.dart';
 import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
@@ -166,7 +168,8 @@ class _HomeStartButtonState extends State<HomeStartButton>
     return GestureDetector(
       key: key,
       onTap: () {
-        SoundService().playClick();
+        unawaited(SoundService().playClick());
+        unawaited(HapticService.instance.tap());
         onTap();
       },
       child: Container(
@@ -246,7 +249,8 @@ class _HomeStartButtonState extends State<HomeStartButton>
     return GestureDetector(
       key: const ValueKey('home_start_challenge_btn'),
       onTap: () {
-        SoundService().playClick();
+        unawaited(SoundService().playClick());
+        unawaited(HapticService.instance.tap());
         widget.onTap();
       },
       child: Stack(

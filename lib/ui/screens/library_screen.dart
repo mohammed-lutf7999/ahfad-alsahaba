@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
@@ -111,7 +113,8 @@ class _LibraryScreenState extends State<LibraryScreen>
                     const SizedBox(width: 8),
                     GestureDetector(
                       onTap: () {
-                        SoundService().playClick();
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
                         Navigator.pop(context);
                       },
                       child: Container(
@@ -217,7 +220,8 @@ class _LibraryScreenState extends State<LibraryScreen>
                               section: section,
                               customTheme: customTheme,
                               onTap: () {
-                                SoundService().playClick();
+                                unawaited(SoundService().playPapyrusFlip());
+                                unawaited(HapticService.instance.tap());
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/app_constants.dart';
 import '../../core/app_theme.dart';
+import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/shared_prefs_service.dart';
@@ -197,16 +199,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onChanged: (value) async {
                           setState(() => _soundEnabled = value);
                           await SharedPrefsService.saveSoundEnabled(value);
+                          if (value) unawaited(SoundService().playTap());
                         },
                       ),
                       SettingsSwitchTile(
                         icon: Icons.vibration_rounded,
                         title: 'الاهتزاز',
-                        subtitle: 'تفعيل الاهتزاز عند الإجابة',
+                        subtitle: 'تفعيل النبض الحسي والاهتزاز التفاعلي',
                         value: _vibrationEnabled,
                         onChanged: (value) async {
                           setState(() => _vibrationEnabled = value);
                           await SharedPrefsService.saveVibrationEnabled(value);
+                          if (value) {
+                            unawaited(HapticService.instance.tap());
+                          } else {
+                            unawaited(HapticService.instance.cancel());
+                          }
                         },
                       ),
                       const SizedBox(height: 28),

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/conquest/conquest_models.dart';
@@ -143,13 +143,16 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
 
     if (isCorrect) {
       unawaited(SoundService().playCorrect());
-      unawaited(HapticFeedback.lightImpact());
+      unawaited(HapticService.instance.correct());
       _autoAdvanceTimer = Timer(const Duration(milliseconds: 850), () {
         if (mounted) _advanceOrFinish();
       });
     } else {
-      unawaited(SoundService().playWrong());
-      unawaited(HapticFeedback.heavyImpact());
+      final sfx = widget.stage.isBoss
+          ? SoundService().playShieldBreak()
+          : SoundService().playWrong();
+      unawaited(sfx);
+      unawaited(widget.stage.isBoss ? HapticService.instance.shieldBreak() : HapticService.instance.wrong());
       if (widget.stage.isBoss && _remainingShields <= 0) {
         _bossShieldsDepleted = true;
         await _finishBattle();
@@ -194,10 +197,10 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
         bossShieldsDepleted: _bossShieldsDepleted,
       );
       if (!mounted) return;
-      if (outcome.passed) {
-        unawaited(SoundService().playLevelComplete());
-        unawaited(HapticFeedback.mediumImpact());
-      }
+      unawaited(outcome.passed
+          ? (widget.stage.isBoss ? SoundService().playVictory() : SoundService().playLevelComplete())
+          : SoundService().playDefeat());
+      unawaited(outcome.passed ? HapticService.instance.victoryPulse() : HapticService.instance.defeatPulse());
       setState(() => _outcome = outcome);
     } finally {
       _isFinishing = false;
@@ -210,9 +213,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
         _questions.isNotEmpty &&
         ((_isAnswered && _currentIndex + 1 >= _questions.length) ||
             _isFinishing);
-    if (awaitingFinalFinish) {
-      await _finishBattle();
-    }
+    if (awaitingFinalFinish) await _finishBattle();
     if (mounted) Navigator.pop(context, _outcome);
   }
 
@@ -229,9 +230,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
         child: Scaffold(
           backgroundColor: customTheme.deepBackground,
           body: Container(
-            decoration: BoxDecoration(
-              gradient: customTheme.backgroundGradient,
-            ),
+            decoration: BoxDecoration(gradient: customTheme.backgroundGradient),
             child: SafeArea(
               child: Column(
                 children: [
@@ -253,11 +252,12 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
         children: [
           IconButton(
             key: const ValueKey('battle_back_btn'),
-            onPressed: () => unawaited(_handleExit()),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: Color(0xFFFFF8E1),
-            ),
+            onPressed: () {
+              unawaited(SoundService().playBack());
+              unawaited(HapticService.instance.tap());
+              unawaited(_handleExit());
+            },
+            icon: const Icon(Icons.close_rounded, color: Color(0xFFFFF8E1)),
           ),
           Expanded(
             child: Column(
@@ -320,9 +320,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
 
   Widget _buildBody(AppCustomTheme customTheme) {
     if (_isLoading) {
-      return Center(
-        child: CircularProgressIndicator(color: customTheme.sovereignAccent),
-      );
+      return Center(child: CircularProgressIndicator(color: customTheme.sovereignAccent));
     }
 
     if (_questions.isEmpty) {

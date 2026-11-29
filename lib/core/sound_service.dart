@@ -36,6 +36,37 @@ class SoundService {
   static const String defeatSound = 'audio/defeat_soft.mp3';
   static const String rankUpSound = 'audio/rank_up.mp3';
 
+  // Conquest Campaign Natural SFX (100% Music-Free)
+  static const String chestOpenSound = 'audio/chest_open.mp3';
+  static const String shieldBreakSound = 'audio/shield_break.mp3';
+  static const String papyrusFlipSound = 'audio/papyrus_flip.mp3';
+  static const String chapterUnlockSound = 'audio/chapter_unlock.mp3';
+
+  /// Complete registry of every bundled audio asset referenced by [SoundService].
+  static const List<String> allSoundAssets = [
+    'audio/correct_1.mp3',
+    'audio/correct_2.mp3',
+    'audio/correct_3.mp3',
+    wrongSound,
+    levelCompleteSound,
+    timerTickSound,
+    hintUseSound,
+    streakFireSound,
+    clickSound,
+    uiTapSound,
+    uiBackSound,
+    uiAlertSound,
+    playerJoinSound,
+    gameStartSound,
+    victorySound,
+    defeatSound,
+    rankUpSound,
+    chestOpenSound,
+    shieldBreakSound,
+    papyrusFlipSound,
+    chapterUnlockSound,
+  ];
+
   // Random number generator
   final _random = Random();
 
@@ -58,7 +89,8 @@ class SoundService {
     return assetPath == levelCompleteSound ||
         assetPath == rankUpSound ||
         assetPath == victorySound ||
-        assetPath == defeatSound;
+        assetPath == defeatSound ||
+        assetPath == chapterUnlockSound;
   }
 
   AudioPlayer _nextSfxPlayer() {
@@ -123,7 +155,7 @@ class SoundService {
     try {
       await _loopPlayer?.stop();
     } catch (e) {
-      // Ignore
+      debugPrint('Error stopping timer sound: $e');
     }
   }
 
@@ -132,6 +164,12 @@ class SoundService {
   Future<void> playTap() async => playSound(uiTapSound);
   Future<void> playBack() async => playSound(uiBackSound);
   Future<void> playAlert() async => playSound(uiAlertSound);
+
+  // --- Conquest Campaign Methods ---
+  Future<void> playChestOpen() async => playSound(chestOpenSound);
+  Future<void> playShieldBreak() async => playSound(shieldBreakSound);
+  Future<void> playPapyrusFlip() async => playSound(papyrusFlipSound);
+  Future<void> playChapterUnlock() async => playSound(chapterUnlockSound);
 
   // --- Multiplayer & Results Methods ---
   Future<void> playPlayerJoin() async => playSound(playerJoinSound);

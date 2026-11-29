@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/haptic_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/app_routes.dart';
 import '../../data/models/level_model.dart';
@@ -121,8 +122,9 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
                     const SizedBox(width: 16),
                     GestureDetector(
                       onTap: () {
-                         SoundService().playClick();
-                         Navigator.pop(context);
+                        unawaited(SoundService().playBack());
+                        unawaited(HapticService.instance.tap());
+                        Navigator.pop(context);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(12),

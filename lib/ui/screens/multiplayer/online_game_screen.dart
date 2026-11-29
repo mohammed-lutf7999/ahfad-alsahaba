@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../core/haptic_service.dart';
+import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/multiplayer_service.dart';
 import '../../../data/services/profile_service.dart';
@@ -120,6 +124,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
       );
     }
     if (!mounted) return;
+
+    if (summary.isWinner) {
+      unawaited(SoundService().playVictory());
+      unawaited(HapticService.instance.victoryPulse());
+    } else if (summary.isDraw) {
+      unawaited(SoundService().playLevelComplete());
+      unawaited(HapticService.instance.tap());
+    } else {
+      unawaited(SoundService().playDefeat());
+      unawaited(HapticService.instance.defeatPulse());
+    }
 
     final effectiveDelta = summary.trophiesDelta ??
         (summary.isDraw ? 5 : (summary.isWinner ? 25 : -12));
