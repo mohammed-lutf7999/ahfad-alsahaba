@@ -353,9 +353,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('Unified Version Bump is 1.2.1+23', () {
-      expect(AppConstants.appVersion, equals('1.2.1'));
-      expect(AppConstants.appBuildNumber, equals(23));
+    test('Unified Version Bump is 1.3.0+24', () {
+      expect(AppConstants.appVersion, equals('1.3.0'));
+      expect(AppConstants.appBuildNumber, equals(24));
     });
   });
 }

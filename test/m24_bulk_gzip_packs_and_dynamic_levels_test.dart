@@ -708,7 +708,10 @@ void main() {
     });
 
     test('Unified Version Bump is at least 1.2.0+22', () {
-      expect(AppConstants.appVersion.startsWith('1.2.'), isTrue);
+      expect(
+        RegExp(r'^1\.[2-9]\.\d+$').hasMatch(AppConstants.appVersion),
+        isTrue,
+      );
       expect(AppConstants.appBuildNumber, greaterThanOrEqualTo(22));
     });
   });

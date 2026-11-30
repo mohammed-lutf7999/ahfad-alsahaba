@@ -1,9 +1,9 @@
 # 🗺️ الدليل الشامل وخرائط الطريق التطويرية — مشروع «معركة أحفاد الصحابة»
 > **المسار الأساسي:** `docs/development_plans/`  
-> **تاريخ التحديث:** 24 نوفمبر 2026  
-> **الإصدار الحالي المستقر والمدمج على `main`:** `1.2.1+23` *(نسخة الإنتاج المنشورة سابقاً على Google Play: `1.1.0+21`، وحزمة `1.2.1+23` جاهزة للرفع)*  
+> **تاريخ التحديث:** 29 نوفمبر 2026  
+> **الإصدار الحالي المستقر والمدمج على `main`:** `1.3.0+24` *(نسخة الإنتاج السابقة على Google Play: `1.2.0+22`، وحزمة `1.3.0+24` مبنية وموقّعة وجاهزة للرفع الفوري مع تطبيق `025a/025b` حياً على Supabase)*  
 > **كبير المهندسين ومسؤول المعمارية:** م. محمد لطف  
-> **معيار الجودة والهندسة:** معايير التطوير العالمية لبيئات الإنتاج (Clean Architecture Plan 21 — Waves 1–4 مكتملة 100% + Zero-Lag Realtime + RLS Enterprise Security + `189/189` Tests + `0` Analyzer Issues).
+> **معيار الجودة والهندسة:** معايير التطوير العالمية لبيئات الإنتاج (Clean Architecture Plan 21 — Waves 1–4 + Plan 13 v2 Conquest Map 2.5D + 100% Theme Unification + Plan 15 Audio & Native Haptics + `239/239` Tests + `0` Analyzer Issues).
 
 ---
 
@@ -37,7 +37,9 @@
 | **📦 20** | **المستويات المرنة (`1–100`)، الاستيراد الجماعي لـ `JSON`، حزم `Gzip CDN`، `rotating_pool`، والتطابق الإداري الكامل من الجوال + تصدير CSV** | [`20_BULK_QUESTIONS_CDN_PACKS_DYNAMIC_LEVELS_AND_SCALING.md`](./20_BULK_QUESTIONS_CDN_PACKS_DYNAMIC_LEVELS_AND_SCALING.md) | **✅ مكتمل 100% ومطبّق حياً** | الترحيل `023` (`1.2.0+22` + `1.2.1+23`) |
 | **🌐 21 (W2)** | **الموجة الثانية من الكود النظيف: تفكيك `admin_web/` إلى `27` وحدة `Native ES Modules` وتحميل كسول لـ `8` تبويبات + `3` ملفات CSS** | [`21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md`](./21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md) | **✅ مدمجة في `main`** | `Gate 2`: Edge CDP `8/8`، `0` أخطاء (`0fa53f3`) |
 | **🧩 21 (W3)** | **الموجة الثالثة + التحصين الجنائي: تفكيك `MultiplayerService` و`OnlineMatchController` وكل الـ `45` ملف UI `> 400` سطر + تصفير التسريبات و`empty_catch`** | [`21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md`](./21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md) | **✅ مدمجة في `main`** | `Gate 3`: `0` UI `> 400`، `0` God Files، `189/189` (`1bbb465`) |
-| **🗄️ 21 (W4)** | **الموجة الرابعة والأخيرة (إتمام الخطة 21 بنسبة 100%): المولد الحتمي `tools/export_supabase_schema.py` + `supabase/schema/` (`8` ملفات + `FUNCTIONS_INDEX.md`) + `functions/_shared/cors_and_auth.ts` (باستثناء `privacy-policy`)** | [`21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md`](./21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md) | **✅ مدمجة في `main`** | `Gate 4`: `28` جدولاً، `34` سياسة RLS، `39` فهرساً، `8` مشغّلات، `87` دالة، `0` Overloads |
+| **🗄️ 21 (W4)** | **الموجة الرابعة والأخيرة (إتمام الخطة 21 بنسبة 100%): المولد الحتمي `tools/export_supabase_schema.py` + `supabase/schema/` (`8` ملفات + `FUNCTIONS_INDEX.md`) + `functions/_shared/cors_and_auth.ts` (باستثناء `privacy-policy`)** | [`21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md`](./21_CLEAN_ARCHITECTURE_REFACTORING_MASTER_PLAN.md) | **✅ مدمجة في `main`** | `Gate 4`: `29` جدولاً، `34` سياسة RLS، `40` فهرساً، `9` مشغّلات، `98` دالة، `0` Overloads |
+| **🗺️ 13 v2** | **خريطة الفتوحات التفاعلية الكبرى «طاولة القائد 2.5D» (`4` فصول • `40` مرحلة • `256` سؤالاً • `3` شيدرز • قارئ المخطوطات • تخطيط الهرم `1+2` • توحيد الثيمات `40/40` شاشة + إغلاق الثغرات الـ `12`)** | [`13_CONQUEST_MAP_AND_STORY_MODE.md`](./13_CONQUEST_MAP_AND_STORY_MODE.md) | **✅ مكتمل 100% ومطبّق حياً** | الترحيلان `025a/025b` (`1.3.0+24`) |
+| **🎵 15** | **الصوتيات المهيبة (`100%` خالية من المعازف) + محرك النبض الحسي الأصلي (`HapticService` + `MainActivity.kt` `VibratorManager`/`VibrationEffect`) + تحصين المودالات المعتمة `100%`** | [`15_VOCAL_ACOUSTICS_AND_HAPTICS.md`](./15_VOCAL_ACOUSTICS_AND_HAPTICS.md) | **✅ مكتمل 100% ومُدمج** | `M30` (`1.3.0+24`) |
 
 *(ملاحظة معمارية: تم استيعاب وتطوير المسودات السابقة للخطة 03 «ديوان الأحفاد» والخطة 07 «الكتائب والبطولات» بالكامل وتطبيقهما حياً ضمن الخطتين المكتملتين 10 و 11).*
 
@@ -47,14 +49,12 @@
 
 | # | اسم الخطة التطويرية المستهدفة | الملف التوثيقي | المحطة المقترحة | الترحيل القادم | الأولوية |
 | :-: | :--- | :--- | :--- | :---: | :---: |
-| **🚀 12** | **محرّك النمو الفيروسي وبطاقات النصر التفاعلية وودجت أندرويد 14/15 («مخطوطة اليوم»)** | [`12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md`](./12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md) | **`1.3.0+24`** *(التالي المقترح)* | — | 🔥 قصوى |
-| **🛡️ 17** | **موسوعة فلتر الأخلاق الديناميكي، تطوير الديوان (`v2`)، طلبات الصداقة، ودردشة الكتيبة والخاص** | [`17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md`](./17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md) | Milestone 25 | `024` | 🔥 قصوى |
-| **⚔️ 18** | **حوكمة الكتائب المتقدمة، صلاحيات القائد والنائب، محرك الاستقطاب والدعوات، والبطولات الداخلية** | [`18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md`](./18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md) | Milestone 26 | `025` | 🔴 عالية |
-| **💰 19** | **منظومة الدخل الحلال المستدام، اشتراكات «الفارس الملكي VIP»، زر الدعم، وتوافق Google Play** | [`19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md`](./19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md) | Milestone 27 | `026` | 🔥 سيادية |
-| **🗺️ 13** | **خريطة الفتوحات التفاعلية الكبرى (طور القصة التاريخي الملحمي من مكة إلى الأندلس)** | [`13_CONQUEST_MAP_AND_STORY_MODE.md`](./13_CONQUEST_MAP_AND_STORY_MODE.md) | Milestone 28 | `027` | 🔴 عالية |
-| **🏆 14** | **المواسم الهجرية التنافسية وخوارزمية التصفير الناعم وقاعة الشرف التذكارية** | [`14_SEASONS_AND_HALL_OF_FAME.md`](./14_SEASONS_AND_HALL_OF_FAME.md) | Milestone 29 | `028` | 🟠 استراتيجية |
-| **🎵 15** | **منظومة الهتافات الصوتية العربية الخالصة (بدون معازف) والنبض الحسي التكتيكي المزدوج** | [`15_VOCAL_ACOUSTICS_AND_HAPTICS.md`](./15_VOCAL_ACOUSTICS_AND_HAPTICS.md) | Milestone 30 | — | 🟡 تحسينية |
-| **📖 16** | **خزانة السيرة التفاعلية وتوسعة محرك «المعلم الحكيم» لمراجعة الأخطاء الذاتية** | [`16_SPACED_REPETITION_AND_LORE_VAULT.md`](./16_SPACED_REPETITION_AND_LORE_VAULT.md) | Milestone 31 | — | 🟢 تعليمية |
+| **🚀 12** | **محرّك النمو الفيروسي وبطاقات النصر التفاعلية وودجت أندرويد 14/15 («مخطوطة اليوم»)** | [`12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md`](./12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md) | **`1.3.1+25`** *(التالي المقترح)* | — | 🔥 قصوى |
+| **💰 19** | **منظومة الدخل الحلال المستدام، اشتراكات «الفارس الملكي VIP»، زر الدعم، وتوافق Google Play** | [`19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md`](./19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md) | **`1.4.0+26`** | `026` | 🔥 سيادية |
+| **🛡️ 17** | **موسوعة فلتر الأخلاق الديناميكي، تطوير الديوان (`v2`)، طلبات الصداقة، ودردشة الكتيبة والخاص** | [`17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md`](./17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md) | Milestone 31 | `027` | 🔥 قصوى |
+| **⚔️ 18** | **حوكمة الكتائب المتقدمة، صلاحيات القائد والنائب، محرك الاستقطاب والدعوات، والبطولات الداخلية** | [`18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md`](./18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md) | Milestone 32 | `028` | 🔴 عالية |
+| **🏆 14** | **المواسم الهجرية التنافسية وخوارزمية التصفير الناعم وقاعة الشرف التذكارية** | [`14_SEASONS_AND_HALL_OF_FAME.md`](./14_SEASONS_AND_HALL_OF_FAME.md) | Milestone 33 | `029` | 🟠 استراتيجية |
+| **📖 16** | **خزانة السيرة التفاعلية وتوسعة محرك «المعلم الحكيم» لمراجعة الأخطاء الذاتية** | [`16_SPACED_REPETITION_AND_LORE_VAULT.md`](./16_SPACED_REPETITION_AND_LORE_VAULT.md) | Milestone 34 | — | 🟢 تعليمية |
 
 ---
 
