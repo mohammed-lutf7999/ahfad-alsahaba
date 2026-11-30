@@ -9,6 +9,7 @@ import '../../data/models/achievement_model.dart';
 import '../../data/models/share_card_data_model.dart';
 import '../../data/services/achievement_service.dart';
 import '../../data/services/cms_cache_service.dart';
+import '../../data/services/daily_challenge_service.dart';
 import '../../data/services/profile_service.dart';
 import '../../data/services/progression_service.dart';
 import '../widgets/achievement_popup.dart';
@@ -112,6 +113,13 @@ class _ResultScreenState extends State<ResultScreen>
     );
 
     _startAnimations();
+    if (widget.correctAnswers > 0) {
+      unawaited(
+        DailyChallengeService.instance.recordGameplayProgress(
+          correctAnswers: widget.correctAnswers,
+        ),
+      );
+    }
   }
 
   void _initializeConfetti() {

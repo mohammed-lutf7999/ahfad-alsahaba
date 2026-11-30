@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_10y.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+
 import '../../core/app_routes.dart';
 import '../local/shared_prefs_service.dart';
 
@@ -24,29 +25,53 @@ class NotificationService {
     AppRoutes.knightsStore,
     AppRoutes.gloryRoad,
     AppRoutes.home,
+    AppRoutes.dailyChallenge,
+    AppRoutes.library,
+    AppRoutes.categories,
+    AppRoutes.conquestMap,
   };
 
-  // معرف القناة (محدث)
-  static const String _channelId = 'quiz_notifications_v3';
-  static const String _channelName = 'تحديثات المسابقة';
-  static const String _channelDescription = 'إشعارات وتنبيهات المسابقة الإسلامية';
+  static const String _channelId = 'quiz_notifications_v4';
+  static const String _channelName = 'أذكار وتحديات أحفاد الصحابة';
+  static const String _channelDescription =
+      'تنبيهات الأذكار ومقولات السلف وتحدي اليوم ومهام الأسبوع';
 
-  static final List<Map<String, String>> _notificationMessages = [
+  static const List<Map<String, String>> _dailySchedules = [
     {
-      'title': '🏆 حان وقت المسابقة!',
-      'body': 'هل أنت مستعد لتحدي جديد؟ افتح التطبيق الآن!',
+      'id': '101',
+      'hour': '8',
+      'minute': '30',
+      'title': '☀️ أذكار الصباح وقَبَس من السلف',
+      'body':
+          'أصبحنا وأصبح الملك لله — ابدأ يومك بذكر الله ومقولة مباركة من السلف الصالح في مكتبة الأحفاد.',
+      'payload': AppRoutes.library,
     },
     {
-      'title': '📚 وقت التعلم!',
-      'body': 'اختبر معلوماتك الإسلامية اليوم',
+      'id': '102',
+      'hour': '14',
+      'minute': '30',
+      'title': '⚡ تحدي اليوم الموحّد جاهز الآن!',
+      'body':
+          '10 أسئلة يومية متجددة يتنافس فيها الفرسان اليوم — افتح التحدي واحصد مكافأة الدنانير المضاعفة!',
+      'payload': AppRoutes.dailyChallenge,
     },
     {
-      'title': '⭐ تحدي اليوم',
-      'body': 'أسئلة جديدة بانتظارك، هيا نبدأ!',
+      'id': '103',
+      'hour': '18',
+      'minute': '30',
+      'title': '🌙 أذكار المساء وطمأنينة القلب',
+      'body':
+          '«سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ» — تصفّح أذكار المساء من المكتبة الآن.',
+      'payload': AppRoutes.library,
     },
     {
-      'title': '🎯 لا تفوت الفرصة',
-      'body': 'المسابقة الإسلامية تنتظرك',
+      'id': '104',
+      'hour': '21',
+      'minute': '0',
+      'title': '⚔️ حافظ على سلسلتك ومهام الأسبوع',
+      'body':
+          'لا تفوّت جولة الليلة ومهام الأسبوع الذهبية لفتح الصندوق الملكي ورفع رتبتك في مسار المجد!',
+      'payload': AppRoutes.dailyChallenge,
     },
   ];
 
@@ -58,27 +83,62 @@ class NotificationService {
     return _initFuture!;
   }
 
+  /// Resolves a timezone location matching the device's actual local UTC offset
+  /// so players worldwide receive reminders at their own local clock time.
+  @visibleForTesting
+  static tz.Location resolveDeviceTimeZoneLocation({Duration? deviceOffset}) {
+    final offset = deviceOffset ?? DateTime.now().timeZoneOffset;
+    final offsetMs = offset.inMilliseconds;
+    const preferredOrder = [
+      'Asia/Riyadh',
+      'Africa/Cairo',
+      'Asia/Dubai',
+      'Asia/Amman',
+      'Asia/Baghdad',
+      'Asia/Kuwait',
+      'Africa/Casablanca',
+      'Africa/Algiers',
+      'Africa/Tunis',
+      'Europe/Istanbul',
+      'Europe/London',
+      'Europe/Paris',
+      'America/New_York',
+      'Asia/Karachi',
+      'Asia/Jakarta',
+      'Asia/Kuala_Lumpur',
+      'UTC',
+    ];
+    for (final name in preferredOrder) {
+      final loc = tz.timeZoneDatabase.locations[name];
+      if (loc != null && loc.currentTimeZone.offset == offsetMs) {
+        return loc;
+      }
+    }
+    for (final loc in tz.timeZoneDatabase.locations.values) {
+      if (loc.currentTimeZone.offset == offsetMs) {
+        return loc;
+      }
+    }
+    return tz.timeZoneDatabase.locations['Asia/Riyadh'] ??
+        tz.getLocation('UTC');
+  }
+
   static Future<void> _initInternal() async {
     try {
       tz_data.initializeTimeZones();
-      const String timeZoneName = 'Asia/Riyadh';
-
       try {
-        tz.setLocalLocation(tz.getLocation(timeZoneName));
+        tz.setLocalLocation(resolveDeviceTimeZoneLocation());
       } catch (e) {
         debugPrint('TimeZone setting error: $e');
         tz.setLocalLocation(tz.getLocation('UTC'));
       }
 
-      // إعدادات التهيئة
       const androidSettings = AndroidInitializationSettings('launcher_icon');
-
       const iosSettings = DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,
         requestSoundPermission: true,
       );
-
       const initSettings = InitializationSettings(
         android: androidSettings,
         iOS: iosSettings,
@@ -96,13 +156,8 @@ class NotificationService {
         handleNotificationPayload(launchPayload);
       }
 
-      // إنشاء القناة بشكل صريح
       await _createNotificationChannel();
-
-      // طلب الأذونات
       await _requestPermissions();
-
-      // جدولة الإشعارات فقط إذا لم تكن مجدولة مسبقاً لتجنب تكرار مكالمات النظام
       await scheduleDailyNotifications();
 
       _isInitialized = true;
@@ -131,15 +186,15 @@ class NotificationService {
   static Future<void> _requestPermissions() async {
     try {
       final androidPlugin = _notifications
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
       if (androidPlugin != null) {
         await androidPlugin.requestNotificationsPermission();
       }
 
       final iosPlugin = _notifications
-          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-      
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>();
       if (iosPlugin != null) {
         await iosPlugin.requestPermissions(
           alert: true,
@@ -220,7 +275,7 @@ class NotificationService {
         777,
         title,
         body,
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
             _channelName,
@@ -228,8 +283,9 @@ class NotificationService {
             importance: Importance.max,
             priority: Priority.high,
             icon: 'launcher_icon',
+            styleInformation: BigTextStyleInformation(body),
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         payload: payload,
       );
@@ -239,36 +295,91 @@ class NotificationService {
   }
 
   static Future<void> scheduleDailyNotifications({bool force = false}) async {
+    if (!SharedPrefsService.getDailyNotificationsEnabled()) {
+      await cancelAllNotifications();
+      return;
+    }
     if (!force && SharedPrefsService.areDailyNotificationsScheduled()) {
       return;
     }
 
     await _notifications.cancelAll();
 
-    // جدولة 3 إشعارات يومية
-    await _scheduleNotificationAt(hour: 14, minute: 0, id: 101);
-    await _scheduleNotificationAt(hour: 17, minute: 0, id: 102);
-    await _scheduleNotificationAt(hour: 21, minute: 0, id: 103);
+    for (final item in _dailySchedules) {
+      await _scheduleDailySlot(
+        id: int.parse(item['id']!),
+        hour: int.parse(item['hour']!),
+        minute: int.parse(item['minute']!),
+        title: item['title']!,
+        body: item['body']!,
+        payload: item['payload']!,
+      );
+    }
+
+    // Weekly Friday Guild Battle & Weekly Quests reset reminder (Friday 15:00 local)
+    await _scheduleFridayReminder();
 
     await SharedPrefsService.setDailyNotificationsScheduled(true);
-    debugPrint('Daily notifications scheduled ✅');
+    debugPrint('Daily & Friday notifications scheduled (local timezone) ✅');
   }
 
-  static Future<void> _scheduleNotificationAt({
+  static Future<void> _scheduleDailySlot({
+    required int id,
     required int hour,
     required int minute,
-    required int id,
+    required String title,
+    required String body,
+    required String payload,
   }) async {
     try {
-      final random = Random();
-      final message = _notificationMessages[random.nextInt(_notificationMessages.length)];
       final scheduledTime = _nextInstanceOfTime(hour, minute);
-
       await _notifications.zonedSchedule(
         id,
-        message['title'],
-        message['body'],
+        title,
+        body,
         scheduledTime,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channelId,
+            _channelName,
+            channelDescription: _channelDescription,
+            importance: Importance.max,
+            priority: Priority.high,
+            icon: 'launcher_icon',
+            enableVibration: true,
+            playSound: true,
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: title,
+            ),
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: payload,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      debugPrint('Schedule daily slot error: $e');
+    }
+  }
+
+  static Future<void> _scheduleFridayReminder() async {
+    try {
+      var target = _nextInstanceOfTime(15, 0);
+      while (target.weekday != DateTime.friday) {
+        target = target.add(const Duration(days: 1));
+      }
+      const title = '🕌 جمعة مباركة • معركة الجمعة ومهام الأسبوع!';
+      const body =
+          'تجدّدت مهام الأسبوع الذهبية وانطلقت معركة الجمعة الكبرى — ادخل الميدان مع كتيبتك واحصد الدنانير!';
+      await _notifications.zonedSchedule(
+        105,
+        title,
+        body,
+        target,
         const NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
@@ -279,16 +390,18 @@ class NotificationService {
             icon: 'launcher_icon',
             enableVibration: true,
             playSound: true,
+            styleInformation: BigTextStyleInformation(body, contentTitle: title),
           ),
           iOS: DarwinNotificationDetails(),
         ),
+        payload: AppRoutes.guilds,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
     } catch (e) {
-      debugPrint('Schedule error: $e');
+      debugPrint('Schedule Friday reminder error: $e');
     }
   }
 
@@ -302,7 +415,6 @@ class NotificationService {
       hour,
       minute,
     );
-
     if (scheduledDate.isBefore(now)) {
       scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
@@ -316,11 +428,13 @@ class NotificationService {
 
   static Future<void> showTestNotification() async {
     try {
-      debugPrint('Sending test notification...');
+      const title = '✨ أذكار وتحدي اليوم — أحفاد الصحابة';
+      const body =
+          'نظام الإشعارات الذكية يعمل بنجاح بتوقيت جهازك المحلي! ⚔️';
       await _notifications.show(
-        999, 
-        'اختبار الإشعارات',
-        'نظام الإشعارات يعمل بنجاح! ✅',
+        999,
+        title,
+        body,
         const NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
@@ -329,9 +443,11 @@ class NotificationService {
             importance: Importance.max,
             priority: Priority.high,
             icon: 'launcher_icon',
-            fullScreenIntent: true,
+            styleInformation: BigTextStyleInformation(body, contentTitle: title),
           ),
+          iOS: DarwinNotificationDetails(),
         ),
+        payload: AppRoutes.dailyChallenge,
       );
     } catch (e) {
       debugPrint('Test notification failed: $e');

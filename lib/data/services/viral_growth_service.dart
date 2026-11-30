@@ -87,7 +87,7 @@ class ViralGrowthService {
       case 'quick-challenge':
       case 'quick_challenge':
       case 'daily':
-        return AppRoutes.categories;
+        return AppRoutes.dailyChallenge;
       case 'library':
       case 'azkar':
         return AppRoutes.library;

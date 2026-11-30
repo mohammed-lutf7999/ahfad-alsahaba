@@ -6,6 +6,7 @@ import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
 import '../../data/models/share_card_data_model.dart';
 import '../../data/services/cms_cache_service.dart';
+import '../../data/services/daily_challenge_service.dart';
 import '../../data/services/library_service.dart';
 import '../widgets/share_action_bottom_sheet.dart';
 
@@ -53,6 +54,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
     if (widget.sectionId != null && _activeItem.id.isNotEmpty) {
       CmsCacheService.instance.addListener(_onCmsUpdated);
     }
+    unawaited(DailyChallengeService.instance.recordGameplayProgress(libraryReads: 1));
   }
 
   void _onCmsUpdated() {
@@ -89,6 +91,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
     unawaited(SoundService().playPapyrusFlip());
     unawaited(HapticService.instance.tap());
     setState(() => _currentIndex = nextIndex);
+    unawaited(DailyChallengeService.instance.recordGameplayProgress(libraryReads: 1));
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0);
     }

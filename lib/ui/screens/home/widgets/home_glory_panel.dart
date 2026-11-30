@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../../core/app_routes.dart';
 import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_profile_model.dart';
+import '../../../../data/services/daily_challenge_service.dart';
 import '../../../../data/services/progression_service.dart';
 import '../../../widgets/glory_progress_bar.dart';
 import '../../glory/glory_road_screen.dart';
@@ -84,27 +86,76 @@ class HomeGloryPanel extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: Colors.amber.withValues(alpha: 0.4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      key: const ValueKey('home_daily_challenge_pill'),
+                      onTap: () async {
+                        SoundService().playClick();
+                        await Navigator.pushNamed(
+                          context,
+                          AppRoutes.dailyChallenge,
+                        );
+                        onRefresh();
+                      },
+                      child: Builder(
+                        builder: (_) {
+                          final habit =
+                              DailyChallengeService.instance.getState();
+                          final highlight = !habit.isTodayCompleted ||
+                              habit.unclaimedRewardsCount > 0;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: customTheme.sovereignAccent
+                                  .withValues(alpha: highlight ? 0.24 : 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: customTheme.sovereignAccent
+                                    .withValues(alpha: highlight ? 0.85 : 0.35),
+                              ),
+                            ),
+                            child: Text(
+                              highlight ? '⚡ تحدي اليوم' : '✓ مهام الأسبوع',
+                              style: TextStyle(
+                                color: customTheme.sovereignAccent,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Cairo',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '🏆 ${profile.trophies} كأس',
-                    style: const TextStyle(
-                      color: Colors.amberAccent,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Cairo',
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Colors.amber.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Text(
+                        '🏆 ${profile.trophies}',
+                        style: const TextStyle(
+                          color: Colors.amberAccent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

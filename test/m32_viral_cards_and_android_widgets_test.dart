@@ -162,11 +162,11 @@ void main() {
     test('resolveRouteForDeepLink routes sahaba:// targets accurately', () {
       expect(
         ViralGrowthService.resolveRouteForDeepLink('sahaba://quick-challenge'),
-        AppRoutes.categories,
+        AppRoutes.dailyChallenge,
       );
       expect(
         ViralGrowthService.resolveRouteForDeepLink('sahaba://daily'),
-        AppRoutes.categories,
+        AppRoutes.dailyChallenge,
       );
       expect(
         ViralGrowthService.resolveRouteForDeepLink('sahaba://library'),

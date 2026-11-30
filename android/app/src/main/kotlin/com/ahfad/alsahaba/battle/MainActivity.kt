@@ -5,16 +5,20 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.ahfad.alsahaba.battle.overlay.FloatingZikrConfig
+import com.ahfad.alsahaba.battle.overlay.FloatingZikrOverlayController
 import com.ahfad.alsahaba.battle.widget.DailyWisdomWidgetProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -24,6 +28,7 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val HAPTICS_CHANNEL = "com.ahfad.alsahaba.battle/haptics"
         private const val WIDGET_CHANNEL = "com.ahfad.alsahaba.battle/widget"
+        private const val OVERLAY_CHANNEL = "com.ahfad.alsahaba.battle/overlay"
     }
 
     private var widgetChannel: MethodChannel? = null
@@ -109,6 +114,53 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OVERLAY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "canDrawOverlays" -> {
+                        result.success(FloatingZikrConfig.canDrawOverlays(applicationContext))
+                    }
+                    "openOverlaySettings" -> {
+                        result.success(openOverlayPermissionSettings())
+                    }
+                    "syncSchedule" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val interval = call.argument<Number>("intervalMinutes")?.toInt() ?: 60
+                        FloatingZikrConfig.saveConfig(applicationContext, enabled, interval)
+                        if (enabled && FloatingZikrConfig.canDrawOverlays(applicationContext)) {
+                            FloatingZikrConfig.scheduleNext(applicationContext)
+                            result.success(true)
+                        } else {
+                            FloatingZikrConfig.cancelAll(applicationContext)
+                            result.success(false)
+                        }
+                    }
+                    "previewOverlay" -> {
+                        val shown = FloatingZikrOverlayController.showCapsule(
+                            context = applicationContext,
+                            forcePreview = true,
+                        )
+                        result.success(shown)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun openOverlayPermissionSettings(): Boolean {
+        return try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName"),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 

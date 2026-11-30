@@ -10,6 +10,7 @@ import '../../models/conquest/conquest_chapters_catalog.dart';
 import '../../models/conquest/conquest_models.dart';
 import '../../models/question_model.dart';
 import '../cms_cache_service.dart';
+import '../daily_challenge_service.dart';
 import '../profile_service.dart';
 import '../question_service.dart';
 
@@ -492,6 +493,12 @@ class ConquestCampaignService extends ChangeNotifier {
       };
       profile.unlockedItemIds = mergedInventory.toList();
       await ProfileService.instance.saveActiveProfile();
+      unawaited(
+        DailyChallengeService.instance.recordGameplayProgress(
+          correctAnswers: correctCount,
+          battlesWon: 1,
+        ),
+      );
     }
 
     await _persistLocal();

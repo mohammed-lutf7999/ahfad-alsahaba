@@ -13,6 +13,7 @@ import '../../data/services/profile_service.dart';
 import '../../data/services/quote_service.dart';
 import '../../data/services/viral_growth_service.dart';
 import 'admin_dashboard_screen.dart';
+import 'settings/floating_zikr_settings_sheet.dart';
 import 'settings/settings_dialogs.dart';
 import 'settings/settings_profile_card.dart';
 import 'settings/settings_tiles.dart';
@@ -264,6 +265,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               );
                             },
                           );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.auto_awesome_motion_rounded,
+                        title: 'كبسولة الذكر العائمة والإشعارات الذكية ✨',
+                        subtitle:
+                            'أذكار ومقولات تنبثق من يمين الشاشة (حتى والتطبيق مغلق) وتنبيهات يومية',
+                        color: accent,
+                        onTap: () {
+                          unawaited(HapticService.instance.tap());
+                          FloatingZikrSettingsSheet.show(context);
                         },
                       ),
                       const SizedBox(height: 12),

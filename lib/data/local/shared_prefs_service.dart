@@ -198,7 +198,9 @@ class SharedPrefsService {
   // ============ NOTIFICATIONS ============
 
   static const String _keyDailyNotificationsScheduled =
-      'daily_notifications_scheduled_v3';
+      'daily_notifications_scheduled_v4';
+  static const String _keyDailyNotificationsEnabled =
+      'daily_notifications_enabled';
 
   static bool areDailyNotificationsScheduled() {
     return _prefs?.getBool(_keyDailyNotificationsScheduled) ?? false;
@@ -207,6 +209,15 @@ class SharedPrefsService {
   static Future<void> setDailyNotificationsScheduled(bool scheduled) async {
     final prefs = await _instance;
     await prefs.setBool(_keyDailyNotificationsScheduled, scheduled);
+  }
+
+  static bool getDailyNotificationsEnabled() {
+    return _prefs?.getBool(_keyDailyNotificationsEnabled) ?? true;
+  }
+
+  static Future<void> setDailyNotificationsEnabled(bool enabled) async {
+    final prefs = await _instance;
+    await prefs.setBool(_keyDailyNotificationsEnabled, enabled);
   }
 
   // ============ APP CONTROL & PLAYER CODE CACHE ============
@@ -435,6 +446,54 @@ class SharedPrefsService {
     current[kindKey] = next;
     await prefs.setString(_keyViralShareCounts, jsonEncode(current));
     return next;
+  }
+
+  // ============ FLOATING ZIKR CAPSULE & DAILY/WEEKLY HABIT ENGINE ============
+
+  static const String _keyFloatingZikrEnabled = 'floating_zikr_enabled';
+  static const String _keyFloatingZikrInterval = 'floating_zikr_interval_minutes';
+  static const String _keyFloatingZikrPool = 'floating_zikr_pool_json';
+  static const String _keyInAppZikrEnabled = 'in_app_zikr_capsule_enabled';
+  static const String _keyDailyHabitState = 'daily_habit_state_json_v1';
+
+  static bool getFloatingZikrEnabled() =>
+      _prefs?.getBool(_keyFloatingZikrEnabled) ?? false;
+
+  static Future<void> setFloatingZikrEnabled(bool enabled) async {
+    final prefs = await _instance;
+    await prefs.setBool(_keyFloatingZikrEnabled, enabled);
+  }
+
+  static int getFloatingZikrIntervalMinutes() =>
+      (_prefs?.getInt(_keyFloatingZikrInterval) ?? 60).clamp(15, 360);
+
+  static Future<void> setFloatingZikrIntervalMinutes(int minutes) async {
+    final prefs = await _instance;
+    await prefs.setInt(_keyFloatingZikrInterval, minutes.clamp(15, 360));
+  }
+
+  static Future<void> saveFloatingZikrPoolJson(String json) async {
+    final prefs = await _instance;
+    await prefs.setString(_keyFloatingZikrPool, json);
+  }
+
+  static String? getFloatingZikrPoolJson() =>
+      _prefs?.getString(_keyFloatingZikrPool);
+
+  static bool getInAppZikrCapsuleEnabled() =>
+      _prefs?.getBool(_keyInAppZikrEnabled) ?? true;
+
+  static Future<void> setInAppZikrCapsuleEnabled(bool enabled) async {
+    final prefs = await _instance;
+    await prefs.setBool(_keyInAppZikrEnabled, enabled);
+  }
+
+  static String? getDailyHabitStateJson() =>
+      _prefs?.getString(_keyDailyHabitState);
+
+  static Future<void> saveDailyHabitStateJson(String json) async {
+    final prefs = await _instance;
+    await prefs.setString(_keyDailyHabitState, json);
   }
 
   static Future<SharedPreferences?> getRawPrefs() async => _instance;

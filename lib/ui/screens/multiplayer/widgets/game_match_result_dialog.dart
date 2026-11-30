@@ -6,6 +6,7 @@ import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/share_card_data_model.dart';
 import '../../../../data/services/app_control_service.dart';
+import '../../../../data/services/daily_challenge_service.dart';
 import '../../../../data/services/multiplayer_service.dart';
 import '../../../../data/services/profile_service.dart';
 import '../../../widgets/share_action_bottom_sheet.dart';
@@ -122,6 +123,11 @@ class _GameMatchResultDialogContentState
   void initState() {
     super.initState();
     _initRematchListener();
+    if (widget.isWinner) {
+      unawaited(
+        DailyChallengeService.instance.recordGameplayProgress(battlesWon: 1),
+      );
+    }
   }
 
   void _initRematchListener() {

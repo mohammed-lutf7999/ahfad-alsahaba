@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Opt-In Right-Edge Floating Zikr Capsule (user-enabled in Settings only, zero ads, zero FGS) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     
     <!-- Nearby Connections Permissions (Modern Android 12+ and Legacy Compatibility) -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -28,7 +30,9 @@
     <application
         android:label="معركة أحفاد الصحابة"
         android:name="${applicationName}"
-        android:icon="@mipmap/launcher_icon">
+        android:icon="@mipmap/launcher_icon"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -84,6 +88,16 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/daily_wisdom_widget_info" />
+        </receiver>
+        <!-- Opt-In Right-Edge Floating Zikr Capsule Alarm & Boot Receiver (zero permanent service) -->
+        <receiver
+            android:name=".overlay.FloatingZikrReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ahfad.alsahaba.battle.ACTION_SHOW_FLOATING_ZIKR" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
         <!-- Disable un-insetted legacy in-app WebViewActivity (all app links open externally) -->
         <activity

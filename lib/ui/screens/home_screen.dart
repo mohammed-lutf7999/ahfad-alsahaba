@@ -7,6 +7,7 @@ import '../../data/local/shared_prefs_service.dart';
 import '../../data/services/achievement_service.dart';
 import '../../data/services/app_control_service.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/floating_zikr_service.dart';
 import '../../data/services/notification_service.dart';
 import '../../data/services/profile_service.dart';
 import '../../data/services/progression_service.dart';
@@ -16,6 +17,7 @@ import '../../data/services/viral_growth_service.dart';
 import '../dialogs/app_control_dialogs.dart';
 import '../widgets/coach_mark_overlay.dart';
 import '../widgets/home_dynamic_event_banner.dart';
+import '../widgets/in_app_zikr_capsule.dart';
 import '../widgets/islamic_quote_card.dart';
 import '../widgets/navigation/royal_bottom_nav_bar.dart';
 import 'glory/glory_road_screen.dart';
@@ -192,6 +194,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    InAppZikrCapsule.dismissActive();
     ViralGrowthService.instance.detachHomeDeepLinkHandler();
     ProfileService.instance.removeListener(_onProfileChanged);
     ProgressionService.instance.removeListener(_onProfileChanged);
@@ -211,7 +214,11 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _refreshProfile() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (FloatingZikrService.instance.shouldAutoShowInAppCapsule()) {
+      InAppZikrCapsule.show(context);
+    }
   }
 
   Future<void> _handleBottomNavTap(int index) async {

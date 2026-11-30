@@ -20,6 +20,7 @@ import '../ui/screens/royal_inbox_screen.dart';
 import '../ui/screens/guilds/guild_dashboard_screen.dart';
 import '../ui/screens/live_arena/student_participant_screen.dart';
 import '../ui/screens/campaign/conquest_map_screen.dart';
+import '../ui/screens/daily/daily_challenge_hub_screen.dart';
 import '../data/models/app_control_models.dart';
 import '../data/models/player_profile_model.dart';
 import '../data/services/progression_service.dart';
@@ -46,6 +47,7 @@ class AppRoutes {
   static const String guilds = '/guilds';
   static const String liveArena = '/live-arena';
   static const String conquestMap = '/conquest-map';
+  static const String dailyChallenge = '/daily-challenge';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -146,6 +148,8 @@ class AppRoutes {
         return _slideRoute(const StudentParticipantScreen(), settings);
       case conquestMap:
         return _slideRoute(const ConquestMapScreen(), settings);
+      case dailyChallenge:
+        return _slideRoute(const DailyChallengeHubScreen(), settings);
       default:
         final rawName = settings.name ?? '';
         if (rawName.toLowerCase().startsWith('sahaba://')) {
