@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 04_app_control_events_and_inbox.sql (التحكم السحابي، الإصدارات، الأحداث، الإعلانات، والبريد الملكي)
--- Source: supabase/migrations/001..025 (28 migrations)
+-- Source: supabase/migrations/001..026 (29 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 0 RLS policies | 6 indexes | 0 triggers | 14 functions
 -- ============================================================================
@@ -99,6 +99,10 @@ ALTER TABLE public.app_release_config ENABLE ROW LEVEL SECURITY;
 --   [016_dynamic_cms_store_and_hardening.sql]
 ALTER TABLE public.app_release_config
     ADD COLUMN IF NOT EXISTS cms_version BIGINT NOT NULL DEFAULT 1 CHECK (cms_version >= 1);
+--   [026_library_bulk_cms.sql]
+ALTER TABLE public.app_release_config
+    ADD COLUMN IF NOT EXISTS library_full_resync_cms_version BIGINT NOT NULL DEFAULT 0
+        CHECK (library_full_resync_cms_version >= 0);
 
 -- Table: public.user_announcement_receipts (origin: 015_app_control_and_messages.sql)
 CREATE TABLE IF NOT EXISTS public.user_announcement_receipts (

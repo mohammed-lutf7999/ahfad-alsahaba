@@ -4,16 +4,68 @@ import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
+import '../../data/services/cms_cache_service.dart';
+import '../../data/services/library_service.dart';
 
-class ReadingScreen extends StatelessWidget {
+class ReadingScreen extends StatefulWidget {
   final LibraryItem item;
   final String sectionTitle;
+  final String? sectionId;
 
   const ReadingScreen({
     super.key,
     required this.item,
     required this.sectionTitle,
+    this.sectionId,
   });
+
+  @override
+  State<ReadingScreen> createState() => _ReadingScreenState();
+}
+
+class _ReadingScreenState extends State<ReadingScreen> {
+  late LibraryItem _activeItem;
+  late String _activeSectionTitle;
+  int _reloadSeq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeItem = widget.item;
+    _activeSectionTitle = widget.sectionTitle;
+    if (widget.sectionId != null && widget.item.id.isNotEmpty) {
+      CmsCacheService.instance.addListener(_onCmsUpdated);
+    }
+  }
+
+  void _onCmsUpdated() {
+    unawaited(_refreshArticleLive());
+  }
+
+  Future<void> _refreshArticleLive() async {
+    final seq = ++_reloadSeq;
+    final sections = await LibraryService.loadLibraryContent();
+    if (!mounted || seq != _reloadSeq) return;
+    for (final sec in sections) {
+      for (final candidate in sec.items) {
+        if (candidate.id == widget.item.id) {
+          setState(() {
+            _activeItem = candidate;
+            _activeSectionTitle = sec.title;
+          });
+          return;
+        }
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.sectionId != null && widget.item.id.isNotEmpty) {
+      CmsCacheService.instance.removeListener(_onCmsUpdated);
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +89,11 @@ class ReadingScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            sectionTitle,
+                            _activeSectionTitle,
                             style: TextStyle(color: accent, fontSize: 14),
                           ),
                           Text(
-                            item.title,
+                            _activeItem.title,
                             textAlign: TextAlign.right,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -103,10 +155,10 @@ class ReadingScreen extends StatelessWidget {
                           size: 40,
                           color: accent,
                         ),
-                        if (item.subtitle.trim().isNotEmpty) ...[
+                        if (_activeItem.subtitle.trim().isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Text(
-                            item.subtitle.trim(),
+                            _activeItem.subtitle.trim(),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: accent.withValues(alpha: 0.9),
@@ -118,7 +170,7 @@ class ReadingScreen extends StatelessWidget {
                         ],
                         const SizedBox(height: 20),
                         Text(
-                          item.content,
+                          _activeItem.content,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: customTheme.readingText,
@@ -128,7 +180,7 @@ class ReadingScreen extends StatelessWidget {
                             fontFamily: 'Cairo',
                           ),
                         ),
-                        if (item.sourceRef.trim().isNotEmpty) ...[
+                        if (_activeItem.sourceRef.trim().isNotEmpty) ...[
                           const SizedBox(height: 20),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -143,7 +195,7 @@ class ReadingScreen extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'المصدر: ${item.sourceRef.trim()}',
+                              'المصدر: ${_activeItem.sourceRef.trim()}',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: accent,

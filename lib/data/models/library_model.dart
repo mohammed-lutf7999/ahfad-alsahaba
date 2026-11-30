@@ -20,12 +20,15 @@ class LibraryItem {
   });
 
   factory LibraryItem.fromJson(Map<String, dynamic> json) {
+    final rawSub = json['subtitle'] ?? json['category'] ?? json['type'] ?? '';
+    final rawSrc =
+        json['source_ref'] ?? json['sourceRef'] ?? json['author'] ?? '';
     return LibraryItem(
       id: (json['id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
-      subtitle: (json['subtitle'] ?? '').toString(),
+      subtitle: rawSub.toString(),
       content: (json['content'] ?? '').toString(),
-      sourceRef: (json['source_ref'] ?? json['sourceRef'] ?? '').toString(),
+      sourceRef: rawSrc.toString(),
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 100,
       isVisible: (json['is_visible'] as bool?) ?? true,
     );

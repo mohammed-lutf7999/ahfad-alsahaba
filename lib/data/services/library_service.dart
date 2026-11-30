@@ -9,6 +9,9 @@ import 'cms_cache_service.dart';
 /// Loads built-in offline Library content and merges dynamic cloud section/article
 /// additions, edits, and visibility toggles cached in [CmsCacheService].
 class LibraryService {
+  @visibleForTesting
+  static String? assetJsonOverrideForTesting;
+
   static const Map<String, ({String title, IconData icon, int sortOrder})>
       _defaultSections = {
     'stories': (
@@ -53,6 +56,7 @@ class LibraryService {
   }) async {
     try {
       final String jsonString = rawAssetJsonOverride ??
+          assetJsonOverrideForTesting ??
           await rootBundle.loadString('assets/data/library/content.json');
       final Map<String, dynamic> data =
           json.decode(jsonString) as Map<String, dynamic>;
@@ -90,6 +94,13 @@ class LibraryService {
               final key = parsed.id.isNotEmpty
                   ? parsed.id
                   : '${sectionId}_base_$baseIdx';
+              final cloudOverride = cms.libraryItems[key];
+              if (cloudOverride != null &&
+                  cloudOverride.sectionId.isNotEmpty &&
+                  cloudOverride.sectionId != sectionId) {
+                baseIdx++;
+                continue;
+              }
               mergedItemsMap[key] = LibraryItem(
                 id: key,
                 title: parsed.title,

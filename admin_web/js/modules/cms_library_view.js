@@ -1,8 +1,13 @@
 import { escapeHtml, safeHexColor } from '../core/ui_utils.js';
+import { buildLibraryIconOptionsHtml } from './cms_library_bulk_view.js';
+
+const BUILTIN_SECTION_IDS = new Set(['stories', 'azkar', 'duas', 'hadith', 'wisdom', 'jokes', 'quran']);
 
 export function buildLibraryTemplate() {
   return `
     <section class="stack-md">
+      <div id="lib-bulk-importer-mount"></div>
+
       <div class="panel glass-card">
         <div class="panel-header-row">
           <h2 id="lib-sec-heading" class="panel-title">🗂️ قسم مكتبة (إضافة / تعديل)</h2>
@@ -22,15 +27,7 @@ export function buildLibraryTemplate() {
           <div class="form-row-3">
             <div class="form-group">
               <label class="field-label" for="lib-sec-icon">الأيقونة</label>
-              <select id="lib-sec-icon" class="input">
-                <option value="auto_stories_rounded">كتاب مفتوح</option>
-                <option value="mosque_rounded">مسجد</option>
-                <option value="menu_book_rounded">مصحف/كتاب</option>
-                <option value="history_edu_rounded">تاريخ وسيرة</option>
-                <option value="auto_awesome_rounded">نجم</option>
-                <option value="shield_rounded">درع</option>
-                <option value="emoji_events_rounded">كأس</option>
-              </select>
+              <select id="lib-sec-icon" class="input">${buildLibraryIconOptionsHtml()}</select>
             </div>
             <div class="form-group">
               <label class="field-label" for="lib-sec-color">اللون</label>
@@ -58,11 +55,14 @@ export function buildLibraryTemplate() {
           <button id="btn-reset-lib-item" class="btn btn-outline btn-sm" type="button">عنصر جديد</button>
         </div>
         <form id="lib-item-form" class="stack-sm">
-          <input id="lib-item-id" type="hidden" />
-          <div class="form-row">
+          <div class="form-row-3">
             <div class="form-group">
               <label class="field-label" for="lib-item-section">القسم التابع له</label>
               <select id="lib-item-section" class="input"></select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="lib-item-id">المعرّف (اختياري / مثل s1 لتعديل مدمج)</label>
+              <input id="lib-item-id" class="input ltr-input" type="text" placeholder="تلقائي أو s1" pattern="[a-zA-Z0-9_-]{2,80}" />
             </div>
             <div class="form-group">
               <label class="field-label" for="lib-item-sort">الترتيب</label>
@@ -107,9 +107,12 @@ export function buildLibraryTemplate() {
       <div class="panel glass-card">
         <div class="panel-header-row">
           <h2 class="panel-title">📄 عناصر المكتبة السحابية</h2>
-          <select id="lib-filter-section" class="input compact-select">
-            <option value="">كل الأقسام</option>
-          </select>
+          <div class="record-actions">
+            <button id="btn-lib-open-browser" class="btn btn-outline btn-sm" type="button">📑 المتصفح الكامل</button>
+            <select id="lib-filter-section" class="input compact-select">
+              <option value="">كل الأقسام</option>
+            </select>
+          </div>
         </div>
         <div id="lib-items-list" class="items-list"></div>
       </div>
@@ -123,17 +126,22 @@ export function renderLibrarySectionsHtml(sections) {
     .map((sec) => {
       const vis = sec.is_visible !== false;
       const hex = safeHexColor(sec.color_hex, '#D4AF37');
+      const isCustom = !BUILTIN_SECTION_IDS.has(sec.id);
+      const visCount = sec.visible_items_count ?? sec.items_count ?? 0;
+      const hidCount = sec.hidden_items_count ?? 0;
       return `
         <article class="record-card" style="border-right:3px solid ${hex};">
           <div class="record-top">
             <div class="record-actions">
               <strong>${escapeHtml(sec.title)}</strong>
               <span class="code-tag">${escapeHtml(sec.id)}</span>
-              <span class="muted-text">• ${escapeHtml(sec.items_count ?? 0)} عنصر</span>
+              <span class="muted-text">• ${escapeHtml(visCount)} مرئي${hidCount > 0 ? ` / ${escapeHtml(hidCount)} مخفي` : ''}</span>
             </div>
             <div class="record-actions">
               <span class="${vis ? 'badge-visible' : 'badge-hidden'}">${vis ? 'مرئي' : 'مخفي'}</span>
+              <button class="btn btn-outline btn-sm" type="button" data-export-lib-sec="${escapeHtml(sec.id)}">JSON</button>
               <button class="btn btn-outline btn-sm" type="button" data-edit-lib-sec="${escapeHtml(sec.id)}">تعديل</button>
+              ${isCustom ? `<button class="btn btn-danger-outline btn-sm" type="button" data-delete-lib-sec="${escapeHtml(sec.id)}">حذف</button>` : ''}
               <label class="switch">
                 <input type="checkbox" data-vis-lib-sec="${escapeHtml(sec.id)}" ${vis ? 'checked' : ''} />
                 <span class="slider"></span>
@@ -157,11 +165,13 @@ export function renderLibraryItemsHtml(items) {
           <div class="record-top">
             <div class="record-actions">
               <span class="badge-pill">${escapeHtml(item.section_id)}</span>
+              <span class="code-tag">${escapeHtml(item.id)}</span>
               <strong>${escapeHtml(item.title)}</strong>
             </div>
             <div class="record-actions">
               <span class="${vis ? 'badge-visible' : 'badge-hidden'}">${vis ? 'مرئي' : 'مخفي'}</span>
               <button class="btn btn-outline btn-sm" type="button" data-edit-lib-item="${escapeHtml(item.id)}">تعديل</button>
+              <button class="btn btn-danger-outline btn-sm" type="button" data-delete-lib-item="${escapeHtml(item.id)}">حذف</button>
               <label class="switch">
                 <input type="checkbox" data-vis-lib-item="${escapeHtml(item.id)}" ${vis ? 'checked' : ''} />
                 <span class="slider"></span>

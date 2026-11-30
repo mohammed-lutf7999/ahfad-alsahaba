@@ -4,17 +4,70 @@ import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
+import '../../data/services/cms_cache_service.dart';
+import '../../data/services/library_service.dart';
 import 'reading_screen.dart';
 
-class ContentListScreen extends StatelessWidget {
+class ContentListScreen extends StatefulWidget {
   final LibrarySection section;
 
   const ContentListScreen({super.key, required this.section});
 
   @override
+  State<ContentListScreen> createState() => _ContentListScreenState();
+}
+
+class _ContentListScreenState extends State<ContentListScreen> {
+  late LibrarySection _activeSection;
+  int _reloadSeq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeSection = widget.section;
+    CmsCacheService.instance.addListener(_onCmsUpdated);
+  }
+
+  void _onCmsUpdated() {
+    unawaited(_refreshSectionLive());
+  }
+
+  Future<void> _refreshSectionLive() async {
+    final seq = ++_reloadSeq;
+    final sections = await LibraryService.loadLibraryContent();
+    if (!mounted || seq != _reloadSeq) return;
+    final updated = sections.cast<LibrarySection?>().firstWhere(
+          (s) => s?.id == widget.section.id,
+          orElse: () => null,
+        );
+    setState(() {
+      if (updated != null) {
+        _activeSection = updated;
+      } else {
+        _activeSection = LibrarySection(
+          id: _activeSection.id,
+          title: _activeSection.title,
+          icon: _activeSection.icon,
+          items: const [],
+          accentColor: _activeSection.accentColor,
+          sortOrder: _activeSection.sortOrder,
+          isVisible: false,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    CmsCacheService.instance.removeListener(_onCmsUpdated);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final customTheme = AppCustomTheme.of(context);
     final accent = customTheme.sovereignAccent;
+    final items = _activeSection.items;
 
     return Scaffold(
       backgroundColor: customTheme.deepBackground,
@@ -30,7 +83,7 @@ class ContentListScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        section.title,
+                        _activeSection.title,
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: accent,
@@ -78,61 +131,96 @@ class ContentListScreen extends StatelessWidget {
                       top: BorderSide(color: customTheme.borderSubtle),
                     ),
                   ),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: section.items.length,
-                    itemBuilder: (context, index) {
-                      final item = section.items[index];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: customTheme.surfaceCard.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(15),
-                          border: Border.all(color: customTheme.borderSubtle),
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 8,
-                          ),
-                          title: Text(
-                            item.title,
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: customTheme.readingText,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                  child: items.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              'لا يوجد محتوى متاح في هذا القسم حالياً',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: customTheme.textMuted,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                          trailing: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.15),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 14,
-                              color: accent,
-                            ),
-                          ),
-                          onTap: () {
-                            unawaited(SoundService().playPapyrusFlip());
-                            unawaited(HapticService.instance.tap());
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ReadingScreen(
-                                  item: item,
-                                  sectionTitle: section.title,
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(20),
+                          itemCount: items.length,
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            final sub = item.subtitle.trim();
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              decoration: BoxDecoration(
+                                color: customTheme.surfaceCard
+                                    .withValues(alpha: 0.8),
+                                borderRadius: BorderRadius.circular(15),
+                                border:
+                                    Border.all(color: customTheme.borderSubtle),
+                              ),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 8,
                                 ),
+                                title: Text(
+                                  item.title,
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    color: customTheme.readingText,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                subtitle: sub.isNotEmpty
+                                    ? Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                          sub,
+                                          textAlign: TextAlign.right,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: accent.withValues(alpha: 0.85),
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                                trailing: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: accent.withValues(alpha: 0.15),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    size: 14,
+                                    color: accent,
+                                  ),
+                                ),
+                                onTap: () {
+                                  unawaited(SoundService().playPapyrusFlip());
+                                  unawaited(HapticService.instance.tap());
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => ReadingScreen(
+                                        item: item,
+                                        sectionTitle: _activeSection.title,
+                                        sectionId: _activeSection.id,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             );
                           },
                         ),
-                      );
-                    },
-                  ),
                 ),
               ),
             ],

@@ -2,13 +2,21 @@ import { refreshAudit, refreshOverview, toggleEntityVisibility } from '../core/a
 import { broadcastWebControlPing } from '../core/rest_broadcast.js';
 import { getSupabase } from '../core/supabase_client.js';
 import { escapeHtml, safeHexColor, showToast } from '../core/ui_utils.js';
+import { syncLibraryBrowserMeta } from './cms_library_browser.js';
+import { exportLibraryJson, mountLibraryBulk, syncLibraryBulkSections } from './cms_library_bulk.js';
 import {
   buildLibraryTemplate,
   renderLibraryItemsHtml,
   renderLibrarySectionsHtml,
 } from './cms_library_view.js';
 
-const state = { mounted: false, sections: [], items: [] };
+const state = {
+  mounted: false,
+  sections: [],
+  items: [],
+  hiddenBuiltins: [],
+  onOpenBrowser: null,
+};
 
 function populateSelects() {
   const itemSecSel = document.getElementById('lib-item-section');
@@ -29,6 +37,68 @@ function populateSelects() {
     '<option value="">كل الأقسام</option>' +
     state.sections.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('');
   filterSel.value = prevFilter;
+
+  syncLibraryBulkSections(state.sections);
+  syncLibraryBrowserMeta(state.sections, state.hiddenBuiltins);
+}
+
+export function fillLibraryItemForm(item) {
+  if (!item) return;
+  document.getElementById('lib-item-id').value = item.id ?? '';
+  document.getElementById('lib-item-section').value = item.section_id ?? '';
+  document.getElementById('lib-item-title').value = item.title ?? '';
+  document.getElementById('lib-item-subtitle').value = item.subtitle ?? '';
+  document.getElementById('lib-item-content').value = item.content ?? '';
+  document.getElementById('lib-item-source').value = item.source_ref ?? '';
+  document.getElementById('lib-item-sort').value = item.sort_order ?? 10;
+  document.getElementById('lib-item-visible').checked = item.is_visible !== false;
+  document.getElementById('lib-item-heading').textContent = `✏️ تعديل بطاقة: ${item.title}`;
+  document.getElementById('lib-item-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function handleDeleteCustomSection(secId) {
+  const client = getSupabase();
+  if (!client) return;
+  const sec = state.sections.find((s) => s.id === secId);
+  const count = Number(sec?.items_count || 0);
+  const msg = count > 0
+    ? `هل تريد حذف القسم المخصص (${sec?.title || secId}) مع جميع عناصره السحابية (${count}) نهائياً؟`
+    : `هل تريد حذف القسم المخصص (${sec?.title || secId}) نهائياً؟`;
+  if (!window.confirm(msg)) return;
+
+  try {
+    const { error } = await client.rpc('admin_delete_library_section', {
+      p_section_id: secId,
+      p_delete_items: true,
+    });
+    if (error) throw error;
+    showToast(`تم حذف القسم (${secId}) بنجاح ✅`);
+    broadcastWebControlPing('ALL');
+    await Promise.all([loadLibraryContent(), refreshOverview(), refreshAudit()]);
+  } catch (err) {
+    showToast(`تعذر حذف القسم: ${err?.message || err}`, true);
+  }
+}
+
+async function handleDeleteSingleItem(itemId) {
+  const client = getSupabase();
+  if (!client) return;
+  if (!window.confirm('هل أنت متأكد من الحذف النهائي لهذا العنصر السحابي؟ سيختفي فوراً من أجهزة اللاعبين.')) {
+    return;
+  }
+  try {
+    const { error } = await client.rpc('admin_bulk_manage_library_items', {
+      p_action: 'delete',
+      p_item_ids: [itemId],
+      p_target_section_id: null,
+    });
+    if (error) throw error;
+    showToast('تم حذف العنصر بنجاح ✅');
+    broadcastWebControlPing('ALL');
+    await Promise.all([loadLibraryContent(), refreshOverview(), refreshAudit()]);
+  } catch (err) {
+    showToast(`فشل حذف العنصر: ${err?.message || err}`, true);
+  }
 }
 
 function renderSections() {
@@ -53,6 +123,14 @@ function renderSections() {
     });
   });
 
+  listEl.querySelectorAll('button[data-export-lib-sec]').forEach((btn) => {
+    btn.addEventListener('click', () => exportLibraryJson(btn.dataset.exportLibSec));
+  });
+
+  listEl.querySelectorAll('button[data-delete-lib-sec]').forEach((btn) => {
+    btn.addEventListener('click', () => handleDeleteCustomSection(btn.dataset.deleteLibSec));
+  });
+
   listEl.querySelectorAll('input[data-vis-lib-sec]').forEach((input) => {
     input.addEventListener('change', () => {
       toggleEntityVisibility('library_section', input.dataset.visLibSec, input.checked, loadLibraryContent);
@@ -67,17 +145,12 @@ function renderItems() {
   listEl.querySelectorAll('button[data-edit-lib-item]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const item = state.items.find((i) => i.id === btn.dataset.editLibItem);
-      if (!item) return;
-      document.getElementById('lib-item-id').value = item.id;
-      document.getElementById('lib-item-section').value = item.section_id ?? '';
-      document.getElementById('lib-item-title').value = item.title ?? '';
-      document.getElementById('lib-item-subtitle').value = item.subtitle ?? '';
-      document.getElementById('lib-item-content').value = item.content ?? '';
-      document.getElementById('lib-item-source').value = item.source_ref ?? '';
-      document.getElementById('lib-item-sort').value = item.sort_order ?? 10;
-      document.getElementById('lib-item-visible').checked = item.is_visible !== false;
-      document.getElementById('lib-item-heading').textContent = `✏️ تعديل بطاقة: ${item.title}`;
+      fillLibraryItemForm(item);
     });
+  });
+
+  listEl.querySelectorAll('button[data-delete-lib-item]').forEach((btn) => {
+    btn.addEventListener('click', () => handleDeleteSingleItem(btn.dataset.deleteLibItem));
   });
 
   listEl.querySelectorAll('input[data-vis-lib-item]').forEach((input) => {
@@ -158,8 +231,9 @@ async function handleSaveItem(e) {
   }
 }
 
-export function mountLibrary(container) {
+export function mountLibrary(container, { onOpenBrowser } = {}) {
   if (state.mounted || !container) return;
+  state.onOpenBrowser = onOpenBrowser || null;
   container.innerHTML = buildLibraryTemplate();
   state.mounted = true;
 
@@ -168,8 +242,13 @@ export function mountLibrary(container) {
   document.getElementById('lib-filter-section').addEventListener('change', loadLibraryContent);
   document.getElementById('btn-reset-lib-sec').addEventListener('click', resetSectionForm);
   document.getElementById('btn-reset-lib-item').addEventListener('click', resetItemForm);
+  document.getElementById('btn-lib-open-browser').addEventListener('click', () => state.onOpenBrowser?.());
   document.getElementById('lib-sec-color-picker').addEventListener('input', (e) => {
     document.getElementById('lib-sec-color').value = e.target.value.toUpperCase();
+  });
+
+  mountLibraryBulk(document.getElementById('lib-bulk-importer-mount'), {
+    onMutated: loadLibraryContent,
   });
 }
 
@@ -184,6 +263,7 @@ export async function loadLibraryContent() {
   }
   state.sections = Array.isArray(data?.sections) ? data.sections : [];
   state.items = Array.isArray(data?.items) ? data.items : [];
+  state.hiddenBuiltins = Array.isArray(data?.hidden_builtin_items) ? data.hidden_builtin_items : [];
   populateSelects();
   renderSections();
   renderItems();

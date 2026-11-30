@@ -711,6 +711,19 @@ class CmsCacheSnapshot {
       mergedCats,
     );
 
+    final mergedLibItems =
+        Map<String, DynamicLibraryItemData>.from(libraryItems)
+          ..addAll(incoming.libraryItems);
+    final rawDeletedLibIds = rpcResult['deleted_library_item_ids'];
+    if (rawDeletedLibIds is List) {
+      for (final rawId in rawDeletedLibIds) {
+        final delId = rawId.toString().trim();
+        if (delId.isNotEmpty) {
+          mergedLibItems.remove(delId);
+        }
+      }
+    }
+
     return CmsCacheSnapshot(
       cmsVersion: nextVersion,
       cacheSchemaVersion: currentCacheSchemaVersion,
@@ -719,8 +732,7 @@ class CmsCacheSnapshot {
       librarySections:
           Map<String, DynamicLibrarySectionData>.from(librarySections)
             ..addAll(incoming.librarySections),
-      libraryItems: Map<String, DynamicLibraryItemData>.from(libraryItems)
-        ..addAll(incoming.libraryItems),
+      libraryItems: mergedLibItems,
       quizCategories: mergedCats,
       quizQuestions: prunedQuestions,
       syncedAt: nowUtc,

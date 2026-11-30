@@ -4,6 +4,7 @@ import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
+import '../../data/services/app_control_service.dart';
 import '../../data/services/cms_cache_service.dart';
 import '../../data/services/library_service.dart';
 import 'content_list_screen.dart';
@@ -25,6 +26,12 @@ class _LibraryScreenState extends State<LibraryScreen>
     super.initState();
     _libraryData = LibraryService.loadLibraryContent();
     CmsCacheService.instance.addListener(_reloadLibrary);
+    final serverCmsVer = AppControlService.instance.snapshot.cmsVersion;
+    unawaited(
+      CmsCacheService.instance.syncIfNeeded(
+        serverCmsVersion: serverCmsVer > 0 ? serverCmsVer : 1,
+      ),
+    );
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -203,11 +210,13 @@ class _LibraryScreenState extends State<LibraryScreen>
                           return AnimatedBuilder(
                             animation: _animationController,
                             builder: (context, child) {
-                              final delay = index * 0.1;
-                              final animValue = Curves.easeOutCubic.transform(
-                                (_animationController.value - delay)
-                                    .clamp(0.0, 1.0),
-                              );
+                              final delay = (index * 0.06).clamp(0.0, 0.55);
+                              final progress =
+                                  ((_animationController.value - delay) /
+                                          (1.0 - delay))
+                                      .clamp(0.0, 1.0);
+                              final animValue =
+                                  Curves.easeOutCubic.transform(progress);
                               return Transform.translate(
                                 offset: Offset(0, 50 * (1 - animValue)),
                                 child: Opacity(
@@ -260,6 +269,7 @@ class _LibrarySectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = customTheme.sovereignAccent;
+    final iconAccent = section.accentColor ?? accent;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -284,9 +294,9 @@ class _LibrarySectionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: customTheme.backgroundGradient,
-                border: Border.all(color: accent.withValues(alpha: 0.55)),
+                border: Border.all(color: iconAccent.withValues(alpha: 0.65)),
               ),
-              child: Icon(section.icon, color: accent, size: 28),
+              child: Icon(section.icon, color: iconAccent, size: 28),
             ),
             const SizedBox(height: 12),
             Text(
