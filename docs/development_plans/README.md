@@ -50,7 +50,7 @@
 
 | # | اسم الخطة التطويرية المستهدفة | الملف التوثيقي | المحطة المقترحة | الترحيل القادم | الأولوية |
 | :-: | :--- | :--- | :--- | :---: | :---: |
-| **🚀 12** | **محرّك النمو الفيروسي وبطاقات النصر التفاعلية وودجت أندرويد 14/15/16 («مخطوطة اليوم»)** | [`12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md`](./12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md) | **`1.3.1+25`** *(مكتمل ومختبر على `feat/plan-12-viral-cards-and-widgets`)* | — | 🔥 قصوى |
+| **🚀 12+** | **محرّك النمو الفيروسي (بطاقات `7` مواضع + ودجت أندرويد «مخطوطة اليوم») + الكبسولة العائمة للأذكار ومقولات السلف (`Android 8–16` + داخل التطبيق) + الإشعارات بالتوقيت المحلي + طور «تحدي اليوم الموحّد ومهام الأسبوع» + تحصين Manifest وحذف `screenshot`** | [`12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md`](./12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md) | **`1.3.1+25`** *(مكتمل ومحقّق `100%` على `feat/plan-12-viral-cards-and-widgets` — `265/265` اختباراً + Kotlin SDK 36)* | — | 🔥 قصوى |
 | **💰 19** | **منظومة الدخل الحلال المستدام، اشتراكات «الفارس الملكي VIP»، زر الدعم، وتوافق Google Play** | [`19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md`](./19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md) | **`1.4.0+26`** | `027` | 🔥 سيادية |
 | **🛡️ 17** | **موسوعة فلتر الأخلاق الديناميكي، تطوير الديوان (`v2`)، طلبات الصداقة، ودردشة الكتيبة والخاص** | [`17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md`](./17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md) | Milestone 33 | `028` | 🔥 قصوى |
 | **⚔️ 18** | **حوكمة الكتائب المتقدمة، صلاحيات القائد والنائب، محرك الاستقطاب والدعوات، والبطولات الداخلية** | [`18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md`](./18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md) | Milestone 34 | `029` | 🔴 عالية |

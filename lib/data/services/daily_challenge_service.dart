@@ -173,7 +173,7 @@ class DailyChallengeService extends ChangeNotifier {
 
     for (var slot = 0; slot < dailyQuestionCount * 3 && result.length < dailyQuestionCount; slot++) {
       final cat = _dailyCategories[(seed + slot) % _dailyCategories.length];
-      final level = 1 + rng.nextInt(5);
+      final level = 1 + rng.nextInt(10);
       final qIdx = rng.nextInt(10);
       final q = await qs.loadQuestionBySpec(
         categoryId: cat,

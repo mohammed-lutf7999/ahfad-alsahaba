@@ -86,6 +86,7 @@ class HomeGloryPanel extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

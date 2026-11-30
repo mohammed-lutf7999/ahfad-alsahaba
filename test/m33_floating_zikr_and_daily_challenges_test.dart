@@ -15,6 +15,7 @@ import 'package:ahfad_alsahaba/data/services/floating_zikr_service.dart';
 import 'package:ahfad_alsahaba/data/services/notification_service.dart';
 import 'package:ahfad_alsahaba/data/services/profile_service.dart';
 import 'package:ahfad_alsahaba/ui/screens/daily/daily_challenge_hub_screen.dart';
+import 'package:ahfad_alsahaba/ui/screens/home/widgets/home_glory_panel.dart';
 import 'package:ahfad_alsahaba/ui/screens/settings/floating_zikr_settings_sheet.dart';
 import 'package:ahfad_alsahaba/ui/widgets/in_app_zikr_capsule.dart';
 
@@ -145,6 +146,27 @@ void main() {
       expect(friWeek, 'wk_2026-12-04');
     });
 
+    test('loadTodayQuestions loads 10 real distinct deterministic questions from bundled JSONs',
+        () async {
+      final d1 = DateTime(2026, 11, 30);
+      final d2 = DateTime(2026, 12, 1);
+
+      final q1a = await DailyChallengeService.instance.loadTodayQuestions(now: d1);
+      final q1b = await DailyChallengeService.instance.loadTodayQuestions(now: d1);
+      final q2 = await DailyChallengeService.instance.loadTodayQuestions(now: d2);
+
+      expect(q1a.length, DailyChallengeService.dailyQuestionCount);
+      expect(q1a.map((q) => q.id).toSet().length, 10);
+      expect(q1a.map((q) => q.id).toList(), equals(q1b.map((q) => q.id).toList()));
+      expect(q2.length, DailyChallengeService.dailyQuestionCount);
+      expect(q1a.map((q) => q.id).toList(), isNot(equals(q2.map((q) => q.id).toList())));
+      for (final q in q1a) {
+        expect(q.questionText.trim(), isNotEmpty);
+        expect(q.options.length, greaterThanOrEqualTo(2));
+        expect(q.correctAnswerIndex, inInclusiveRange(0, q.options.length - 1));
+      }
+    });
+
     test('completing daily challenge awards coins once, increments streak & unlocks weekly quests + grand chest',
         () async {
       final day1 = DateTime(2026, 11, 28, 10, 0);
@@ -237,6 +259,23 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('floating_zikr_preview_btn')), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      // Stress-test HomeGloryPanel at 360dp with maximum trophy count & daily pill
+      final highProfile = ProfileService.instance.activeProfile!;
+      highProfile.trophies = 99999;
+      await tester.pumpWidget(
+        _wrapRtl(
+          Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: HomeGloryPanel(profile: highProfile, onRefresh: () {}),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('home_daily_challenge_pill')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('InAppZikrCapsule slides in from right edge and dismisses cleanly',
@@ -292,11 +331,12 @@ void main() {
             .existsSync(),
         isTrue,
       );
-      expect(
-        File('android/app/src/main/kotlin/com/ahfad/alsahaba/battle/overlay/FloatingZikrOverlayController.kt')
-            .existsSync(),
-        isTrue,
-      );
+      final controllerSrc = File(
+        'android/app/src/main/kotlin/com/ahfad/alsahaba/battle/overlay/FloatingZikrOverlayController.kt',
+      ).readAsStringSync();
+      expect(controllerSrc, contains('capsuleWidthPx'));
+      expect(controllerSrc, contains('FLAG_NOT_FOCUSABLE'));
+      expect(controllerSrc, contains('removeViewImmediate'));
       expect(
         File('android/app/src/main/kotlin/com/ahfad/alsahaba/battle/overlay/FloatingZikrReceiver.kt')
             .existsSync(),

@@ -112,9 +112,12 @@ object FloatingZikrOverlayController {
                 WindowManager.LayoutParams.TYPE_PHONE
             }
 
-            val density = context.resources.displayMetrics.density
+            val dm = context.resources.displayMetrics
+            val density = dm.density
+            val capsuleWidthPx =
+                (286 * density).toInt().coerceAtMost((dm.widthPixels * 0.82f).toInt())
             val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
+                capsuleWidthPx,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 overlayType,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -127,7 +130,7 @@ object FloatingZikrOverlayController {
                 y = (118 * density).toInt()
             }
 
-            val slideOffsetPx = 310f * density
+            val slideOffsetPx = capsuleWidthPx + (24f * density)
             view.translationX = slideOffsetPx
             view.alpha = 0f
 
