@@ -381,5 +381,61 @@ class SharedPrefsService {
     );
   }
 
+  // ============ PLAN 12: DAILY WIDGET CACHE & LOCAL VIRAL STATS ============
+
+  static const String _keyWidgetQuoteTitle = 'cached_daily_quote_title';
+  static const String _keyWidgetQuoteText = 'cached_daily_quote_text';
+  static const String _keyWidgetQuoteAuthor = 'cached_daily_quote_author';
+  static const String _keyWidgetQuoteRef = 'cached_daily_quote_ref';
+  static const String _keyWidgetQuotesPool = 'cached_daily_quotes_pool';
+  static const String _keyViralShareCounts = 'viral_share_counts_json';
+
+  static Future<void> saveCachedDailyWidgetQuote({
+    required String title,
+    required String text,
+    required String author,
+    String reference = '',
+    String? poolJson,
+  }) async {
+    final prefs = await _instance;
+    await prefs.setString(_keyWidgetQuoteTitle, title.trim());
+    await prefs.setString(_keyWidgetQuoteText, text.trim());
+    await prefs.setString(_keyWidgetQuoteAuthor, author.trim());
+    await prefs.setString(_keyWidgetQuoteRef, reference.trim());
+    if (poolJson != null && poolJson.isNotEmpty) {
+      await prefs.setString(_keyWidgetQuotesPool, poolJson);
+    }
+  }
+
+  static String? getCachedDailyWidgetQuoteText() =>
+      _prefs?.getString(_keyWidgetQuoteText);
+
+  static String? getCachedDailyWidgetQuoteAuthor() =>
+      _prefs?.getString(_keyWidgetQuoteAuthor);
+
+  static Map<String, int> getViralShareCounts() {
+    final raw = _prefs?.getString(_keyViralShareCounts);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const {};
+      return {
+        for (final e in decoded.entries)
+          if (e.value is num) e.key.toString(): (e.value as num).toInt(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<int> incrementViralShareCount(String kindKey) async {
+    final prefs = await _instance;
+    final current = Map<String, int>.from(getViralShareCounts());
+    final next = (current[kindKey] ?? 0) + 1;
+    current[kindKey] = next;
+    await prefs.setString(_keyViralShareCounts, jsonEncode(current));
+    return next;
+  }
+
   static Future<SharedPreferences?> getRawPrefs() async => _instance;
 }

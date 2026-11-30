@@ -50,6 +50,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Plan 12: Deep Links from Home Screen AppWidget (sahaba://quick-challenge, sahaba://library) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sahaba" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
@@ -64,6 +71,19 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
+        </receiver>
+        <!-- Plan 12: Native Android Home Screen AppWidget («مخطوطة اليوم») -->
+        <receiver
+            android:name=".widget.DailyWisdomWidgetProvider"
+            android:exported="true"
+            android:label="@string/daily_wisdom_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.ahfad.alsahaba.battle.ACTION_NEXT_QUOTE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_wisdom_widget_info" />
         </receiver>
         <!-- Disable un-insetted legacy in-app WebViewActivity (all app links open externally) -->
         <activity

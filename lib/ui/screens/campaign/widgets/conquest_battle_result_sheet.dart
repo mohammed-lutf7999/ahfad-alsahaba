@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/conquest/conquest_models.dart';
+import '../../../../data/models/share_card_data_model.dart';
+import '../../../../data/services/profile_service.dart';
 import '../../../widgets/royal_coin_icon.dart';
+import '../../../widgets/share_action_bottom_sheet.dart';
 
 /// Post-battle result view for Conquest Campaign stages (victory, 3-shield boss
 /// defeat with 1-line Quick Correction Card, and instant «أعد الكرّة ⚔️»).
@@ -212,6 +215,52 @@ class ConquestBattleResultView extends StatelessWidget {
           ],
 
           const SizedBox(height: 20),
+          if (passed) ...[
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const ValueKey('conquest_share_victory_btn'),
+                onPressed: () {
+                  final prof = ProfileService.instance.activeProfile;
+                  ShareActionBottomSheet.show(
+                    context,
+                    ShareCardData.conquestVictory(
+                      stageTitle: stage.title,
+                      isBoss: stage.isBoss,
+                      stars: outcome.starsEarned,
+                      correctCount: correctCount,
+                      totalQuestions: totalQuestions,
+                      coinsAwarded: outcome.coinsAwarded,
+                      playerName: prof?.name ?? 'فارس الأحفاد',
+                      playerRank: prof?.effectiveTitle ?? '',
+                      unlockedTitle: outcome.newlyUnlockedTitle,
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFFFD700),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 8,
+                  ),
+                  side: const BorderSide(color: Color(0xFFFFD700), width: 1.4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.share_rounded, size: 19),
+                label: const Text(
+                  'شارك انتصارك وتحدَّ أصدقاءك ⚔️',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           SizedBox(
             height: 52,
             child: ElevatedButton(

@@ -12,6 +12,7 @@ import '../../data/services/profile_service.dart';
 import '../../data/services/progression_service.dart';
 import '../../data/services/quote_service.dart';
 import '../../data/services/royal_inbox_service.dart';
+import '../../data/services/viral_growth_service.dart';
 import '../dialogs/app_control_dialogs.dart';
 import '../widgets/coach_mark_overlay.dart';
 import '../widgets/home_dynamic_event_banner.dart';
@@ -91,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen>
       AchievementService.instance.reconcileAchievements();
       AppControlCoordinator.instance.markAppReadyForGates();
       NotificationService.flushPendingNavigation();
+      ViralGrowthService.instance.attachHomeDeepLinkHandler(context);
       AppControlService.instance.refreshTimedVisualState();
       unawaited(AppControlService.instance.syncPlayerDirectory());
       final showedGate = await AppControlCoordinator.instance.checkAndPresent(
@@ -190,25 +192,16 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    ViralGrowthService.instance.detachHomeDeepLinkHandler();
     ProfileService.instance.removeListener(_onProfileChanged);
     ProgressionService.instance.removeListener(_onProfileChanged);
     AchievementService.instance.removeListener(_onProfileChanged);
     AuthService().removeListener(_onProfileChanged);
-    AppControlService.instance.featureFlagsNotifier.removeListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.activeEventNotifier.removeListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.releaseConfigNotifier.removeListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.pendingAnnouncementsNotifier.removeListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.playerPermissionsNotifier.removeListener(
-      _onControlStateChanged,
-    );
+    AppControlService.instance.featureFlagsNotifier.removeListener(_onControlStateChanged);
+    AppControlService.instance.activeEventNotifier.removeListener(_onControlStateChanged);
+    AppControlService.instance.releaseConfigNotifier.removeListener(_onControlStateChanged);
+    AppControlService.instance.pendingAnnouncementsNotifier.removeListener(_onControlStateChanged);
+    AppControlService.instance.playerPermissionsNotifier.removeListener(_onControlStateChanged);
     _controller.dispose();
     super.dispose();
   }

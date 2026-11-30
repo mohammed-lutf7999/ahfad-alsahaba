@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:screenshot/screenshot.dart';
 import '../../core/app_constants.dart';
 import '../../core/app_theme.dart';
-import '../../core/share_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/achievement_model.dart';
+import '../../data/models/share_card_data_model.dart';
 import '../../data/services/achievement_service.dart';
+import '../../data/services/cms_cache_service.dart';
+import '../../data/services/profile_service.dart';
 import '../../data/services/progression_service.dart';
 import '../widgets/achievement_popup.dart';
 import '../widgets/particles/unified_particle_system.dart';
+import '../widgets/share_action_bottom_sheet.dart';
 import 'result/widgets/result_celebration_header.dart';
 import 'result/widgets/result_summary_card.dart';
 
@@ -49,7 +51,6 @@ class _ResultScreenState extends State<ResultScreen>
   late AnimationController _starsController;
   late AnimationController _starWobbleController;
 
-  final ScreenshotController _screenshotController = ScreenshotController();
   bool _isSharing = false;
 
   late Animation<double> _scoreAnimation;
@@ -224,27 +225,25 @@ class _ResultScreenState extends State<ResultScreen>
     if (_isSharing) return;
     SoundService().playClick();
     setState(() => _isSharing = true);
-
     try {
-      if (!await _cancellableDelay(const Duration(milliseconds: 100)) ||
-          !mounted) {
-        return;
-      }
-      final imageBytes = await _screenshotController.capture();
-      if (imageBytes != null) {
-        final text =
-            'لقد حققت نتيجة ممتازة في مسابقة أحفاد الصحابة!\n'
-            'النتيجة: ${widget.totalScore} نقطة\n'
-            'حمل التطبيق وتحداني الآن!';
-        await ShareService.shareImage(imageBytes, text);
-      }
+      final profile = ProfileService.instance.activeProfile;
+      final catName =
+          CmsCacheService.instance.getCategoryDisplayName(widget.categoryId);
+      await ShareActionBottomSheet.show(
+        context,
+        ShareCardData.soloQuiz(
+          categoryName: catName,
+          levelNumber: effectiveLevelNumber,
+          correctAnswers: widget.correctAnswers,
+          totalQuestions: widget.totalQuestions,
+          totalScore: widget.totalScore,
+          stars: stars,
+          playerName: profile?.name ?? 'فارس الأحفاد',
+          playerRank: profile?.effectiveTitle ?? '',
+        ),
+      );
     } catch (e) {
-      debugPrint('Error capturing screenshot: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حدث خطأ أثناء المشاركة')),
-        );
-      }
+      debugPrint('Error opening viral share sheet: $e');
     } finally {
       if (mounted) setState(() => _isSharing = false);
     }
@@ -280,13 +279,8 @@ class _ResultScreenState extends State<ResultScreen>
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(gradient: backgroundGradient),
-        child: Screenshot(
-          controller: _screenshotController,
-          child: Container(
-            decoration:
-                _isSharing ? BoxDecoration(gradient: backgroundGradient) : null,
-            child: Stack(
-              children: [
+        child: Stack(
+          children: [
                 if (isPassed)
                   RepaintBoundary(
                     child: CelebrationConfettiOverlay(
@@ -372,8 +366,6 @@ class _ResultScreenState extends State<ResultScreen>
                 ),
               ],
             ),
-          ),
-        ),
       ),
     );
   }

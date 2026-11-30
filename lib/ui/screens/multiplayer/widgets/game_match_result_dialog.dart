@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
+import '../../../../data/models/share_card_data_model.dart';
 import '../../../../data/services/app_control_service.dart';
 import '../../../../data/services/multiplayer_service.dart';
 import '../../../../data/services/profile_service.dart';
+import '../../../widgets/share_action_bottom_sheet.dart';
 import 'match_rewards_summary.dart';
 import 'rematch_action_bar.dart';
 
@@ -272,10 +274,44 @@ class _GameMatchResultDialogContentState
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: customTheme.borderAccent),
       ),
-      title: Text(
-        'انتهت المباراة!',
-        style: TextStyle(color: customTheme.textLight, fontFamily: 'Cairo'),
-        textAlign: TextAlign.center,
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const SizedBox(width: 36),
+          Expanded(
+            child: Text(
+              'انتهت المباراة!',
+              style: TextStyle(color: customTheme.textLight, fontFamily: 'Cairo'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          if (widget.isWinner)
+            IconButton(
+              key: const ValueKey('match_result_share_btn'),
+              tooltip: 'شارك انتصارك',
+              onPressed: () {
+                final prof = ProfileService.instance.activeProfile;
+                ShareActionBottomSheet.show(
+                  context,
+                  ShareCardData.onlineMatchWin(
+                    myScore: widget.myScore,
+                    opponentScore: widget.opponentScore,
+                    opponentName: widget.opponentName,
+                    trophyDelta: widget.effectiveDelta,
+                    playerName: prof?.name ?? 'فارس الأحفاد',
+                    playerRank: prof?.effectiveTitle ?? '',
+                  ),
+                );
+              },
+              icon: Icon(
+                Icons.share_rounded,
+                color: customTheme.sovereignAccent,
+                size: 22,
+              ),
+            )
+          else
+            const SizedBox(width: 36),
+        ],
       ),
       content: SingleChildScrollView(
         child: MatchRewardsSummary(

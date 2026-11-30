@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/quote_model.dart';
+import 'viral_growth_service.dart';
 
 List<Quote> _parseQuotesJson(String jsonString) {
   final Map<String, dynamic> jsonData =
@@ -49,12 +51,20 @@ class QuoteService {
     }
   }
 
-  /// اختيار 3 مقولات عشوائية
+  /// اختيار 3 مقولات عشوائية ومزامنة أولها مع ودجت «مخطوطة اليوم»
   void _selectDailyQuotes() {
     if (_allQuotes.isEmpty) return;
-    
+
     final shuffled = List<Quote>.from(_allQuotes)..shuffle(_random);
     _dailyQuotes = shuffled.take(3).toList();
+    if (_dailyQuotes.isNotEmpty) {
+      unawaited(
+        ViralGrowthService.instance.syncDailyQuoteToWidget(
+          _dailyQuotes.first,
+          pool: shuffled,
+        ),
+      );
+    }
   }
   
   /// الحصول على مقولات اليوم
