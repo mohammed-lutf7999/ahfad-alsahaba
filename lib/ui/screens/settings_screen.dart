@@ -10,6 +10,7 @@ import '../../data/models/app_control_models.dart';
 import '../../data/services/admin_service.dart';
 import '../../data/services/app_control_service.dart';
 import '../../data/services/profile_service.dart';
+import '../../data/services/quote_service.dart';
 import '../../data/services/viral_growth_service.dart';
 import 'admin_dashboard_screen.dart';
 import 'settings/settings_dialogs.dart';
@@ -274,6 +275,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: accent,
                         onTap: () async {
                           unawaited(HapticService.instance.tap());
+                          final daily = QuoteService.instance.dailyQuotes;
+                          if (daily.isNotEmpty) {
+                            await ViralGrowthService.instance
+                                .syncDailyQuoteToWidget(
+                              daily.first,
+                              pool: QuoteService.instance.allQuotes,
+                            );
+                          }
                           final ok = await ViralGrowthService.instance
                               .requestPinDailyWisdomWidget();
                           if (!context.mounted) return;

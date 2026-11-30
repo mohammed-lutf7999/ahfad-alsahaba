@@ -108,7 +108,9 @@ class ViralGrowthService {
     unawaited(initDeepLinkBridge());
     _liveRouteDispatcher = (route) {
       if (!context.mounted) return;
-      Navigator.of(context).pushNamed(route);
+      final nav = Navigator.of(context);
+      nav.popUntil((r) => r.isFirst);
+      nav.pushNamed(route);
     };
 
     final pending = _pendingDeepLinkUri;

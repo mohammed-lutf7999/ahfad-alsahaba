@@ -147,6 +147,10 @@ class AppRoutes {
       case conquestMap:
         return _slideRoute(const ConquestMapScreen(), settings);
       default:
+        final rawName = settings.name ?? '';
+        if (rawName.toLowerCase().startsWith('sahaba://')) {
+          return _fadeRoute(const SplashScreen(), settings);
+        }
         return MaterialPageRoute(
           builder: (_) => const Scaffold(
             body: SafeArea(child: Center(child: Text('صفحة غير موجودة'))),

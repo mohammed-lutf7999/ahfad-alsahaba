@@ -188,6 +188,12 @@ void main() {
       expect(ViralGrowthService.resolveRouteForDeepLink('sahaba://unknown'), isNull);
       expect(ViralGrowthService.resolveRouteForDeepLink(''), isNull);
       expect(ViralGrowthService.resolveRouteForDeepLink(null), isNull);
+
+      // Cold-start safety: AppRoutes must never emit "صفحة غير موجودة" for sahaba://
+      final deepRoute = AppRoutes.generateRoute(
+        const RouteSettings(name: 'sahaba://quick-challenge'),
+      );
+      expect(deepRoute, isA<PageRouteBuilder>());
     });
 
     test('syncDailyQuoteToWidget persists quote & pool and local share stats increment',
@@ -483,6 +489,7 @@ void main() {
       expect(mainActivity, contains('com.ahfad.alsahaba.battle/widget'));
       expect(mainActivity, contains('com.ahfad.alsahaba.battle/haptics'));
       expect(mainActivity, contains('override fun onNewIntent'));
+      expect(mainActivity, contains('override fun getInitialRoute'));
       expect(mainActivity, contains('updateWidget'));
       expect(mainActivity, contains('requestPinWidget'));
       expect(mainActivity, contains('getInitialDeepLink'));

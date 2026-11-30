@@ -51,6 +51,17 @@ class MainActivity : FlutterFragmentActivity() {
         captureDeepLinkFromIntent(intent, dispatchLive = true)
     }
 
+    override fun getInitialRoute(): String? {
+        // Prevent Flutter's default Navigator deep-linking from pushing raw
+        // `sahaba://...` URIs before SplashScreen finishes local-first boot;
+        // ViralGrowthService handles the captured URI cleanly via WIDGET_CHANNEL.
+        val scheme = intent?.data?.scheme
+        if (scheme != null && scheme.equals("sahaba", ignoreCase = true)) {
+            return "/"
+        }
+        return super.getInitialRoute()
+    }
+
     private fun captureDeepLinkFromIntent(intent: Intent?, dispatchLive: Boolean) {
         val uri = intent?.data ?: return
         if (!uri.scheme.equals("sahaba", ignoreCase = true)) return
