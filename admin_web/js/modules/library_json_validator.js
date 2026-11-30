@@ -1,4 +1,4 @@
-/* Pure JSON parser, validator & template builder for Dynamic Library Bulk CMS (026) */
+/* Pure JSON parser, validator & hierarchical template builder for Dynamic Library Bulk CMS (026) */
 
 const BUILTIN_SECTION_DEFAULTS = Object.freeze({
   stories: { title: 'قصص وعبر', icon_name: 'auto_stories_rounded', color_hex: '#D4AF37', sort_order: 10 },
@@ -43,7 +43,13 @@ function normalizeArabic(text) {
     .replace(/\s+/g, ' ');
 }
 
-function normalizeItem(raw, idx, sectionLabel, errors, warnings) {
+function extractSubSectionsArray(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const candidate = obj.sub_sections ?? obj.subSections ?? obj.groups ?? obj.categories;
+  return Array.isArray(candidate) ? candidate : null;
+}
+
+function normalizeItem(raw, idx, sectionLabel, errors, warnings, forcedSubtitle = '', baseSortOrder = 100) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     errors.push(`عنصر غير صالح في (${sectionLabel}) عند الفهرس ${idx + 1}.`);
     return null;
@@ -52,12 +58,13 @@ function normalizeItem(raw, idx, sectionLabel, errors, warnings) {
   const id = String(raw.id ?? '').trim();
   const title = String(raw.title ?? '').trim();
   const content = String(raw.content ?? '').trim();
-  const subtitle = String(raw.subtitle ?? raw.category ?? raw.type ?? '').trim();
+  const subtitle = forcedSubtitle || String(raw.subtitle ?? raw.category ?? raw.type ?? '').trim();
   const sourceRef = String(raw.source_ref ?? raw.sourceRef ?? raw.author ?? '').trim();
   const rawSort = raw.sort_order ?? raw.sortOrder;
-  const sortOrder = Number.isFinite(Number(rawSort)) && String(rawSort ?? '').trim() !== ''
-    ? Math.trunc(Number(rawSort))
-    : 100 + idx + 1;
+  const hasExplicitSort = Number.isFinite(Number(rawSort)) && String(rawSort ?? '').trim() !== '';
+  const sortOrder = forcedSubtitle
+    ? baseSortOrder + (hasExplicitSort ? Math.trunc(Number(rawSort)) : idx + 1)
+    : (hasExplicitSort ? Math.trunc(Number(rawSort)) : baseSortOrder + idx + 1);
   const rawVis = raw.is_visible !== undefined ? raw.is_visible : raw.isVisible;
   const isVisible = rawVis !== false;
 
@@ -77,14 +84,7 @@ function normalizeItem(raw, idx, sectionLabel, errors, warnings) {
     warnings.push(`العنصر "${title}" بدون تصنيف فرعي أو مصدر موثق (اختياري).`);
   }
 
-  const out = {
-    title,
-    subtitle,
-    content,
-    source_ref: sourceRef,
-    sort_order: sortOrder,
-    is_visible: isVisible,
-  };
+  const out = { title, subtitle, content, source_ref: sourceRef, sort_order: sortOrder, is_visible: isVisible };
   if (id) out.id = id;
   return out;
 }
@@ -103,10 +103,11 @@ function normalizeSectionMeta(raw, fallbackId = '') {
 }
 
 /**
- * Parses and validates 3 supported JSON formats:
- * 1) Array of items: `[ { title, content, subtitle|category, source_ref|author, id? } ]`
- * 2) Single section object: `{ section: { id, title, ... }, items: [...] }`
- * 3) Multi-section object: `{ stories: [...], azkar: [...] }` or `{ sections: [...], content: { ... } }`
+ * Parses and validates 4 supported JSON formats:
+ * 1) Hierarchical Section: `{ section: {...}, sub_sections: [ { title, sort_order, items: [...] } ] }`
+ * 2) Flat Section Object: `{ section: {...}, items: [...] }`
+ * 3) Array of Items: `[ { title, content, subtitle|category, source_ref|author, id? } ]`
+ * 4) Multi-Section Object: `{ stories: [...], azkar: { sub_sections: [...] } }` or `{ sections, content }`
  */
 export function validateLibraryJson(rawData) {
   const errors = [];
@@ -114,7 +115,7 @@ export function validateLibraryJson(rawData) {
   const groups = [];
   let detectedFormat = 'single_array';
 
-  const registerGroup = (sectionId, sectionMeta, rawItems) => {
+  const registerItemsList = (sectionId, sectionMeta, rawItems, subSectionSummary = []) => {
     const label = sectionId || 'القسم المحدد';
     if (!Array.isArray(rawItems)) {
       errors.push(`قائمة العناصر في (${label}) يجب أن تكون مصفوفة JSON.`);
@@ -124,8 +125,10 @@ export function validateLibraryJson(rawData) {
     const seenIds = new Set();
     const seenTitles = new Map();
 
-    rawItems.forEach((rawItem, idx) => {
-      const clean = normalizeItem(rawItem, idx, label, errors, warnings);
+    rawItems.forEach((entry, idx) => {
+      const clean = entry.__normalized
+        ? entry.item
+        : normalizeItem(entry, idx, label, errors, warnings);
       if (!clean) return;
       if (clean.id) {
         if (seenIds.has(clean.id)) {
@@ -134,31 +137,78 @@ export function validateLibraryJson(rawData) {
         }
         seenIds.add(clean.id);
       }
-      const normKey = normalizeArabic(clean.title);
-      if (seenTitles.has(normKey)) {
+      const titleKey = `${normalizeArabic(clean.subtitle)}::${normalizeArabic(clean.title)}`;
+      if (seenTitles.has(titleKey)) {
         warnings.push(`عنوان مكرر محتمل "${clean.title}" في (${label}).`);
       } else {
-        seenTitles.set(normKey, clean.id || `#${idx + 1}`);
+        seenTitles.set(titleKey, clean.id || `#${idx + 1}`);
       }
       items.push(clean);
     });
 
     if (items.length > 0) {
-      groups.push({ sectionId: sectionId || '', sectionMeta, items });
+      groups.push({ sectionId: sectionId || '', sectionMeta, items, subSections: subSectionSummary });
     }
+  };
+
+  const registerHierarchicalSubSections = (sectionId, sectionMeta, subSectionsArr) => {
+    const label = sectionId || 'القسم المحدد';
+    const flattened = [];
+    const subSummary = [];
+
+    subSectionsArr.forEach((sub, subIdx) => {
+      if (!sub || typeof sub !== 'object' || Array.isArray(sub)) {
+        errors.push(`قسم فرعي غير صالح في (${label}) عند الفهرس ${subIdx + 1}.`);
+        return;
+      }
+      const subTitle = String(sub.title ?? sub.name ?? '').trim();
+      if (subTitle.length < 2) {
+        errors.push(`اسم القسم الفرعي قصير جداً في (${label}) عند الفهرس ${subIdx + 1}.`);
+        return;
+      }
+      const rawOrder = sub.sort_order ?? sub.sortOrder;
+      const subOrder = Number.isFinite(Number(rawOrder)) && Number(rawOrder) >= 1
+        ? Math.trunc(Number(rawOrder))
+        : subIdx + 1;
+      const rawItems = sub.items;
+      if (!Array.isArray(rawItems)) {
+        errors.push(`القسم الفرعي "${subTitle}" يجب أن يحتوي على مصفوفة "items".`);
+        return;
+      }
+      let validCount = 0;
+      rawItems.forEach((rawItem, itemIdx) => {
+        const clean = normalizeItem(rawItem, itemIdx, `${label} / ${subTitle}`, errors, warnings, subTitle, subOrder * 1000);
+        if (clean) {
+          flattened.push({ __normalized: true, item: clean });
+          validCount += 1;
+        }
+      });
+      subSummary.push({ title: subTitle, count: validCount, sortOrder: subOrder });
+    });
+
+    registerItemsList(sectionId, sectionMeta, flattened, subSummary);
   };
 
   if (Array.isArray(rawData)) {
     detectedFormat = 'single_array';
-    registerGroup('', null, rawData);
+    registerItemsList('', null, rawData);
   } else if (rawData && typeof rawData === 'object') {
-    if (Array.isArray(rawData.items)) {
+    const topSubs = extractSubSectionsArray(rawData);
+    if (topSubs) {
+      detectedFormat = 'hierarchical_section';
+      const meta = normalizeSectionMeta(rawData.section || rawData);
+      if (meta?.id && !/^[a-z0-9_]{2,48}$/.test(meta.id)) {
+        errors.push(`معرّف القسم غير صالح "${meta.id}".`);
+      } else {
+        registerHierarchicalSubSections(meta?.id || '', meta, topSubs);
+      }
+    } else if (Array.isArray(rawData.items)) {
       detectedFormat = 'single_object';
       const meta = normalizeSectionMeta(rawData.section || rawData);
       if (meta?.id && !/^[a-z0-9_]{2,48}$/.test(meta.id)) {
         errors.push(`معرّف القسم غير صالح "${meta.id}".`);
       } else {
-        registerGroup(meta?.id || '', meta, rawData.items);
+        registerItemsList(meta?.id || '', meta, rawData.items);
       }
     } else {
       const contentObj = rawData.content && typeof rawData.content === 'object' && !Array.isArray(rawData.content)
@@ -171,20 +221,27 @@ export function validateLibraryJson(rawData) {
           if (m?.id) sectionsById.set(m.id, m);
         });
       }
-      const keys = Object.keys(contentObj).filter((k) => k !== 'meta' && k !== 'sections' && Array.isArray(contentObj[k]));
+      const keys = Object.keys(contentObj).filter(
+        (k) => k !== 'meta' && k !== 'sections' && (Array.isArray(contentObj[k]) || extractSubSectionsArray(contentObj[k])),
+      );
       if (keys.length === 0) {
-        errors.push('صيغة JSON غير مدعومة: أدخل مصفوفة عناصر [...] أو كائن { section, items } أو كائن أقسام { stories: [...], azkar: [...] }.');
+        errors.push('صيغة JSON غير مدعومة: أدخل { section, sub_sections } أو { section, items } أو مصفوفة عناصر [...] أو ملف أقسام متعددة.');
       } else {
         detectedFormat = keys.length > 1 || sectionsById.size > 0 ? 'multi_section' : 'single_object';
         for (const secKey of keys) {
           const cleanSecId = secKey.trim().toLowerCase();
           if (!/^[a-z0-9_]{2,48}$/.test(cleanSecId)) {
-            errors.push(`معرّف القسم غير صالح "${secKey}" (أحرف إنجليزية صغيرة وأرقام وشرطة سفلية فقط).`);
+            errors.push(`معرّف القسم غير صالح "${secKey}".`);
             continue;
           }
           const meta = sectionsById.get(cleanSecId) ||
             (BUILTIN_SECTION_DEFAULTS[cleanSecId] ? normalizeSectionMeta({ id: cleanSecId }) : null);
-          registerGroup(cleanSecId, meta, contentObj[secKey]);
+          const nestedSubs = extractSubSectionsArray(contentObj[secKey]);
+          if (nestedSubs) {
+            registerHierarchicalSubSections(cleanSecId, meta, nestedSubs);
+          } else {
+            registerItemsList(cleanSecId, meta, contentObj[secKey]);
+          }
         }
       }
     }
@@ -210,22 +267,30 @@ export function buildSampleLibraryJsonTemplate() {
       sort_order: 20,
       is_visible: true,
     },
-    items: [
+    sub_sections: [
       {
-        id: 'azkar_morning_01',
-        title: 'سيد الاستغفار',
-        subtitle: 'أذكار الصباح والمساء',
-        content: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.',
-        source_ref: 'صحيح البخاري (6306)',
+        title: 'أذكار الصباح',
         sort_order: 1,
-        is_visible: true,
+        items: [
+          {
+            id: 'az_morning_01',
+            title: 'سيد الاستغفار',
+            content: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.',
+            source_ref: 'صحيح البخاري (6306)',
+          },
+        ],
       },
       {
-        title: 'آية الكرسي بعد الصلوات',
-        subtitle: 'أذكار بعد الصلاة',
-        content: 'مَن قرأَ آيةَ الكرسيِّ دبرَ كلِّ صلاةٍ مكتوبةٍ لم يمنعهُ مِن دخولِ الجنَّةِ إلَّا أن يموتَ.',
-        source_ref: 'النسائي في السنن الكبرى',
+        title: 'أذكار المساء',
         sort_order: 2,
+        items: [
+          {
+            id: 'az_evening_01',
+            title: 'أمسينا وأمسى الملك لله',
+            content: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.',
+            source_ref: 'صحيح مسلم (2723)',
+          },
+        ],
       },
     ],
   };

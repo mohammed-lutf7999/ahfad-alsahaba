@@ -16,7 +16,7 @@ export function buildLibraryBulkTemplate() {
       </div>
 
       <div class="info-banner mb-sm">
-        ℹ️ يدعم الاستيراد 3 صيغ تلقائياً: <strong>مصفوفة عناصر</strong> لقسم محدد، أو <strong>كائن قسم + عناصره</strong>، أو <strong>ملف متعدد الأقسام</strong> (مثل <code class="code-tag">content.json</code>). تُرفع كل دفعة باستدعاء واحد وتحديث فوري للاعبين.
+        ℹ️ يدعم الاستيراد 4 صيغ تلقائياً: <strong>ملف هرمي بأقسام فرعية (<code class="code-tag">sub_sections</code>)</strong>، أو <strong>قسم + عناصر</strong>، أو <strong>مصفوفة عناصر</strong>، أو <strong>ملف متعدد الأقسام</strong>. تُرفع كل دفعة باستدعاء واحد وتحديث فوري للاعبين.
       </div>
 
       <div class="stack-sm">
@@ -114,20 +114,31 @@ export function renderLibraryBulkReportHtml({ detectedFormat, groups, totalItems
     return { badgeText: 'JSON جاهز', canUpload: false, html: '' };
   }
 
-  const formatLabel = detectedFormat === 'multi_section'
-    ? `ملف متعدد الأقسام (${groups.length} أقسام)`
-    : detectedFormat === 'single_object'
-      ? 'ملف قسم + عناصر'
-      : 'مصفوفة عناصر';
+  const formatLabel = detectedFormat === 'hierarchical_section'
+    ? 'ملف هرمي بأقسام فرعية (sub_sections)'
+    : detectedFormat === 'multi_section'
+      ? `ملف متعدد الأقسام (${groups.length} أقسام)`
+      : detectedFormat === 'single_object'
+        ? 'ملف قسم + عناصر'
+        : 'مصفوفة عناصر';
 
+  const totalSubSections = groups.reduce((acc, g) => acc + (g.subSections?.length || 0), 0);
   const parts = [
-    `<strong style="color:#34d399;">✅ تم فحص ${totalItems} عنصراً بنجاح</strong> — ${escapeHtml(formatLabel)}.`,
+    `<strong style="color:#34d399;">✅ تم فحص ${totalItems} عنصراً بنجاح</strong> — ${escapeHtml(formatLabel)}${totalSubSections > 0 ? ` (${totalSubSections} أقسام فرعية)` : ''}.`,
   ];
 
   const groupSummary = groups
     .map((g) => `<span class="code-tag">${escapeHtml(g.sectionId || 'القسم المحدد')}: ${g.items.length}</span>`)
     .join(' ');
   parts.push(`<div class="mt-xs">${groupSummary}</div>`);
+
+  const allSubs = groups.flatMap((g) => g.subSections || []);
+  if (allSubs.length > 0) {
+    const subTags = allSubs
+      .map((s) => `<span class="badge-pill">${escapeHtml(s.title)} (${s.count})</span>`)
+      .join(' ');
+    parts.push(`<div class="mt-xs">${subTags}</div>`);
+  }
 
   const previewItems = groups.flatMap((g) => g.items.map((it) => ({ ...it, _sec: g.sectionId }))).slice(0, 3);
   if (previewItems.length > 0) {

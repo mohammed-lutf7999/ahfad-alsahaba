@@ -476,10 +476,17 @@ void main() {
       await CmsCacheService.instance.syncIfNeeded(serverCmsVersion: 61);
       await tester.pumpAndSettle();
 
-      expect(find.text('ذكر الصباح المحدّث حياً'), findsOneWidget);
-      expect(find.text('ذكر المساء المضاف حياً'), findsOneWidget);
+      // With 2 distinct sub-sections (`أذكار الصباح` & `أذكار المساء`), ContentListScreen
+      // automatically upgrades to 3-level hierarchical sub-section folders!
+      expect(find.text('أذكار الصباح'), findsOneWidget);
+      expect(find.text('أذكار المساء'), findsOneWidget);
 
-      // Now open ReadingScreen on `live_azkar_1` and verify live content refresh!
+      // Tap `أذكار الصباح` sub-section folder -> see updated live item inside
+      await tester.tap(find.text('أذكار الصباح'));
+      await tester.pumpAndSettle();
+      expect(find.text('ذكر الصباح المحدّث حياً'), findsOneWidget);
+
+      // Open ReadingScreen on `live_azkar_1` and verify live content refresh!
       await tester.tap(find.text('ذكر الصباح المحدّث حياً'));
       await tester.pumpAndSettle();
       expect(find.byType(ReadingScreen), findsOneWidget);
@@ -560,6 +567,70 @@ void main() {
       expect(stories.items.first.subtitle, isNotEmpty);
       final wisdom = sections.firstWhere((s) => s.id == 'wisdom');
       expect(wisdom.items.first.sourceRef, isNotEmpty);
+    });
+
+    testWidgets('3-level hierarchical browsing navigates Section -> Sub-Section -> ReadingScreen Next/Prev pager cleanly', (tester) async {
+      final section = LibrarySection(
+        id: 'azkar',
+        title: 'الأذكار',
+        icon: Icons.nights_stay_rounded,
+        items: [
+          LibraryItem(
+            id: 'am_1',
+            title: 'آية الكرسي صباحاً',
+            subtitle: 'أذكار الصباح',
+            content: 'نص آية الكرسي الكامل',
+            sourceRef: 'سورة البقرة',
+            sortOrder: 1001,
+          ),
+          LibraryItem(
+            id: 'am_2',
+            title: 'سيد الاستغفار صباحاً',
+            subtitle: 'أذكار الصباح',
+            content: 'اللهم أنت ربي لا إله إلا أنت',
+            sourceRef: 'صحيح البخاري',
+            sortOrder: 1002,
+          ),
+          LibraryItem(
+            id: 'pm_1',
+            title: 'أمسينا وأمسى الملك لله',
+            subtitle: 'أذكار المساء',
+            content: 'أمسينا وأمسى الملك لله والحمد لله',
+            sourceRef: 'صحيح مسلم',
+            sortOrder: 2001,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_wrapWithTheme(ContentListScreen(section: section)));
+      await tester.pumpAndSettle();
+
+      // Shows 2 clickable sub-section folder cards first
+      expect(find.text('أذكار الصباح'), findsOneWidget);
+      expect(find.text('أذكار المساء'), findsOneWidget);
+      expect(find.text('آية الكرسي صباحاً'), findsNothing);
+
+      // Tap into `أذكار الصباح`
+      await tester.tap(find.text('أذكار الصباح'));
+      await tester.pumpAndSettle();
+      expect(find.text('آية الكرسي صباحاً'), findsOneWidget);
+      expect(find.text('سيد الاستغفار صباحاً'), findsOneWidget);
+      expect(find.text('أمسينا وأمسى الملك لله'), findsNothing);
+
+      // Tap first dhikr -> ReadingScreen with 1 / 2 pager -> tap التالي -> moves to 2 / 2
+      await tester.tap(find.text('آية الكرسي صباحاً'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('نص آية الكرسي الكامل'), findsOneWidget);
+
+      await tester.tap(find.text('التالي'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.text('اللهم أنت ربي لا إله إلا أنت'), findsOneWidget);
+
+      await tester.tap(find.text('السابق'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
     });
   });
 }
