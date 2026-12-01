@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 08_push_tokens_and_maintenance.sql (رموز الإشعارات FCM، مراقبة صحة الموارد، والتنظيف الآلي)
--- Source: supabase/migrations/001..026 (29 migrations)
+-- Source: supabase/migrations/001..027 (32 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 1 tables | 1 RLS policies | 2 indexes | 0 triggers | 6 functions
+-- Summary: 1 tables | 1 RLS policies | 2 indexes | 0 triggers | 7 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_push_tokens_user
 -- 5. LATEST EFFECTIVE FUNCTIONS & RPCs
 -- ----------------------------------------------------------------------------
 
--- Function: public.admin_cleanup_stale_resources | latest: 019_guilds_and_live_arenas.sql | redefinitions: 2 | security_definer: True | search_path: True
+-- Function: public.admin_cleanup_stale_resources | latest: 027c_social_cleanup_and_delete_rpcs.sql | redefinitions: 3 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_cleanup_stale_resources(
     p_action TEXT,
     p_older_than_days INTEGER DEFAULT 30
@@ -69,6 +69,7 @@ DECLARE
     v_action TEXT := LOWER(BTRIM(COALESCE(p_action, '')));
     v_days INTEGER := LEAST(GREATEST(COALESCE(p_older_than_days, 30), 7), 365);
     v_deleted INTEGER := 0;
+    v_cleanup_res JSONB;
 BEGIN
     IF NOT public.check_is_admin() THEN
         RAISE EXCEPTION 'Unauthorized: admin access required';
@@ -103,6 +104,10 @@ BEGIN
         DELETE FROM public.chat_messages cm
         WHERE cm.created_at < NOW() - INTERVAL '24 hours';
         GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    ELSIF v_action = 'expired_private_messages' THEN
+        v_cleanup_res := public.cleanup_expired_private_messages(TRUE);
+        v_deleted := COALESCE((v_cleanup_res->>'deleted_messages')::integer, 0);
 
     ELSIF v_action = 'reset_guild_week' THEN
         UPDATE public.guilds g SET weekly_score = 0;
@@ -140,6 +145,8 @@ $$;
 --   [019_guilds_and_live_arenas.sql] REVOKE ALL ON FUNCTION public.admin_cleanup_stale_resources(TEXT, INTEGER) FROM PUBLIC;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.admin_cleanup_stale_resources(TEXT, INTEGER) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_cleanup_stale_resources FROM PUBLIC, anon; -- via DO block
+--   [027c_social_cleanup_and_delete_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_cleanup_stale_resources(TEXT, INTEGER) FROM PUBLIC, anon;
+--   [027c_social_cleanup_and_delete_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_cleanup_stale_resources(TEXT, INTEGER) TO authenticated, service_role;
 
 -- Function: public.admin_get_push_targets | latest: 020_push_tokens_and_inbox_routing.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_get_push_targets(
@@ -299,6 +306,77 @@ $$;
 --   [017_inbox_and_resource_health.sql] REVOKE ALL ON FUNCTION public.admin_get_resource_health() FROM PUBLIC;
 --   [017_inbox_and_resource_health.sql] GRANT EXECUTE ON FUNCTION public.admin_get_resource_health() TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_get_resource_health FROM PUBLIC, anon; -- via DO block
+
+-- Function: public.cleanup_expired_private_messages | latest: 027c_social_cleanup_and_delete_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.cleanup_expired_private_messages(
+    p_force BOOLEAN DEFAULT FALSE
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_last_run TIMESTAMPTZ;
+    v_affected_keys TEXT[];
+    v_deleted_msgs INTEGER := 0;
+    v_deleted_convs INTEGER := 0;
+    v_k TEXT;
+BEGIN
+    SELECT cfg.last_private_cleanup_at
+    INTO v_last_run
+    FROM public.app_release_config cfg
+    WHERE cfg.platform = 'android'
+    LIMIT 1;
+
+    IF NOT COALESCE(p_force, FALSE)
+       AND v_last_run IS NOT NULL
+       AND v_last_run > NOW() - INTERVAL '6 hours' THEN
+        RETURN jsonb_build_object('ok', TRUE, 'skipped', TRUE, 'deleted_messages', 0, 'deleted_conversations', 0);
+    END IF;
+
+    WITH deleted AS (
+        DELETE FROM public.private_messages pm
+        WHERE pm.expires_at <= NOW()
+          AND (pm.preserved_until IS NULL OR pm.preserved_until <= NOW())
+        RETURNING pm.conversation_key
+    )
+    SELECT COUNT(*)::integer, ARRAY_AGG(DISTINCT d.conversation_key)
+    INTO v_deleted_msgs, v_affected_keys
+    FROM deleted d;
+
+    IF v_affected_keys IS NOT NULL THEN
+        FOREACH v_k IN ARRAY v_affected_keys LOOP
+            PERFORM public._recompute_private_conversation_summary(v_k);
+        END LOOP;
+    END IF;
+
+    DELETE FROM public.private_conversations pc
+    WHERE pc.is_frozen = FALSE
+      AND pc.has_active_reports = FALSE
+      AND NOT EXISTS (
+          SELECT 1
+          FROM public.private_messages pm
+          WHERE pm.conversation_key = pc.conversation_key
+      );
+    GET DIAGNOSTICS v_deleted_convs = ROW_COUNT;
+
+    UPDATE public.app_release_config cfg
+    SET last_private_cleanup_at = NOW()
+    WHERE cfg.platform = 'android';
+
+    RETURN jsonb_build_object(
+        'ok', TRUE,
+        'skipped', FALSE,
+        'deleted_messages', v_deleted_msgs,
+        'deleted_conversations', v_deleted_convs
+    );
+END;
+$$;
+-- Effective permission history for public.cleanup_expired_private_messages:
+--   [027c_social_cleanup_and_delete_rpcs.sql] REVOKE ALL ON FUNCTION public.cleanup_expired_private_messages(BOOLEAN) FROM PUBLIC, anon, authenticated;
+--   [027c_social_cleanup_and_delete_rpcs.sql] GRANT EXECUTE ON FUNCTION public.cleanup_expired_private_messages(BOOLEAN) TO service_role;
 
 -- Function: public.cleanup_stale_matches | latest: 005_maintenance_functions.sql | redefinitions: 1 | security_definer: True | search_path: False
 CREATE OR REPLACE FUNCTION cleanup_stale_matches()

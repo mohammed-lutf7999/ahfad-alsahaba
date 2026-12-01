@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 01_profiles_and_leaderboard.sql (ملفات اللاعبين، لوحة الشرف، ودليل اللاعبين)
--- Source: supabase/migrations/001..026 (29 migrations)
+-- Source: supabase/migrations/001..027 (32 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 3 tables | 8 RLS policies | 9 indexes | 2 triggers | 3 functions
+-- Summary: 3 tables | 8 RLS policies | 9 indexes | 2 triggers | 4 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -70,6 +70,9 @@ ADD COLUMN IF NOT EXISTS gems INT DEFAULT 10,
 ADD COLUMN IF NOT EXISTS win_streak INT DEFAULT 0,
 ADD COLUMN IF NOT EXISTS equipped_theme TEXT DEFAULT 'andalusian_gold',
 ADD COLUMN IF NOT EXISTS equipped_frame TEXT DEFAULT 'frame_wood';
+--   [027a_sovereign_control_and_social_chat_schema.sql]
+ALTER TABLE public.user_progress
+    ADD COLUMN IF NOT EXISTS daily_habit_summary JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 -- Table: public.player_directory (origin: 015_app_control_and_messages.sql)
 CREATE TABLE IF NOT EXISTS public.player_directory (
@@ -181,6 +184,65 @@ EXECUTE FUNCTION public.trg_fn_sync_user_progress_level();
 -- ----------------------------------------------------------------------------
 -- 5. LATEST EFFECTIVE FUNCTIONS & RPCs
 -- ----------------------------------------------------------------------------
+
+-- Function: public.sync_daily_habit_summary | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.sync_daily_habit_summary(p_summary JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_streak INTEGER := 0;
+    v_best_streak INTEGER := 0;
+    v_total_days INTEGER := 0;
+    v_weekly_chests INTEGER := 0;
+    v_last_date TEXT := '';
+    v_clean JSONB;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Unauthorized: authentication required';
+    END IF;
+
+    IF p_summary IS NULL OR jsonb_typeof(p_summary) <> 'object' THEN
+        RAISE EXCEPTION 'Invalid summary payload';
+    END IF;
+
+    v_streak := LEAST(GREATEST(COALESCE((p_summary->>'streak')::integer, 0), 0), 3650);
+    v_best_streak := LEAST(GREATEST(COALESCE((p_summary->>'best_streak')::integer, v_streak), v_streak), 3650);
+    v_total_days := LEAST(GREATEST(COALESCE((p_summary->>'total_days')::integer, 0), 0), 3650);
+    v_weekly_chests := LEAST(GREATEST(COALESCE((p_summary->>'weekly_chests')::integer, 0), 0), 1000);
+    v_last_date := BTRIM(COALESCE(p_summary->>'last_date', ''));
+
+    IF v_last_date <> '' AND v_last_date !~ '^\d{4}-\d{2}-\d{2}$' THEN
+        v_last_date := '';
+    END IF;
+
+    v_clean := jsonb_build_object(
+        'streak', v_streak,
+        'best_streak', v_best_streak,
+        'total_days', v_total_days,
+        'weekly_chests', v_weekly_chests,
+        'last_date', v_last_date
+    );
+
+    IF octet_length(v_clean::text) > 512 THEN
+        RAISE EXCEPTION 'Summary payload exceeds 512-byte limit';
+    END IF;
+
+    UPDATE public.user_progress up
+    SET daily_habit_summary = v_clean,
+        updated_at = NOW()
+    WHERE up.user_id = v_uid;
+
+    RETURN jsonb_build_object('ok', TRUE, 'daily_habit_summary', v_clean);
+END;
+$$;
+-- Effective permission history for public.sync_daily_habit_summary:
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.sync_daily_habit_summary(JSONB) FROM PUBLIC, anon;
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.sync_daily_habit_summary(JSONB) TO authenticated, service_role;
 
 -- Function: public.sync_player_directory | latest: 015_app_control_and_messages.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.sync_player_directory(
