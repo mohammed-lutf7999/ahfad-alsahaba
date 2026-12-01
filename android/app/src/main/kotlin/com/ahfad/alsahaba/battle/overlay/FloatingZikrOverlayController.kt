@@ -37,6 +37,7 @@ object FloatingZikrOverlayController {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeViewRef: WeakReference<View>? = null
     private var activeDismissRunnable: Runnable? = null
+    private var activeOnComplete: (() -> Unit)? = null
 
     fun showCapsule(
         context: Context,
@@ -88,12 +89,14 @@ object FloatingZikrOverlayController {
         removeActiveImmediate(windowManager)
 
         var completed = false
-        fun finishOnce() {
+        val finishOnce: () -> Unit = {
             if (!completed) {
                 completed = true
+                activeOnComplete = null
                 onComplete?.invoke()
             }
         }
+        activeOnComplete = finishOnce
 
         try {
             val themedCtx = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
@@ -195,8 +198,16 @@ object FloatingZikrOverlayController {
         val prev = activeViewRef?.get()
         activeViewRef = null
         if (prev != null) {
+            try {
+                prev.animate().cancel()
+            } catch (_: Exception) {
+                // Ignore animation cancel errors
+            }
             safeRemoveView(windowManager, prev)
         }
+        val pendingComplete = activeOnComplete
+        activeOnComplete = null
+        pendingComplete?.invoke()
     }
 
     private fun safeRemoveView(windowManager: WindowManager, view: View) {

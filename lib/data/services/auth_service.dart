@@ -10,6 +10,7 @@ import '../../core/startup_bootstrap.dart';
 import 'profile_service.dart';
 import 'multiplayer_service.dart';
 import 'conquest/conquest_campaign_service.dart';
+import 'daily_challenge_service.dart';
 
 /// Result of an authentication operation.
 class AuthResult {
@@ -379,6 +380,7 @@ class AuthService extends ChangeNotifier {
       await ConquestCampaignService.instance.clearLocalState(
         removeAllStoredKeys: true,
       );
+      await DailyChallengeService.instance.clearLocalState();
       await ProfileService.instance.clearAllProfiles();
 
       try {

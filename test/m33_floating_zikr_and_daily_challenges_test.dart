@@ -167,6 +167,50 @@ void main() {
       }
     });
 
+    test('0-star attempt awards no coins and allows retry, and clearLocalState wipes habit progress',
+        () async {
+      final day = DateTime(2026, 12, 5, 10, 0);
+      final startCoins = ProfileService.instance.activeProfile!.coins;
+
+      // 3/10 -> 0 stars: must NOT mark day completed, must NOT award coins, must allow retry
+      final failRec = await DailyChallengeService.instance.completeTodayChallenge(
+        correctCount: 3,
+        totalQuestions: 10,
+        now: day,
+      );
+      expect(failRec.stars, 0);
+      expect(failRec.coinsAwarded, 0);
+      expect(ProfileService.instance.activeProfile!.coins, startCoins);
+      final stateAfterFail = DailyChallengeService.instance.getState(now: day);
+      expect(stateAfterFail.isTodayCompleted, isFalse);
+      expect(stateAfterFail.dailyStreak, 0);
+      expect(
+        stateAfterFail.weeklyQuests
+            .firstWhere((q) => q.type == WeeklyQuestType.dailyChallenges)
+            .progress,
+        0,
+      );
+
+      // Retrying and passing (7/10 -> 2 stars) succeeds and awards +100 coins
+      final passRec = await DailyChallengeService.instance.completeTodayChallenge(
+        correctCount: 7,
+        totalQuestions: 10,
+        now: day,
+      );
+      expect(passRec.stars, 2);
+      expect(passRec.coinsAwarded, 100);
+      expect(DailyChallengeService.instance.getState(now: day).isTodayCompleted, isTrue);
+      expect(DailyChallengeService.instance.getState(now: day).dailyStreak, 1);
+
+      // clearLocalState wipes daily & weekly progress completely (cross-account safety)
+      await DailyChallengeService.instance.clearLocalState();
+      final wiped = DailyChallengeService.instance.getState(now: day);
+      expect(wiped.isTodayCompleted, isFalse);
+      expect(wiped.dailyStreak, 0);
+      expect(wiped.completedWeeklyCount, 0);
+      expect(wiped.grandChestClaimed, isFalse);
+    });
+
     test('completing daily challenge awards coins once, increments streak & unlocks weekly quests + grand chest',
         () async {
       final day1 = DateTime(2026, 11, 28, 10, 0);
@@ -337,6 +381,8 @@ void main() {
       expect(controllerSrc, contains('capsuleWidthPx'));
       expect(controllerSrc, contains('FLAG_NOT_FOCUSABLE'));
       expect(controllerSrc, contains('removeViewImmediate'));
+      expect(controllerSrc, contains('activeOnComplete'));
+      expect(controllerSrc, contains('prev.animate().cancel()'));
       expect(
         File('android/app/src/main/kotlin/com/ahfad/alsahaba/battle/overlay/FloatingZikrReceiver.kt')
             .existsSync(),
@@ -354,6 +400,8 @@ void main() {
       expect(manifest, contains('android.permission.SYSTEM_ALERT_WINDOW'));
       expect(manifest, contains('android:name=".overlay.FloatingZikrReceiver"'));
       expect(manifest, isNot(contains('FOREGROUND_SERVICE')));
+      expect(manifest, isNot(contains('SCHEDULE_EXACT_ALARM')));
+      expect(manifest, isNot(contains('USE_EXACT_ALARM')));
 
       // MainActivity channel + ProGuard keep + Pubspec cleanup + Notification hygiene
       expect(mainActivity, contains('com.ahfad.alsahaba.battle/overlay'));

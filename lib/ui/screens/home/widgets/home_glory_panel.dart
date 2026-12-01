@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/app_routes.dart';
+import '../../../../core/haptic_service.dart';
 import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_profile_model.dart';
@@ -93,15 +95,17 @@ class HomeGloryPanel extends StatelessWidget {
                     GestureDetector(
                       key: const ValueKey('home_daily_challenge_pill'),
                       onTap: () async {
-                        SoundService().playClick();
+                        unawaited(SoundService().playClick());
+                        unawaited(HapticService.instance.tap());
                         await Navigator.pushNamed(
                           context,
                           AppRoutes.dailyChallenge,
                         );
                         onRefresh();
                       },
-                      child: Builder(
-                        builder: (_) {
+                      child: ListenableBuilder(
+                        listenable: DailyChallengeService.instance,
+                        builder: (_, __) {
                           final habit =
                               DailyChallengeService.instance.getState();
                           final highlight = !habit.isTodayCompleted ||

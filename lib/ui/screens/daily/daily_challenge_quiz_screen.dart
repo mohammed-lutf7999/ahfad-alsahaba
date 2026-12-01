@@ -241,10 +241,7 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
                 return GestureDetector(
                   onTap: () => _selectAnswer(i),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
                       color: fill,
                       borderRadius: BorderRadius.circular(16),
@@ -253,12 +250,7 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
                     child: Text(
                       q.options[i],
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontFamily: 'Cairo',
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: const TextStyle(fontFamily: 'Cairo', color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                   ),
                 );
@@ -277,6 +269,7 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
   ) {
     final prof = ProfileService.instance.activeProfile;
     final state = DailyChallengeService.instance.getState();
+    final passed = rec.stars >= 1;
 
     return Center(
       child: SingleChildScrollView(
@@ -286,33 +279,33 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
           decoration: BoxDecoration(
             color: theme.surfaceCard,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: accent.withValues(alpha: 0.7), width: 1.6),
+            border: Border.all(
+              color: passed ? accent.withValues(alpha: 0.7) : const Color(0xFFF87171),
+              width: 1.6,
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.bolt_rounded, color: accent, size: 54),
-              const SizedBox(height: 8),
-              const Text(
-                'أتممتَ تحدي اليوم الموحّد! ⚔️',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: Color(0xFFFFF8E1),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                ),
+              Icon(
+                passed ? Icons.bolt_rounded : Icons.refresh_rounded,
+                color: passed ? accent : const Color(0xFFFCA5A5),
+                size: 54,
               ),
               const SizedBox(height: 8),
               Text(
-                '${rec.correctCount} / ${rec.totalQuestions} إجابة صحيحة • +${rec.score} نقطة مجد',
+                passed ? 'أتممتَ تحدي اليوم الموحّد! ⚔️' : 'لم تجتز تحدي اليوم بعد!',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: theme.textMuted,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(fontFamily: 'Cairo', color: Color(0xFFFFF8E1), fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                passed
+                    ? '${rec.correctCount} / ${rec.totalQuestions} إجابة صحيحة • +${rec.score} نقطة مجد'
+                    : '${rec.correctCount} / ${rec.totalQuestions} — تحتاج 5 إجابات صحيحة على الأقل لنيل النجمة والمكافأة!',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Cairo', color: theme.textMuted, fontSize: 14),
               ),
               if (rec.coinsAwarded > 0) ...[
                 const SizedBox(height: 12),
@@ -323,12 +316,7 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
                     const SizedBox(width: 6),
                     Text(
                       '+${rec.coinsAwarded} دينار مكافأة اليوم',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        color: accent,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: TextStyle(fontFamily: 'Cairo', color: accent, fontSize: 15, fontWeight: FontWeight.w900),
                     ),
                   ],
                 ),
@@ -337,19 +325,9 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: () => ShareActionBottomSheet.show(
-                    context,
-                    ShareCardData.soloQuiz(
-                      categoryName: 'تحدي اليوم الموحّد',
-                      levelNumber: state.dailyStreak.clamp(1, 999),
-                      correctAnswers: rec.correctCount,
-                      totalQuestions: rec.totalQuestions,
-                      totalScore: rec.score,
-                      stars: rec.stars,
-                      playerName: prof?.name ?? 'فارس الأحفاد',
-                      playerRank: prof?.effectiveTitle ?? '',
-                    ),
-                  ),
+                  onPressed: passed
+                      ? () => _shareResult(rec, prof, state.dailyStreak)
+                      : _restartQuiz,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: theme.onAccent,
@@ -358,10 +336,13 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.share_rounded, size: 19),
-                  label: const Text(
-                    'شارك إنجاز تحدي اليوم ⚔️',
-                    style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900),
+                  icon: Icon(
+                    passed ? Icons.share_rounded : Icons.replay_rounded,
+                    size: 19,
+                  ),
+                  label: Text(
+                    passed ? 'شارك إنجاز تحدي اليوم ⚔️' : 'أعد المحاولة الآن ⚔️',
+                    style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900),
                   ),
                 ),
               ),
@@ -387,6 +368,29 @@ class _DailyChallengeQuizScreenState extends State<DailyChallengeQuizScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _restartQuiz() => setState(() {
+        _index = 0;
+        _correctCount = 0;
+        _selectedOption = null;
+        _completedRecord = null;
+      });
+
+  void _shareResult(DailyChallengeRecord rec, dynamic prof, int streak) {
+    ShareActionBottomSheet.show(
+      context,
+      ShareCardData.soloQuiz(
+        categoryName: 'تحدي اليوم الموحّد',
+        levelNumber: streak.clamp(1, 999),
+        correctAnswers: rec.correctCount,
+        totalQuestions: rec.totalQuestions,
+        totalScore: rec.score,
+        stars: rec.stars,
+        playerName: (prof?.name as String?) ?? 'فارس الأحفاد',
+        playerRank: (prof?.effectiveTitle as String?) ?? '',
       ),
     );
   }

@@ -190,7 +190,9 @@ class DailyChallengeService extends ChangeNotifier {
   }
 
   /// Records completion of today's Unified Daily Challenge.
-  /// Awards daily bonus coins & glory score once per day (prevents farming).
+  /// Requires `stars >= 1` (`correctCount >= 5`) to complete the day, increment
+  /// streak, advance Quest 1, and award bonus coins (prevents 0-star farming and
+  /// lets players retry cleanly). Uses 0ms local save + background cloud sync.
   Future<DailyChallengeRecord> completeTodayChallenge({
     required int correctCount,
     required int totalQuestions,
@@ -205,8 +207,9 @@ class DailyChallengeService extends ChangeNotifier {
     final stars = correctCount >= 9
         ? 3
         : (correctCount >= 7 ? 2 : (correctCount >= 5 ? 1 : 0));
-    final scoreEarned = correctCount * 40 + stars * 35;
-    final coinsAwarded = alreadyDone ? 0 : (60 + stars * 20);
+    final passed = stars >= 1;
+    final scoreEarned = passed ? (correctCount * 40 + stars * 35) : 0;
+    final coinsAwarded = (passed && !alreadyDone) ? (60 + stars * 20) : 0;
 
     final record = DailyChallengeRecord(
       dateKey: todayKey,
@@ -218,6 +221,14 @@ class DailyChallengeService extends ChangeNotifier {
     );
 
     final raw = _ensureWeekMap(_readRawMap(), weekKey);
+    if (!passed) {
+      if (correctCount > 0) {
+        _incrementQuestInMap(raw, WeeklyQuestType.correctAnswers, correctCount);
+        await _writeRawMap(raw);
+      }
+      return record;
+    }
+
     if (!alreadyDone) {
       final yesterdayKey = dateKeyFor(current.subtract(const Duration(days: 1)));
       final nextStreak =
@@ -236,7 +247,7 @@ class DailyChallengeService extends ChangeNotifier {
       if (profile != null) {
         profile.addScore(scoreEarned);
         profile.coins += coinsAwarded;
-        await ProfileService.instance.saveActiveProfileAndSync();
+        await ProfileService.instance.saveActiveProfileLocally();
       }
     } else if (scoreEarned > (state.todayRecord?.score ?? 0)) {
       raw['todayRecord'] = DailyChallengeRecord(
@@ -251,6 +262,13 @@ class DailyChallengeService extends ChangeNotifier {
     }
 
     return record;
+  }
+
+  /// Clears all persisted Daily Challenge & Weekly Quests state on reset,
+  /// sign-out, or account deletion so progress never leaks between accounts.
+  Future<void> clearLocalState() async {
+    await SharedPrefsService.saveDailyHabitStateJson('');
+    notifyListeners();
   }
 
   /// Tracks gameplay actions across Solo Quiz, Conquest, Online, and Library.
@@ -309,7 +327,7 @@ class DailyChallengeService extends ChangeNotifier {
     final profile = ProfileService.instance.activeProfile;
     if (profile == null) return;
     profile.coins += coins;
-    await ProfileService.instance.saveActiveProfileAndSync();
+    await ProfileService.instance.saveActiveProfileLocally();
   }
 
   Map<String, dynamic> _ensureWeekMap(

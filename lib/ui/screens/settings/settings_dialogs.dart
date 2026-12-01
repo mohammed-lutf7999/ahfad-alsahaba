@@ -4,6 +4,7 @@ import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/local/shared_prefs_service.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/conquest/conquest_campaign_service.dart';
+import '../../../data/services/daily_challenge_service.dart';
 import '../../widgets/app_snackbar.dart';
 
 void showSettingsResetDialog(
@@ -52,6 +53,7 @@ void showSettingsResetDialog(
             await ConquestCampaignService.instance.clearLocalState(
               removeAllStoredKeys: true,
             );
+            await DailyChallengeService.instance.clearLocalState();
             if (dialogContext.mounted) Navigator.pop(dialogContext);
             if (!context.mounted) return;
             AppSnackBar.success(context, 'تم إعادة تعيين جميع البيانات بنجاح');
