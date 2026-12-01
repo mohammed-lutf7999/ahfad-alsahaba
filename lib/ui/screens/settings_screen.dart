@@ -10,7 +10,10 @@ import '../../data/models/app_control_models.dart';
 import '../../data/services/admin_service.dart';
 import '../../data/services/app_control_service.dart';
 import '../../data/services/profile_service.dart';
+import '../../data/services/quote_service.dart';
+import '../../data/services/viral_growth_service.dart';
 import 'admin_dashboard_screen.dart';
+import 'settings/floating_zikr_settings_sheet.dart';
 import 'settings/settings_dialogs.dart';
 import 'settings/settings_profile_card.dart';
 import 'settings/settings_tiles.dart';
@@ -262,6 +265,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               );
                             },
                           );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.auto_awesome_motion_rounded,
+                        title: 'كبسولة الذكر العائمة والإشعارات الذكية ✨',
+                        subtitle:
+                            'أذكار ومقولات تنبثق من يمين الشاشة (حتى والتطبيق مغلق) وتنبيهات يومية',
+                        color: accent,
+                        onTap: () {
+                          unawaited(HapticService.instance.tap());
+                          FloatingZikrSettingsSheet.show(context);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      SettingsActionTile(
+                        icon: Icons.widgets_rounded,
+                        title: 'إضافة ودجت «مخطوطة اليوم» للشاشة الرئيسية 📌',
+                        subtitle:
+                            'يعرض حكمة يومية وزر انطلاق فوري للتحدي من شاشة هاتفك',
+                        color: accent,
+                        onTap: () async {
+                          unawaited(HapticService.instance.tap());
+                          final daily = QuoteService.instance.dailyQuotes;
+                          if (daily.isNotEmpty) {
+                            await ViralGrowthService.instance
+                                .syncDailyQuoteToWidget(
+                              daily.first,
+                              pool: QuoteService.instance.allQuotes,
+                            );
+                          }
+                          final ok = await ViralGrowthService.instance
+                              .requestPinDailyWisdomWidget();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'أكّد إضافة ودجت «مخطوطة اليوم» على شاشتك الرئيسية ✨'
+                                      : 'يمكنك إضافته بالضغط المطوّل على الشاشة الرئيسية ← الأدوات المصغّرة (Widgets) ← معركة أحفاد الصحابة',
+                                  style: const TextStyle(fontFamily: 'Cairo'),
+                                ),
+                              ),
+                            );
                         },
                       ),
                       const SizedBox(height: 28),

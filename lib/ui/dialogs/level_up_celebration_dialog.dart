@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../data/models/player_level_model.dart';
+import '../../data/models/share_card_data_model.dart';
+import '../../data/services/profile_service.dart';
 import '../../data/services/progression_service.dart';
+import '../widgets/share_action_bottom_sheet.dart';
 import 'celebration/andalusian_particle_painter.dart';
 import 'celebration/level_up_card_content.dart';
 
@@ -123,13 +125,17 @@ class _LevelUpCelebrationDialogState extends State<LevelUpCelebrationDialog>
       return;
     }
     final lvl = widget.transition.newLevel;
-    final shareText =
-        '⚔️ بحمد الله ارتقيت إلى المستوى ${lvl.level} ونلت لقب «${lvl.title}» في معركة أحفاد الصحابة! هل تستطيع منافستي في ميادين المعرفة؟ 👑';
-    try {
-      await SharePlus.instance.share(ShareParams(text: shareText));
-    } catch (e) {
-      debugPrint('LevelUpCelebration share error: $e');
-    }
+    final prof = ProfileService.instance.activeProfile;
+    await ShareActionBottomSheet.show(
+      context,
+      ShareCardData.rankUp(
+        newLevel: lvl.level,
+        newTitle: lvl.title,
+        coinsAwarded: widget.transition.coinsAwarded,
+        playerName: prof?.name ?? 'فارس الأحفاد',
+        badgeColor: lvl.badgeColor,
+      ),
+    );
   }
 
   @override

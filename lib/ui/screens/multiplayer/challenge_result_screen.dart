@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
+import '../../../data/models/share_card_data_model.dart';
 import '../../../data/services/challenge_game_service.dart';
+import '../../../data/services/profile_service.dart';
 import '../../widgets/result_card.dart';
+import '../../widgets/share_action_bottom_sheet.dart';
 
 /// شاشة نتائج التحدي
 class ChallengeResultScreen extends StatefulWidget {
@@ -168,7 +171,59 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
                   ],
                   
                   const SizedBox(height: 30),
-                  
+                  if (isWinner) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('challenge_result_share_btn'),
+                          onPressed: () {
+                            final runnerUp = otherPlayers.isNotEmpty
+                                ? otherPlayers.first
+                                : null;
+                            final prof = ProfileService.instance.activeProfile;
+                            ShareActionBottomSheet.show(
+                              context,
+                              ShareCardData.onlineMatchWin(
+                                myScore: winner.score,
+                                opponentScore: runnerUp?.score ?? 0,
+                                opponentName: runnerUp?.name ?? 'المنافسون',
+                                trophyDelta: 0,
+                                playerName: prof?.name ?? winner.name,
+                                playerRank: prof?.effectiveTitle ?? '',
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: customTheme.sovereignAccent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 8,
+                            ),
+                            side: BorderSide(
+                              color: customTheme.sovereignAccent,
+                              width: 1.4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.share_rounded, size: 19),
+                          label: const Text(
+                            'شارك انتصارك وتحدَّ أصدقاءك ⚔️',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // Exit Button
                   _buildExitButton(customTheme),
                   

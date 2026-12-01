@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_wisdom_widget_label">مخطوطة اليوم — أحفاد الصحابة</string>
+    <string name="daily_wisdom_widget_desc">حكمة يومية مأثورة من السلف الصالح مع زر انطلاق سريع للتحدي اليومي</string>
+    <string name="floating_zikr_title">كبسولة الذكر ومقولات السلف</string>
+</resources>

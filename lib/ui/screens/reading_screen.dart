@@ -4,8 +4,11 @@ import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/models/library_model.dart';
+import '../../data/models/share_card_data_model.dart';
 import '../../data/services/cms_cache_service.dart';
+import '../../data/services/daily_challenge_service.dart';
 import '../../data/services/library_service.dart';
+import '../widgets/share_action_bottom_sheet.dart';
 
 class ReadingScreen extends StatefulWidget {
   final LibraryItem item;
@@ -51,6 +54,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
     if (widget.sectionId != null && _activeItem.id.isNotEmpty) {
       CmsCacheService.instance.addListener(_onCmsUpdated);
     }
+    unawaited(DailyChallengeService.instance.recordGameplayProgress(libraryReads: 1));
   }
 
   void _onCmsUpdated() {
@@ -87,6 +91,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
     unawaited(SoundService().playPapyrusFlip());
     unawaited(HapticService.instance.tap());
     setState(() => _currentIndex = nextIndex);
+    unawaited(DailyChallengeService.instance.recordGameplayProgress(libraryReads: 1));
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0);
     }
@@ -144,6 +149,35 @@ class _ReadingScreenState extends State<ReadingScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
+                    GestureDetector(
+                      key: const ValueKey('reading_share_btn'),
+                      onTap: () => ShareActionBottomSheet.show(
+                        context,
+                        ShareCardData.libraryArticle(
+                          sectionTitle: _activeSectionTitle,
+                          title: _activeItem.title,
+                          content: _activeItem.content,
+                          subtitle: _activeItem.subtitle,
+                          sourceRef: _activeItem.sourceRef,
+                        ),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.share_rounded,
+                          color: accent,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       onTap: () {
                         unawaited(SoundService().playBack());

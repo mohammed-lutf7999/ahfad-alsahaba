@@ -54,3 +54,9 @@
 
 # Sensors Plus (Conquest Map 2.5D Gyroscope)
 -keep class dev.fluttercommunity.plus.sensors.** { *; }
+
+# Plan 12: Native Android Home Screen AppWidget Provider
+-keep class com.ahfad.alsahaba.battle.widget.** { *; }
+
+# Opt-In Right-Edge Floating Zikr Capsule Overlay
+-keep class com.ahfad.alsahaba.battle.overlay.** { *; }
