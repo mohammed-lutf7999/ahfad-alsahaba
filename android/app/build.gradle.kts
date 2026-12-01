@@ -35,9 +35,23 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
         targetSdk = 36
-        versionCode = 24
-        versionName = "1.3.0"
+        versionCode = 25
+        versionName = "1.3.1"
         multiDexEnabled = true
+        // Strip unused 60+ Play Services / AndroidX locales from resources.arsc
+        resourceConfigurations += listOf("ar", "en")
+    }
+
+    bundle {
+        language {
+            enableSplit = true
+        }
+        density {
+            enableSplit = true
+        }
+        abi {
+            enableSplit = true
+        }
     }
 
     signingConfigs {
