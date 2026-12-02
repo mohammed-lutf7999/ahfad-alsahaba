@@ -440,10 +440,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(permCard, findsOneWidget);
 
-      // Verify granular switches and tri-state dropdown
-      expect(find.byKey(const Key('perm_switch_online')), findsOneWidget);
-      expect(find.byKey(const Key('perm_switch_diwan')), findsOneWidget);
-      expect(find.byKey(const Key('perm_switch_guilds')), findsOneWidget);
+      // Verify unified tri-state matrix controls & host arena dropdown (parity with admin_web)
+      expect(find.byKey(const Key('tri_state_online_multiplayer')), findsOneWidget);
+      expect(find.byKey(const Key('tri_state_diwan_chat')), findsOneWidget);
+      expect(find.byKey(const Key('tri_state_guilds_arenas')), findsOneWidget);
       expect(
         find.byKey(const Key('player_perm_host_arena_dropdown')),
         findsOneWidget,

@@ -54,7 +54,7 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
     (
       key: 'live_announcement_ping',
       title: 'النبضة اللحظية للرسائل ⚡',
-      subtitle: 'إيقاظ فوري (<1ث) للمتصلين أو إيقافه لتوفير WebSockets',
+      subtitle: 'أبقِه مفعّلاً ما دام المتصلون المتزامنون < 150؛ أوقفه عند 150–170 لحجز سقف 200 اتصال Realtime للمعارك والدردشة',
     ),
     (
       key: 'wise_teacher_mode',

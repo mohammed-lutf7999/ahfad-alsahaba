@@ -508,10 +508,33 @@ class FriendsAndDmService extends ChangeNotifier {
   }
 
   /// Creates a real private room and sends an interactive challenge invite card.
+  /// Pre-validates DM permissions, thread state, and rate limit BEFORE creating
+  /// a private room to prevent orphaned match rows on blocked/throttled attempts.
   Future<PrivateRoomResult> sendChallengeInvite(String receiverId) async {
-    if (!AppControlService.instance.isFeatureEnabled('private_rooms')) {
+    final control = AppControlService.instance;
+    if (!control.isFeatureEnabled('private_chat')) {
+      return PrivateRoomResult(error: 'المحادثات الخاصة متوقفة مؤقتاً من الإدارة');
+    }
+    if (!control.isFeatureEnabled('private_rooms')) {
       return PrivateRoomResult(error: 'الغرف الخاصة متوقفة مؤقتاً من الإدارة');
     }
+    if (_activeOtherUserId == receiverId) {
+      if (_activeThreadMeta.isFrozen) {
+        return PrivateRoomResult(error: 'تم تجميد هذه المحادثة من الإدارة');
+      }
+      if (_activeThreadMeta.isBlocked) {
+        return PrivateRoomResult(error: 'تعذر إرسال الدعوة بسبب حالة الحظر');
+      }
+    }
+    final dyn = control.releaseConfigNotifier.value.dynamicSettings;
+    final now = DateTime.now().toUtc();
+    if (_lastSentAt != null &&
+        now.difference(_lastSentAt!).inSeconds < dyn.dmRateLimitSeconds) {
+      return PrivateRoomResult(
+        error: 'انتظر ${dyn.dmRateLimitSeconds} ثوانٍ قبل إرسال دعوة جديدة',
+      );
+    }
+
     final room = await MultiplayerService.instance.createPrivateRoom();
     if (!room.success || room.roomCode == null) {
       return PrivateRoomResult(

@@ -74,17 +74,6 @@ export function bindPresetButtons(rootEl) {
       hydratePlayerFeatureMatrix(preset.overrides);
       const hostSel = document.getElementById('perm-host-arena');
       if (hostSel && preset.hostArena) hostSel.value = preset.hostArena;
-      if (btn.dataset.permPreset === 'social_restricted') {
-        const diwanCb = document.getElementById('perm-can-diwan');
-        if (diwanCb) diwanCb.checked = false;
-      } else if (btn.dataset.permPreset === 'reset') {
-        const onlineCb = document.getElementById('perm-can-online');
-        const diwanCb = document.getElementById('perm-can-diwan');
-        const guildsCb = document.getElementById('perm-can-guilds');
-        if (onlineCb) onlineCb.checked = true;
-        if (diwanCb) diwanCb.checked = true;
-        if (guildsCb) guildsCb.checked = true;
-      }
     });
   });
 }

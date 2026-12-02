@@ -75,6 +75,7 @@ class _LevelsScreenState extends State<LevelsScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     CmsCacheService.instance.removeListener(_onCmsChanged);
+    _gameController.dispose();
     _animationController.dispose();
     super.dispose();
   }

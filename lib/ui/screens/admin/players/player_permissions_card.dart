@@ -11,20 +11,14 @@ class PlayerPermissionsCard extends StatelessWidget {
   final int? banHours;
   final TextEditingController banReasonController;
   final TextEditingController permNotesController;
-  final bool canUseOnline;
-  final bool canUseDiwan;
-  final bool canUseGuilds;
   final bool? canHostLiveArenas;
   final Map<String, bool> featureOverrides;
   final bool isSaving;
   final ValueChanged<bool> onBanChanged;
   final ValueChanged<int?> onBanHoursChanged;
-  final ValueChanged<bool> onOnlineChanged;
-  final ValueChanged<bool> onDiwanChanged;
-  final ValueChanged<bool> onGuildsChanged;
   final ValueChanged<bool?> onHostLiveArenasChanged;
-  final void Function(String key, bool? nextState)? onOverrideChanged;
-  final ValueChanged<Map<String, bool>>? onApplyPreset;
+  final void Function(String key, bool? nextState) onOverrideChanged;
+  final ValueChanged<Map<String, bool>> onApplyPreset;
   final VoidCallback onQuickUnmute;
   final VoidCallback onSave;
 
@@ -35,20 +29,14 @@ class PlayerPermissionsCard extends StatelessWidget {
     required this.banHours,
     required this.banReasonController,
     required this.permNotesController,
-    required this.canUseOnline,
-    required this.canUseDiwan,
-    required this.canUseGuilds,
     required this.canHostLiveArenas,
     this.featureOverrides = const {},
     required this.isSaving,
     required this.onBanChanged,
     required this.onBanHoursChanged,
-    required this.onOnlineChanged,
-    required this.onDiwanChanged,
-    required this.onGuildsChanged,
     required this.onHostLiveArenasChanged,
-    this.onOverrideChanged,
-    this.onApplyPreset,
+    required this.onOverrideChanged,
+    required this.onApplyPreset,
     required this.onQuickUnmute,
     required this.onSave,
   });
@@ -157,61 +145,6 @@ class PlayerPermissionsCard extends StatelessWidget {
                 ],
                 const Divider(color: Colors.white24, height: 24),
                 const Text(
-                  'التحكم الدقيق في الميزات:',
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    color: Colors.white70,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SwitchListTile.adaptive(
-                  key: const Key('perm_switch_online'),
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: const Color(0xFF38BDF8),
-                  title: const Text(
-                    'المعارك الجماعية أونلاين ⚔️',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: Colors.white,
-                      fontSize: 13,
-                    ),
-                  ),
-                  value: canUseOnline,
-                  onChanged: onOnlineChanged,
-                ),
-                SwitchListTile.adaptive(
-                  key: const Key('perm_switch_diwan'),
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: const Color(0xFF38BDF8),
-                  title: const Text(
-                    'ديوان الأحفاد والمحادثة 💬',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: Colors.white,
-                      fontSize: 13,
-                    ),
-                  ),
-                  value: canUseDiwan,
-                  onChanged: onDiwanChanged,
-                ),
-                SwitchListTile.adaptive(
-                  key: const Key('perm_switch_guilds'),
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: const Color(0xFF38BDF8),
-                  title: const Text(
-                    'الكتائب والمساهمة 🛡️',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: Colors.white,
-                      fontSize: 13,
-                    ),
-                  ),
-                  value: canUseGuilds,
-                  onChanged: onGuildsChanged,
-                ),
-                const SizedBox(height: 8),
-                const Text(
                   'صلاحية استضافة البطولات الحية (Live Arena):',
                   style: TextStyle(
                     fontFamily: 'Cairo',
@@ -266,14 +199,12 @@ class PlayerPermissionsCard extends StatelessWidget {
                   ],
                   onChanged: onHostLiveArenasChanged,
                 ),
-                if (onOverrideChanged != null && onApplyPreset != null) ...[
-                  const Divider(color: Colors.white24, height: 24),
-                  PlayerFeatureOverridesSection(
-                    overrides: featureOverrides,
-                    onOverrideChanged: onOverrideChanged!,
-                    onApplyPreset: onApplyPreset!,
-                  ),
-                ],
+                const Divider(color: Colors.white24, height: 24),
+                PlayerFeatureOverridesSection(
+                  overrides: featureOverrides,
+                  onOverrideChanged: onOverrideChanged,
+                  onApplyPreset: onApplyPreset,
+                ),
                 if (detail.permissions.isEffectivelyDiwanMutedNow ||
                     detail.diwanModeration != null) ...[
                   const SizedBox(height: 12),

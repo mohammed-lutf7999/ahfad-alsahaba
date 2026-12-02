@@ -40,9 +40,6 @@ class _AdminPlayersSupportScreenState extends State<AdminPlayersSupportScreen> {
   bool _isSavingPerms = false;
   bool _isBanned = false;
   int? _banHours = 24;
-  bool _canUseOnline = true;
-  bool _canUseDiwan = true;
-  bool _canUseGuilds = true;
   bool? _canHostLiveArenas;
   Map<String, bool> _featureOverrides = {};
   List<AdminPlayerSearchResult> _players = const [];
@@ -71,11 +68,19 @@ class _AdminPlayersSupportScreenState extends State<AdminPlayersSupportScreen> {
     _isBanned = p.isBanned;
     _banReasonCtrl.text = p.banReason;
     _permNotesCtrl.text = p.notes;
-    _canUseOnline = p.canUseOnline;
-    _canUseDiwan = p.canUseDiwan;
-    _canUseGuilds = p.canUseGuilds;
     _canHostLiveArenas = p.canHostLiveArenas;
-    _featureOverrides = Map<String, bool>.from(p.featureOverrides);
+    // Mirror admin_web parity: fold legacy false columns into the unified tri-state matrix.
+    final merged = Map<String, bool>.from(p.featureOverrides);
+    if (!p.canUseOnline && !merged.containsKey('online_multiplayer')) {
+      merged['online_multiplayer'] = false;
+    }
+    if (!p.canUseDiwan && !merged.containsKey('diwan_chat')) {
+      merged['diwan_chat'] = false;
+    }
+    if (!p.canUseGuilds && !merged.containsKey('guilds_arenas')) {
+      merged['guilds_arenas'] = false;
+    }
+    _featureOverrides = merged;
     if (!resetBanHours) return;
     if (p.bannedUntil == null) {
       _banHours = _isBanned ? null : 24;
@@ -151,9 +156,9 @@ class _AdminPlayersSupportScreenState extends State<AdminPlayersSupportScreen> {
         isBanned: _isBanned,
         banHours: _isBanned ? _banHours : null,
         banReason: _banReasonCtrl.text.trim(),
-        canUseOnline: _canUseOnline,
-        canUseDiwan: _canUseDiwan,
-        canUseGuilds: _canUseGuilds,
+        canUseOnline: _featureOverrides['online_multiplayer'] != false,
+        canUseDiwan: _featureOverrides['diwan_chat'] != false,
+        canUseGuilds: _featureOverrides['guilds_arenas'] != false,
         canHostLiveArenas: _canHostLiveArenas,
         notes: _permNotesCtrl.text.trim(),
         featureOverrides: _featureOverrides,
@@ -361,17 +366,11 @@ class _AdminPlayersSupportScreenState extends State<AdminPlayersSupportScreen> {
               banHours: _banHours,
               banReasonController: _banReasonCtrl,
               permNotesController: _permNotesCtrl,
-              canUseOnline: _canUseOnline,
-              canUseDiwan: _canUseDiwan,
-              canUseGuilds: _canUseGuilds,
               canHostLiveArenas: _canHostLiveArenas,
               featureOverrides: _featureOverrides,
               isSaving: _isSavingPerms,
               onBanChanged: (v) => setState(() => _isBanned = v),
               onBanHoursChanged: (val) => setState(() => _banHours = val),
-              onOnlineChanged: (v) => setState(() => _canUseOnline = v),
-              onDiwanChanged: (v) => setState(() => _canUseDiwan = v),
-              onGuildsChanged: (v) => setState(() => _canUseGuilds = v),
               onHostLiveArenasChanged: (val) =>
                   setState(() => _canHostLiveArenas = val),
               onOverrideChanged: (k, v) => setState(() {

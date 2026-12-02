@@ -83,6 +83,7 @@ class AppControlService extends ChangeNotifier {
       ValueNotifier<List<AppAnnouncement>>(const []);
 
   Future<AppControlSnapshot>? _inFlightSync;
+  Future<bool>? _inFlightDirectorySync;
   bool _initialized = false;
   int? _resolvedBuildNumber;
   RealtimeChannel? _livePingChannel;
@@ -154,6 +155,7 @@ class AppControlService extends ChangeNotifier {
   void resetForTesting() {
     _initialized = false;
     _inFlightSync = null;
+    _inFlightDirectorySync = null;
     _resolvedBuildNumber = null;
     rpcStateFetcherOverride = null;
     acknowledgeOverride = null;
@@ -409,8 +411,32 @@ class AppControlService extends ChangeNotifier {
   }
 
   /// Registers/updates this player's short `SAH-XXXX` directory record once per 6 hours
-  /// (or immediately when [force] is true). Zero impact when offline.
+  /// (or immediately when [force] is true). Deduplicates concurrent calls via
+  /// `_inFlightDirectorySync` and has zero impact when offline.
   Future<bool> syncPlayerDirectory({
+    PlayerProfile? profile,
+    bool force = false,
+    int? versionCode,
+  }) async {
+    if (_inFlightDirectorySync != null) {
+      return _inFlightDirectorySync!;
+    }
+    final future = _performDirectorySync(
+      profile: profile,
+      force: force,
+      versionCode: versionCode,
+    );
+    _inFlightDirectorySync = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightDirectorySync, future)) {
+        _inFlightDirectorySync = null;
+      }
+    }
+  }
+
+  Future<bool> _performDirectorySync({
     PlayerProfile? profile,
     bool force = false,
     int? versionCode,

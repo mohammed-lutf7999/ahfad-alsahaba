@@ -11,6 +11,7 @@ import '../models/cms_models.dart';
 import '../models/store_item_model.dart';
 import 'profile_service.dart';
 import 'question/question_cms_merger.dart';
+import 'question/question_pack_cache_service.dart';
 
 typedef CmsBundleFetcher = Future<Map<String, dynamic>?> Function({
   required int clientCmsVersion,
@@ -152,6 +153,11 @@ class CmsCacheService extends ChangeNotifier {
         !needsSchemaUpgrade &&
         serverCmsVersion <= _snapshot.cmsVersion &&
         _snapshot.cmsVersion > 0) {
+      if (bundleFetcherOverride == null && _snapshot.quizCategories.isNotEmpty) {
+        QuestionPackCacheService.instance.schedulePrefetchOutdatedPacks(
+          _snapshot.quizCategories.values,
+        );
+      }
       return false;
     }
 
@@ -246,6 +252,11 @@ class CmsCacheService extends ChangeNotifier {
         }
       }
       notifyListeners();
+      if (bundleFetcherOverride == null && _snapshot.quizCategories.isNotEmpty) {
+        QuestionPackCacheService.instance.schedulePrefetchOutdatedPacks(
+          _snapshot.quizCategories.values,
+        );
+      }
       return true;
     } catch (e) {
       debugPrint('CmsCacheService sync skipped (offline-safe): $e');

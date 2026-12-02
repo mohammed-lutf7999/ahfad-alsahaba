@@ -141,6 +141,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
       _streak = 0;
     }
 
+    final prevLives = _gameController.lives;
     setState(() => _gameController.answerQuestion(selectedIndex));
 
     final answeredQ = _gameController.currentQuestion;
@@ -176,22 +177,26 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
         },
         onExit: () => Navigator.pop(context),
       );
-    } else if (!isCorrect &&
+      return;
+    }
+
+    // Trigger the last-life warning ONCE on the exact transition (2 -> 1) after a wrong answer.
+    final justDroppedToLastLife =
+        !isCorrect && prevLives > 1 && _gameController.lives == 1 && !isLastQuestion;
+    if (justDroppedToLastLife) {
+      showQuizWarningToast(context);
+    }
+
+    if (!isCorrect &&
         answeredQ != null &&
         (answeredQ.explanation ?? '').trim().isNotEmpty &&
         SpacedRepetitionService.instance.isEffectivelyEnabled) {
-      if (_gameController.lives == 1 && !isLastQuestion) {
-        showQuizWarningToast(context);
-      }
       _nextQuestionTimer = Timer(const Duration(milliseconds: 450), () async {
         if (!mounted) return;
         await HistoricalInsightSheet.show(context, question: answeredQ);
         if (mounted) _nextQuestion();
       });
     } else {
-      if (_gameController.lives == 1 && !isLastQuestion) {
-        showQuizWarningToast(context);
-      }
       final delayMs = isLastQuestion ? 800 : 1200;
       _nextQuestionTimer = Timer(Duration(milliseconds: delayMs), () {
         if (mounted) _nextQuestion();
@@ -271,6 +276,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   void dispose() {
     _nextQuestionTimer?.cancel();
     _timerController.dispose();
+    _gameController.dispose();
     _animationController.dispose();
     _successController.dispose();
     SoundService().stopTimerTick();

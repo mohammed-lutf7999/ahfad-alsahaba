@@ -7,13 +7,13 @@ import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/chat_message_model.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/chat_service.dart';
-import '../../../data/services/multiplayer_service.dart';
 import '../../widgets/top_notification.dart';
-import '../multiplayer/online_game_screen.dart';
 import '../multiplayer/private_room_lobby_screen.dart';
 import 'widgets/chat_bubble_widget.dart';
+import 'widgets/chat_challenge_joiner.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_sheet_chrome.dart';
+import 'widgets/chat_v2_banners.dart';
 
 /// Private real-time chat room exclusively for members of a Guild/Tribe (`guild_<id>`).
 /// Opens Realtime ONLY while mounted and closes immediately inside `dispose()`.
@@ -38,22 +38,35 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
   ChatMessageModel? _replyingTo;
   String? _inlineError;
   bool _isJoiningInvite = false;
+  int _lastMessageCount = 0;
 
   String get _channelKey => 'guild_${widget.guildId}';
 
   @override
   void initState() {
     super.initState();
-    _chat.addListener(_onUpdated);
-    AppControlService.instance.addListener(_onUpdated);
+    _chat.addListener(_onChatUpdated);
+    AppControlService.instance.addListener(_onControlUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _chat.openChannel(_channelKey);
     });
   }
 
-  void _onUpdated() {
+  void _onControlUpdated() {
+    if (mounted) setState(() {});
+  }
+
+  void _onChatUpdated() {
     if (!mounted) return;
+    final nextCount = _chat.messages.length;
+    final shouldScroll = nextCount > _lastMessageCount &&
+        (_lastMessageCount == 0 ||
+            !_scrollCtrl.hasClients ||
+            (_scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset) < 140 ||
+            _chat.messages.last.userId == _chat.currentUserId);
+    _lastMessageCount = nextCount;
     setState(() {});
+    if (!shouldScroll) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
@@ -67,8 +80,8 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
 
   @override
   void dispose() {
-    _chat.removeListener(_onUpdated);
-    AppControlService.instance.removeListener(_onUpdated);
+    _chat.removeListener(_onChatUpdated);
+    AppControlService.instance.removeListener(_onControlUpdated);
     _msgCtrl.dispose();
     _scrollCtrl.dispose();
     unawaited(_chat.closeChannel());
@@ -114,33 +127,14 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
     if (code == null || _isJoiningInvite) return;
     setState(() => _isJoiningInvite = true);
     try {
-      final result = await MultiplayerService.instance.joinPrivateRoom(code);
-      if (!mounted) return;
-      if (result.success && result.matchId != null) {
-        final hostId = result.opponentId ?? '';
-        final hostData =
-            await MultiplayerService.instance.fetchOpponentData(hostId);
-        if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OnlineGameScreen(
-              matchId: result.matchId!,
-              opponentId: hostId,
-              seed: result.seed ?? 1000,
-              questionIds: result.questionIds ?? [],
-              opponentName:
-                  (hostData?['display_name'] ?? msg.displayName).toString(),
-              opponentAvatarIndex:
-                  (hostData?['avatar_index'] as num?)?.toInt() ??
-                      msg.avatarIndex,
-              isBot: false,
-            ),
-          ),
-        );
-      } else {
-        setState(
-          () => _inlineError = result.error ?? 'انتهت مهلة الغرفة أو اكتملت',
-        );
+      final err = await joinChatChallengeRoom(
+        context,
+        roomCode: code,
+        fallbackOpponentName: msg.displayName,
+        fallbackAvatarIndex: msg.avatarIndex,
+      );
+      if (mounted && err != null) {
+        setState(() => _inlineError = err);
       }
     } finally {
       if (mounted) setState(() => _isJoiningInvite = false);
@@ -165,6 +159,11 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
     final control = AppControlService.instance;
     final enabled = control.isFeatureEnabled('guild_chat');
     final isAdmin = control.isAdminNotifier.value;
+    final perms = control.playerPermissionsNotifier.value;
+    final canLaunchChallenge = enabled &&
+        control.isFeatureEnabled('private_rooms') &&
+        _chat.isCurrentUserAuthenticated &&
+        (isAdmin || !perms.isEffectivelyDiwanMutedNow);
     final myUid = _chat.currentUserId;
 
     return Directionality(
@@ -215,7 +214,7 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
                           ],
                         ),
                       ),
-                      if (enabled && _chat.isCurrentUserAuthenticated)
+                      if (canLaunchChallenge)
                         IconButton(
                           tooltip: 'إطلاق تحدٍ لأعضاء الكتيبة',
                           onPressed: _chat.isSending ? null : _createGuildChallenge,
@@ -299,42 +298,9 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
                               ),
                   ),
                   if (_replyingTo != null)
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: customTheme.surfaceCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.reply_rounded, color: accent, size: 16),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'رد على ${_replyingTo!.displayName}: ${_replyingTo!.content}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Cairo',
-                                color: Colors.white70,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => setState(() => _replyingTo = null),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              color: Colors.white54,
-                              size: 16,
-                            ),
-                          ),
-                        ],
-                      ),
+                    ChatReplyPreviewBar(
+                      replyingTo: _replyingTo!,
+                      onCancel: () => setState(() => _replyingTo = null),
                     ),
                   if (_inlineError != null)
                     Padding(

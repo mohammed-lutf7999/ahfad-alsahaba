@@ -16,11 +16,13 @@ import '../../chat/global_chat_bottom_sheet.dart';
 class HomeSpeedDial extends StatelessWidget {
   final GlobalKey? challengeKey;
   final VoidCallback onRefresh;
+  final ValueNotifier<bool>? openCloseDial;
 
   const HomeSpeedDial({
     super.key,
     this.challengeKey,
     required this.onRefresh,
+    this.openCloseDial,
   });
 
   @override
@@ -44,6 +46,7 @@ class HomeSpeedDial extends StatelessWidget {
               height: 40,
               child: SpeedDial(
                 key: challengeKey,
+                openCloseDial: openCloseDial,
                 icon: Icons.keyboard_arrow_down_rounded,
                 activeIcon: Icons.close_rounded,
                 iconTheme: IconThemeData(color: customTheme.onAccent, size: 20),

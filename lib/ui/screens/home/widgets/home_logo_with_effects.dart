@@ -31,19 +31,48 @@ class _HomeLogoWithEffectsState extends State<HomeLogoWithEffects>
     _pulseController = AnimationController(
       duration: const Duration(seconds: 3),
       vsync: this,
-    )..repeat(reverse: true);
+    );
 
     // Solar Rays Rotation
     _rotationController = AnimationController(
       duration: const Duration(seconds: 10),
       vsync: this,
-    )..repeat();
+    );
 
     // Particles Animation
     _particleController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      if (_pulseController.isAnimating) {
+        _pulseController.stop();
+        _pulseController.value = 0.0;
+      }
+      if (_rotationController.isAnimating) {
+        _rotationController.stop();
+        _rotationController.value = 0.0;
+      }
+      if (_particleController.isAnimating) {
+        _particleController.stop();
+        _particleController.value = 0.0;
+      }
+    } else {
+      if (!_pulseController.isAnimating) {
+        _pulseController.repeat(reverse: true);
+      }
+      if (!_rotationController.isAnimating) {
+        _rotationController.repeat();
+      }
+      if (!_particleController.isAnimating) {
+        _particleController.repeat();
+      }
+    }
   }
 
   @override

@@ -18,7 +18,7 @@ export const GLOBAL_FEATURE_FLAGS = [
   { id: 'flag-home-widget', key: 'home_widget', group: 'core', playerTier: 'advanced', title: 'ودجت الشاشة الرئيسية 📱', desc: 'إظهار أو إخفاء خيار تثبيت ودجت «مخطوطة اليوم»' },
   { id: 'flag-show-event-banner', key: 'show_event_banner', group: 'core', playerTier: 'advanced', title: 'بانر الأحداث الديناميكية 🎉', desc: 'إظهار أو إخفاء شريط الموسم النشط في الشاشة الرئيسية' },
   { id: 'flag-royal-inbox', key: 'royal_inbox', group: 'core', playerTier: 'advanced', title: 'صندوق البريد الملكي 📬', desc: 'إتاحة صندوق الرسائل والهدايا داخل قائمة اللاعب' },
-  { id: 'flag-live-ping', key: 'live_announcement_ping', group: 'core', playerTier: 'advanced', title: 'النبضة اللحظية للرسائل ⚡', desc: 'تحديث فوري (<1ث) للمتصلين أو إغلاقه لتوفير WebSockets' },
+  { id: 'flag-live-ping', key: 'live_announcement_ping', group: 'core', playerTier: 'advanced', title: 'النبضة اللحظية للرسائل ⚡', desc: 'تحديث فوري (<1ث) ما دام المتصلون المتزامنون < 150؛ أوقفه عند 150–170 لحجز سقف 200 اتصال Realtime للمعارك والدردشة' },
 
   // Social & moderation flags (8)
   { id: 'flag-diwan-chat', key: 'diwan_chat', group: 'social', playerTier: 'primary', title: 'ديوان الأحفاد (الدردشة العامة) 💬', desc: 'فتح أو إيقاف الدردشة العامة وتحديات الفرسان' },

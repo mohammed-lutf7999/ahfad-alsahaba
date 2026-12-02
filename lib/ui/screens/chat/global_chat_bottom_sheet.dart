@@ -8,11 +8,10 @@ import '../../../data/models/chat_message_model.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/chat_service.dart';
 import '../../../data/services/friends_and_dm_service.dart';
-import '../../../data/services/multiplayer_service.dart';
 import '../../widgets/top_notification.dart';
-import '../multiplayer/online_game_screen.dart';
 import '../multiplayer/private_room_lobby_screen.dart';
 import 'widgets/chat_bubble_widget.dart';
+import 'widgets/chat_challenge_joiner.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_sheet_chrome.dart';
 import 'widgets/chat_v2_banners.dart';
@@ -45,6 +44,7 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
   String? _inlineFeedback;
   ChatMessageModel? _replyingTo;
   bool _isJoiningInvite = false;
+  int _lastMessageCount = 0;
 
   @override
   void initState() {
@@ -62,7 +62,15 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
 
   void _onChatUpdated() {
     if (!mounted) return;
+    final nextCount = _chat.messages.length;
+    final shouldScroll = nextCount > _lastMessageCount &&
+        (_lastMessageCount == 0 ||
+            !_scrollCtrl.hasClients ||
+            (_scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset) < 140 ||
+            _chat.messages.last.userId == _chat.currentUserId);
+    _lastMessageCount = nextCount;
     setState(() {});
+    if (!shouldScroll) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
@@ -174,35 +182,15 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
       _inlineFeedback = null;
     });
     try {
-      final result = await MultiplayerService.instance.joinPrivateRoom(code);
-      if (!mounted) return;
-      if (result.success && result.matchId != null) {
-        final hostId = result.opponentId ?? '';
-        final hostData =
-            await MultiplayerService.instance.fetchOpponentData(hostId);
-        if (!mounted) return;
-        Navigator.of(context).pop();
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OnlineGameScreen(
-              matchId: result.matchId!,
-              opponentId: hostId,
-              seed: result.seed ?? 1000,
-              questionIds: result.questionIds ?? [],
-              opponentName:
-                  (hostData?['display_name'] ?? msg.displayName).toString(),
-              opponentAvatarIndex:
-                  (hostData?['avatar_index'] as num?)?.toInt() ??
-                      msg.avatarIndex,
-              isBot: false,
-            ),
-          ),
-        );
-      } else {
-        setState(
-          () => _inlineFeedback =
-              result.error ?? 'انتهت مهلة الغرفة أو اكتمل عددها',
-        );
+      final err = await joinChatChallengeRoom(
+        context,
+        roomCode: code,
+        fallbackOpponentName: msg.displayName,
+        fallbackAvatarIndex: msg.avatarIndex,
+        popCurrentBeforePush: true,
+      );
+      if (mounted && err != null) {
+        setState(() => _inlineFeedback = err);
       }
     } finally {
       if (mounted) setState(() => _isJoiningInvite = false);
@@ -255,6 +243,7 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
                 ),
                 ChatSheetHeader(
                   showChallengeButton: diwanEnabled &&
+                      control.isFeatureEnabled('private_rooms') &&
                       _chat.isCurrentUserAuthenticated &&
                       canWriteInDiwan,
                   isSending: _chat.isSending,

@@ -8,10 +8,9 @@ import '../../../data/models/social_chat_models.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/friends_and_dm_service.dart';
 import '../../../data/services/guild_service.dart';
-import '../../../data/services/multiplayer_service.dart';
 import '../../widgets/top_notification.dart';
+import '../chat/widgets/chat_challenge_joiner.dart';
 import '../chat/widgets/chat_sheet_chrome.dart';
-import '../multiplayer/online_game_screen.dart';
 import '../multiplayer/private_room_lobby_screen.dart';
 import 'widgets/private_chat_bubble.dart';
 import 'widgets/private_chat_chrome.dart';
@@ -41,20 +40,33 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final ScrollController _scrollCtrl = ScrollController();
   String? _inlineError;
   bool _joiningRoom = false;
+  int _lastMessageCount = 0;
 
   @override
   void initState() {
     super.initState();
-    _dm.addListener(_onUpdated);
-    AppControlService.instance.addListener(_onUpdated);
+    _dm.addListener(_onDmUpdated);
+    AppControlService.instance.addListener(_onControlUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _dm.openConversation(widget.otherUserId);
     });
   }
 
-  void _onUpdated() {
+  void _onControlUpdated() {
+    if (mounted) setState(() {});
+  }
+
+  void _onDmUpdated() {
     if (!mounted) return;
+    final nextCount = _dm.activeMessages.length;
+    final shouldScroll = nextCount > _lastMessageCount &&
+        (_lastMessageCount == 0 ||
+            !_scrollCtrl.hasClients ||
+            (_scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset) < 140 ||
+            _dm.activeMessages.last.senderId == _dm.currentUserId);
+    _lastMessageCount = nextCount;
     setState(() {});
+    if (!shouldScroll) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
@@ -68,8 +80,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
 
   @override
   void dispose() {
-    _dm.removeListener(_onUpdated);
-    AppControlService.instance.removeListener(_onUpdated);
+    _dm.removeListener(_onDmUpdated);
+    AppControlService.instance.removeListener(_onControlUpdated);
     _ctrl.dispose();
     _scrollCtrl.dispose();
     unawaited(_dm.closeConversation());
@@ -136,33 +148,13 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     if (code == null || _joiningRoom) return;
     setState(() => _joiningRoom = true);
     try {
-      final result = await MultiplayerService.instance.joinPrivateRoom(code);
-      if (!mounted) return;
-      if (result.success && result.matchId != null) {
-        final hostId = result.opponentId ?? '';
-        final hostData =
-            await MultiplayerService.instance.fetchOpponentData(hostId);
-        if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OnlineGameScreen(
-              matchId: result.matchId!,
-              opponentId: hostId,
-              seed: result.seed ?? 1000,
-              questionIds: result.questionIds ?? [],
-              opponentName:
-                  (hostData?['display_name'] ?? widget.otherDisplayName)
-                      .toString(),
-              opponentAvatarIndex:
-                  (hostData?['avatar_index'] as num?)?.toInt() ?? 0,
-              isBot: false,
-            ),
-          ),
-        );
-      } else {
-        setState(
-          () => _inlineError = result.error ?? 'انتهت مهلة الغرفة أو اكتملت',
-        );
+      final err = await joinChatChallengeRoom(
+        context,
+        roomCode: code,
+        fallbackOpponentName: widget.otherDisplayName,
+      );
+      if (mounted && err != null) {
+        setState(() => _inlineError = err);
       }
     } finally {
       if (mounted) setState(() => _joiningRoom = false);
@@ -351,7 +343,9 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                         ),
                       ),
                     ),
-                  if (!meta.isFrozen && !meta.isBlocked)
+                  if (!meta.isFrozen &&
+                      !meta.isBlocked &&
+                      control.isFeatureEnabled('quick_phrases'))
                     PrivateChatQuickPhrasesStrip(
                       isSending: _dm.isSending,
                       onSelectPhrase: (p) => _sendText(quickPhrase: p),

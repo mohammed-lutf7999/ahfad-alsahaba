@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/supabase_config.dart';
@@ -24,17 +26,29 @@ Map<String, dynamic> decodeQuestionPackBytes(Uint8List bytes) {
   return <String, dynamic>{};
 }
 
+/// Top-level Isolate function ensuring bytes are persisted as compact `.json.gz`.
+Uint8List ensureGzipEncodedBytes(Uint8List bytes) {
+  final bool isGzip =
+      bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
+  if (isGzip) return bytes;
+  return Uint8List.fromList(gzip.encode(bytes));
+}
+
 typedef QuestionPackBytesFetcher = Future<Uint8List?> Function(
   String storagePath,
 );
 
-/// Offline-first, version-gated Gzip CDN Question Pack cache service (Plan 20).
+/// Offline-first, version-gated Gzip CDN Question Pack cache service (Plan 20 + v1.4.0).
 ///
 /// - Downloads `.json.gz` packs from public Supabase Storage `question-packs`
 ///   bucket ONLY when `category.packVersion > cachedPackVersion`.
-/// - Decodes Gzip via Magic Bytes check inside an Isolate (`compute`).
-/// - Persists decoded JSON locally so subsequent launches work 100% offline
-///   with zero PostgreSQL queries.
+/// - Persists compressed `.json.gz` bytes directly on disk (deleting legacy
+///   uncompressed `.json` after migration while remaining backward-compatible
+///   for reading legacy `.json` files on upgrade).
+/// - Decodes BOTH network & disk bytes inside an Isolate (`compute`) for zero
+///   UI-thread jank on low-end Android devices.
+/// - Supports gentle sequential background Delta Prefetch for visible outdated
+///   packs without retaining decoded JSON Maps in RAM.
 class QuestionPackCacheService {
   static final QuestionPackCacheService instance =
       QuestionPackCacheService._internal();
@@ -42,6 +56,8 @@ class QuestionPackCacheService {
 
   final Map<String, Map<String, dynamic>> _memoryCache = {};
   final Map<String, Future<Map<String, dynamic>?>> _inFlightDownloads = {};
+  Timer? _prefetchTimer;
+  bool _prefetchInProgress = false;
 
   @visibleForTesting
   QuestionPackBytesFetcher? packBytesFetcherOverride;
@@ -50,11 +66,31 @@ class QuestionPackCacheService {
   bool disableDiskCacheForTesting = false;
 
   @visibleForTesting
+  Directory? diskCacheDirOverride;
+
+  @visibleForTesting
+  bool allowPrefetchInTests = false;
+
+  bool get hasScheduledPrefetch => _prefetchTimer?.isActive ?? false;
+
+  bool _isRunningUnderFlutterTest() {
+    try {
+      return WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @visibleForTesting
   void resetForTesting() {
+    cancelScheduledPrefetch();
+    _prefetchInProgress = false;
     _memoryCache.clear();
     _inFlightDownloads.clear();
     packBytesFetcherOverride = null;
     disableDiskCacheForTesting = false;
+    diskCacheDirOverride = null;
+    allowPrefetchInTests = false;
   }
 
   /// Synchronous memory lookup for an already hydrated pack.
@@ -68,6 +104,77 @@ class QuestionPackCacheService {
     } else {
       _memoryCache.clear();
     }
+  }
+
+  /// Cancels any delayed background prefetch timer cleanly.
+  void cancelScheduledPrefetch() {
+    _prefetchTimer?.cancel();
+    _prefetchTimer = null;
+  }
+
+  /// Schedules a gentle sequential background Delta Prefetch for visible
+  /// categories whose server `packVersion` exceeds the local cached version.
+  /// Isolated from Flutter tests by default to prevent `!timersPending`.
+  void schedulePrefetchOutdatedPacks(
+    Iterable<DynamicQuizCategoryData> categories, {
+    Duration delay = const Duration(seconds: 2),
+  }) {
+    if (!allowPrefetchInTests && _isRunningUnderFlutterTest()) return;
+    final candidates = _filterOutdatedVisibleCategories(categories);
+    if (candidates.isEmpty) return;
+
+    cancelScheduledPrefetch();
+    _prefetchTimer = Timer(delay, () {
+      _prefetchTimer = null;
+      unawaited(prefetchOutdatedPacks(candidates));
+    });
+  }
+
+  /// Downloads outdated visible packs sequentially onto compressed `.json.gz`
+  /// disk storage WITHOUT pinning decoded JSON maps into RAM.
+  Future<int> prefetchOutdatedPacks(
+    Iterable<DynamicQuizCategoryData> categories,
+  ) async {
+    if (_prefetchInProgress) return 0;
+    final candidates = _filterOutdatedVisibleCategories(categories);
+    if (candidates.isEmpty) return 0;
+
+    _prefetchInProgress = true;
+    int prefetched = 0;
+    try {
+      for (final category in candidates) {
+        final catId = category.id.trim();
+        final cachedVer = SharedPrefsService.getCategoryPackVersion(catId);
+        if (cachedVer >= category.packVersion) continue;
+        final result = await _runCoalescedDownload(
+          category,
+          keepInMemory: false,
+        );
+        if (result != null) {
+          prefetched++;
+        }
+      }
+    } finally {
+      _prefetchInProgress = false;
+    }
+    return prefetched;
+  }
+
+  List<DynamicQuizCategoryData> _filterOutdatedVisibleCategories(
+    Iterable<DynamicQuizCategoryData> categories,
+  ) {
+    final result = <DynamicQuizCategoryData>[];
+    for (final cat in categories) {
+      final catId = cat.id.trim();
+      if (catId.isEmpty) continue;
+      if (!cat.isVisible || cat.isHiddenByAvailability) continue;
+      if (cat.packVersion <= 0 || cat.packStoragePath.trim().isEmpty) continue;
+      final cachedVer = SharedPrefsService.getCategoryPackVersion(catId);
+      if (cachedVer < cat.packVersion) {
+        result.add(cat);
+      }
+    }
+    return result;
   }
 
   /// Ensures the latest pack for [category] is hydrated in memory & disk when
@@ -95,21 +202,45 @@ class QuestionPackCacheService {
       }
     }
 
-    final inFlight = _inFlightDownloads[catId];
-    if (inFlight != null) return inFlight;
+    final downloaded = await _runCoalescedDownload(
+      category,
+      keepInMemory: true,
+    );
+    if (downloaded != null) {
+      _memoryCache[catId] = downloaded;
+    }
+    return downloaded;
+  }
 
-    final task = _downloadAndCachePack(category);
+  Future<Map<String, dynamic>?> _runCoalescedDownload(
+    DynamicQuizCategoryData category, {
+    required bool keepInMemory,
+  }) async {
+    final catId = category.id.trim();
+    final inFlight = _inFlightDownloads[catId];
+    if (inFlight != null) {
+      final res = await inFlight;
+      if (keepInMemory && res != null) {
+        _memoryCache[catId] = res;
+      }
+      return res;
+    }
+
+    final task = _downloadAndCachePack(category, keepInMemory: keepInMemory);
     _inFlightDownloads[catId] = task;
     try {
       return await task;
     } finally {
-      _inFlightDownloads.remove(catId);
+      if (identical(_inFlightDownloads[catId], task)) {
+        _inFlightDownloads.remove(catId);
+      }
     }
   }
 
   Future<Map<String, dynamic>?> _downloadAndCachePack(
-    DynamicQuizCategoryData category,
-  ) async {
+    DynamicQuizCategoryData category, {
+    required bool keepInMemory,
+  }) async {
     final catId = category.id.trim();
     final path = category.packStoragePath.trim();
     try {
@@ -117,17 +248,20 @@ class QuestionPackCacheService {
           ? await packBytesFetcherOverride!(path)
           : await _fetchPackBytesFromStorage(path);
       if (bytes == null || bytes.isEmpty) {
-        return _fallbackToLocalDisk(catId);
+        return keepInMemory ? _fallbackToLocalDisk(catId) : null;
       }
 
       final Map<String, dynamic> decoded =
           await compute(decodeQuestionPackBytes, bytes);
       if (decoded.isEmpty || decoded['levels'] is! Map) {
-        return _fallbackToLocalDisk(catId);
+        return keepInMemory ? _fallbackToLocalDisk(catId) : null;
       }
 
-      _memoryCache[catId] = decoded;
-      await _writePackToDisk(catId, decoded);
+      if (keepInMemory) {
+        _memoryCache[catId] = decoded;
+      }
+      final Uint8List gzBytes = await compute(ensureGzipEncodedBytes, bytes);
+      await _writeCompressedPackToDisk(catId, gzBytes);
       await SharedPrefsService.setCategoryPackVersion(
         catId,
         category.packVersion,
@@ -135,7 +269,7 @@ class QuestionPackCacheService {
       return decoded;
     } catch (e) {
       debugPrint('QuestionPackCacheService offline fallback for $catId: $e');
-      return _fallbackToLocalDisk(catId);
+      return keepInMemory ? _fallbackToLocalDisk(catId) : null;
     }
   }
 
@@ -176,42 +310,71 @@ class QuestionPackCacheService {
     }
   }
 
-  Future<File?> _packFile(String catId) async {
+  Future<Directory?> _packsDirectory() async {
     if (kIsWeb || disableDiskCacheForTesting) return null;
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final packsDir = Directory('${dir.path}${Platform.pathSeparator}question_packs');
+      final baseDir =
+          diskCacheDirOverride ?? await getApplicationDocumentsDirectory();
+      final packsDir = Directory(
+        '${baseDir.path}${Platform.pathSeparator}question_packs',
+      );
       if (!await packsDir.exists()) {
         await packsDir.create(recursive: true);
       }
-      return File('${packsDir.path}${Platform.pathSeparator}$catId.json');
+      return packsDir;
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> _writePackToDisk(
+  Future<File?> _packGzFile(String catId) async {
+    final dir = await _packsDirectory();
+    if (dir == null) return null;
+    return File('${dir.path}${Platform.pathSeparator}$catId.json.gz');
+  }
+
+  Future<File?> _packLegacyJsonFile(String catId) async {
+    final dir = await _packsDirectory();
+    if (dir == null) return null;
+    return File('${dir.path}${Platform.pathSeparator}$catId.json');
+  }
+
+  /// Writes compact `.json.gz` bytes to disk and cleans up any legacy `.json` file.
+  Future<void> _writeCompressedPackToDisk(
     String catId,
-    Map<String, dynamic> decoded,
+    Uint8List gzBytes,
   ) async {
-    final file = await _packFile(catId);
-    if (file == null) return;
+    final gzFile = await _packGzFile(catId);
+    if (gzFile == null) return;
     try {
-      await file.writeAsString(jsonEncode(decoded), flush: true);
+      await gzFile.writeAsBytes(gzBytes, flush: true);
+      final legacyFile = await _packLegacyJsonFile(catId);
+      if (legacyFile != null && await legacyFile.exists()) {
+        await legacyFile.delete();
+      }
     } catch (e) {
       debugPrint('QuestionPackCacheService write notice: $e');
     }
   }
 
+  /// Reads `.json.gz` (or legacy `.json` for seamless v1.3.1 upgrade) and
+  /// decodes off the UI thread via `compute(decodeQuestionPackBytes, bytes)`.
   Future<Map<String, dynamic>?> _readPackFromDisk(String catId) async {
-    final file = await _packFile(catId);
-    if (file == null) return null;
+    final gzFile = await _packGzFile(catId);
+    final legacyFile = await _packLegacyJsonFile(catId);
     try {
-      if (!await file.exists()) return null;
-      final content = await file.readAsString();
-      if (content.trim().isEmpty) return null;
-      final decoded = jsonDecode(content);
-      return decoded is Map<String, dynamic> ? decoded : null;
+      File? target;
+      if (gzFile != null && await gzFile.exists()) {
+        target = gzFile;
+      } else if (legacyFile != null && await legacyFile.exists()) {
+        target = legacyFile;
+      }
+      if (target == null) return null;
+
+      final bytes = await target.readAsBytes();
+      if (bytes.isEmpty) return null;
+      final decoded = await compute(decodeQuestionPackBytes, bytes);
+      return decoded.isNotEmpty ? decoded : null;
     } catch (_) {
       return null;
     }

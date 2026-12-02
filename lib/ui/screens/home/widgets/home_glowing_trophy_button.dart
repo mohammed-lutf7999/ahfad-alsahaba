@@ -39,7 +39,7 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
     _glowController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
-    )..repeat(reverse: true);
+    );
 
     _glowAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
@@ -66,10 +66,55 @@ class _HomeGlowingTrophyButtonState extends State<HomeGlowingTrophyButton>
     _raysController = AnimationController(
       duration: const Duration(seconds: 8),
       vsync: this,
-    )..repeat();
+    );
+  }
 
-    // Start periodic wobble
-    _startPeriodicWobble();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimationState();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeGlowingTrophyButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hasNotification != widget.hasNotification ||
+        oldWidget.notificationCount != widget.notificationCount) {
+      _syncAnimationState();
+    }
+  }
+
+  void _syncAnimationState() {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final hasUnread = widget.hasNotification && widget.notificationCount > 0;
+    if (reduceMotion) {
+      if (_glowController.isAnimating) {
+        _glowController.stop();
+        _glowController.value = 0.0;
+      }
+      if (_raysController.isAnimating) {
+        _raysController.stop();
+        _raysController.value = 0.0;
+      }
+      _wobbleTimer?.cancel();
+      _wobbleTimer = null;
+      return;
+    }
+
+    if (!_glowController.isAnimating) {
+      _glowController.repeat(reverse: true);
+    }
+    if (!_raysController.isAnimating) {
+      _raysController.repeat();
+    }
+    if (hasUnread) {
+      if (_wobbleTimer == null || !_wobbleTimer!.isActive) {
+        _startPeriodicWobble();
+      }
+    } else {
+      _wobbleTimer?.cancel();
+      _wobbleTimer = null;
+    }
   }
 
   void _startPeriodicWobble() {

@@ -15,6 +15,7 @@ class AchievementService extends ChangeNotifier {
 
   /// الإنجازات الجديدة التي تنتظر العرض
   final List<Achievement> _pendingUnlocks = [];
+  Future<List<Achievement>>? _inFlightReconcile;
   List<Achievement> get pendingUnlocks => List.unmodifiable(_pendingUnlocks);
 
   /// الحصول على الإنجاز التالي للعرض
@@ -51,8 +52,22 @@ class AchievementService extends ChangeNotifier {
     }).toList();
   }
 
-  /// تسوية ومزامنة شاملة لجميع الإنجازات مع بيانات الملف الشخصي وحفظها
-  Future<List<Achievement>> reconcileAchievements() async {
+  /// تسوية ومزامنة شاملة لجميع الإنجازات مع بيانات الملف الشخصي وحفظها.
+  /// يدمج الاستدعاءات المتزامنة لحظياً عبر `_inFlightReconcile` دون تخطّي أي استدعاء لاحق.
+  Future<List<Achievement>> reconcileAchievements() {
+    if (_inFlightReconcile != null) {
+      return _inFlightReconcile!;
+    }
+    final future = _performReconcileAchievements();
+    _inFlightReconcile = future;
+    return future.whenComplete(() {
+      if (identical(_inFlightReconcile, future)) {
+        _inFlightReconcile = null;
+      }
+    });
+  }
+
+  Future<List<Achievement>> _performReconcileAchievements() async {
     final profile = ProfileService.instance.activeProfile;
     if (profile == null) return [];
 
