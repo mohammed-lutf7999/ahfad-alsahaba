@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:ahfad_alsahaba/core/app_constants.dart';
 import 'package:ahfad_alsahaba/core/app_routes.dart';
 import 'package:ahfad_alsahaba/core/app_theme.dart';
 import 'package:ahfad_alsahaba/core/theme/app_custom_theme.dart';
@@ -191,7 +192,8 @@ void main() {
           avatarIndex: 0,
         );
         await _seedProfile(profile, tutorialSeen: false);
-        AppControlService.instance.buildNumberResolverOverride = () async => 25;
+        AppControlService.instance.buildNumberResolverOverride =
+            () async => AppConstants.appBuildNumber;
         AppControlService.instance.directorySyncOverride = ({
           required String playerCode,
           required String displayName,
