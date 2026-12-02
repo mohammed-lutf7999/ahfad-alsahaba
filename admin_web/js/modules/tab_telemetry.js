@@ -7,6 +7,7 @@ const CLEANUP_ACTIONS = [
   { id: 'btn-cleanup-receipts', action: 'expired_receipts', label: '✉️ تنظيف إيصالات منتهية', confirm: 'هل تريد حذف إيصالات الإعلانات المنتهية؟' },
   { id: 'btn-cleanup-sessions', action: 'expired_live_sessions', label: '🎓 تنظيف جلسات البطولات المنتهية', confirm: 'هل تريد حذف جلسات البطولات الحية المنتهية؟' },
   { id: 'btn-cleanup-chat', action: 'old_chat_messages', label: '💬 تنظيف رسائل الديوان (+24س)', confirm: 'هل تريد حذف رسائل الديوان الأقدم من 24 ساعة؟' },
+  { id: 'btn-cleanup-private-dm', action: 'expired_private_messages', label: '✉️ تنظيف رسائل الخاص المنتهية (+14ي)', confirm: 'هل تريد حذف رسائل المحادثات الخاصة المنتهية (مع بقاء المبلّغ عنها 30 يوماً)؟' },
   { id: 'btn-reset-guild-week', action: 'reset_guild_week', label: '🛡️ تصفير أسبوع معركة الجمعة', confirm: 'هل تريد تصفير النقاط الأسبوعية لبدء جولة معركة الجمعة الكبرى؟' },
 ];
 

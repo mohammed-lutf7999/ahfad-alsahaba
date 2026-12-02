@@ -1,11 +1,17 @@
 import {
+  openOwnerChatsForPlayer,
   refreshAudit,
   refreshOverview,
   selectPlayerForAnnouncement,
 } from '../core/app_bus.js';
 import { broadcastWebControlPing } from '../core/rest_broadcast.js';
-import { getSupabase } from '../core/supabase_client.js';
+import { adminState, getSupabase } from '../core/supabase_client.js';
 import { safeCsvCell, showToast } from '../core/ui_utils.js';
+import {
+  bindPresetButtons,
+  hydratePlayerFeatureMatrix,
+  readPlayerFeatureMatrixOverrides,
+} from './player_feature_matrix.js';
 import {
   buildPlayersTemplate,
   renderInspectorListHtml,
@@ -27,6 +33,7 @@ function hydratePermissionsCard(d, hasUid) {
     permUid.value = '';
     permBtn.disabled = true;
     muteBox.classList.add('hidden');
+    hydratePlayerFeatureMatrix({});
     return;
   }
 
@@ -36,9 +43,6 @@ function hydratePermissionsCard(d, hasUid) {
   permBtn.disabled = false;
   document.getElementById('perm-is-banned').checked = Boolean(perms.is_banned);
   document.getElementById('perm-ban-reason').value = perms.ban_reason || '';
-  document.getElementById('perm-can-online').checked = perms.can_use_online !== false;
-  document.getElementById('perm-can-diwan').checked = perms.can_use_diwan !== false;
-  document.getElementById('perm-can-guilds').checked = perms.can_use_guilds !== false;
   document.getElementById('perm-notes').value = perms.notes || '';
 
   const durSel = document.getElementById('perm-ban-duration');
@@ -57,7 +61,19 @@ function hydratePermissionsCard(d, hasUid) {
   else if (perms.can_host_live_arenas === false) hostSel.value = 'denied';
   else hostSel.value = 'inherit';
 
-  muteBox.classList.toggle('hidden', !Boolean(perms.is_diwan_muted || diwanMod));
+  // Merge legacy false columns into visible tri-state matrix if not explicitly overridden
+  const mergedOverrides = { ...(perms.feature_overrides || {}) };
+  if (perms.can_use_online === false && mergedOverrides.online_multiplayer === undefined) {
+    mergedOverrides.online_multiplayer = false;
+  }
+  if (perms.can_use_diwan === false && mergedOverrides.diwan_chat === undefined) {
+    mergedOverrides.diwan_chat = false;
+  }
+  if (perms.can_use_guilds === false && mergedOverrides.guilds_arenas === undefined) {
+    mergedOverrides.guilds_arenas = false;
+  }
+  hydratePlayerFeatureMatrix(mergedOverrides);
+  muteBox.classList.toggle('hidden', !Boolean(perms.is_diwan_muted || diwanMod?.is_active));
 }
 
 function renderDossier(d, fallbackName) {
@@ -68,6 +84,9 @@ function renderDossier(d, fallbackName) {
   const hasUid = Boolean(d?.user_id);
 
   document.getElementById('btn-target-player-msg').classList.toggle('hidden', !hasUid && !d?.player_code);
+  const ownerChatsBtn = document.getElementById('btn-open-owner-player-chats');
+  ownerChatsBtn?.classList.toggle('hidden', !(hasUid && (d?.viewer_is_owner || adminState.isOwner)));
+
   const compUid = document.getElementById('comp-user-id');
   const compLbl = document.getElementById('comp-target-label');
   const compBtn = document.getElementById('btn-grant-compensation');
@@ -138,7 +157,7 @@ async function handleGrantCompensation(e) {
 
   if (!uid) return showToast('اختر لاعباً مسجّلاً أولاً.', true);
   if (coins < 0 || coins > 10000 || gems < 0 || gems > 100 || xp < 0 || xp > 5000) {
-    return showToast('تجاوزت الحدود القصوى المسموحة للتعويض (10000 دنانير / 100 ياقوت / 5000 خبرة).', true);
+    return showToast('تجاوزت الحدود القصوى المسموحة للتعويض.', true);
   }
   if (coins === 0 && gems === 0 && xp === 0) return showToast('أدخل قيمة واحدة على الأقل للتعويض.', true);
   if (reason.length < 3) return showToast('يجب كتابة سبب واضح للتعويض (3 أحرف على الأقل).', true);
@@ -175,22 +194,24 @@ async function handleSavePermissions(e) {
   const isBanned = document.getElementById('perm-is-banned').checked;
   const durVal = document.getElementById('perm-ban-duration').value;
   const hostVal = document.getElementById('perm-host-arena').value;
+  const overrides = readPlayerFeatureMatrixOverrides();
   const btn = document.getElementById('btn-save-player-perms');
   btn.disabled = true;
   try {
-    const { data, error } = await client.rpc('admin_upsert_player_permissions', {
+    const { data, error } = await client.rpc('admin_upsert_player_permissions_v2', {
       p_user_id: uid,
       p_is_banned: isBanned,
       p_ban_hours: isBanned && durVal !== 'permanent' ? Number.parseInt(durVal, 10) : null,
       p_ban_reason: document.getElementById('perm-ban-reason').value.trim(),
-      p_can_use_online: document.getElementById('perm-can-online').checked,
-      p_can_use_diwan: document.getElementById('perm-can-diwan').checked,
-      p_can_use_guilds: document.getElementById('perm-can-guilds').checked,
+      p_can_use_online: overrides.online_multiplayer !== false,
+      p_can_use_diwan: overrides.diwan_chat !== false,
+      p_can_use_guilds: overrides.guilds_arenas !== false,
       p_can_host_live_arenas: hostVal === 'allowed' ? true : hostVal === 'denied' ? false : null,
       p_notes: document.getElementById('perm-notes').value.trim(),
+      p_feature_overrides: overrides,
     });
     if (error) throw error;
-    showToast('تم حفظ صلاحيات وحظر اللاعب بنجاح ✅');
+    showToast('تم حفظ الصلاحيات والمصفوفة الفردية بنجاح ✅');
     broadcastWebControlPing(data?.player_code || 'SINGLE', uid);
     await Promise.all([loadPlayerDetail(uid, null), refreshAudit(), refreshOverview()]);
   } catch (err) {
@@ -253,14 +274,20 @@ export function mount(container) {
   document.getElementById('compensation-form').addEventListener('submit', handleGrantCompensation);
   document.getElementById('player-permissions-form').addEventListener('submit', handleSavePermissions);
   document.getElementById('btn-quick-unmute-web').addEventListener('click', handleQuickUnmute);
+  bindPresetButtons(container);
   document.getElementById('btn-target-player-msg').addEventListener('click', () => {
     const d = state.currentDetail;
     if (!d) return;
     selectPlayerForAnnouncement({
       user_id: d.user_id,
       player_code: d.player_code,
-      display_name: d.directory?.display_name || d.leaderboard?.display_name || 'لاعب',
+      display_name: d?.directory?.display_name || d?.leaderboard?.display_name || 'لاعب',
     });
+  });
+  document.getElementById('btn-open-owner-player-chats')?.addEventListener('click', () => {
+    const d = state.currentDetail;
+    if (!d?.user_id) return;
+    openOwnerChatsForPlayer(d.user_id, d?.directory?.display_name || d?.leaderboard?.display_name || 'لاعب');
   });
 }
 

@@ -78,6 +78,11 @@ async function selectPlayerInAnnouncements(playerObj) {
   mod?.selectPlayer?.(playerObj);
 }
 
+async function openOwnerChatsInModeration(userId, displayName) {
+  const mod = await activateTab('moderation');
+  mod?.openOwnerChatsForUser?.(userId, displayName);
+}
+
 function handleOverviewHydrated(ov) {
   const releaseMod = loadedModules.get('release');
   if (releaseMod && ov?.release_config) {
@@ -107,6 +112,7 @@ async function boot() {
     refreshAudit: refreshAuditIfMounted,
     switchToTab: (tabName) => activateTab(tabName),
     selectPlayerForAnnouncement: selectPlayerInAnnouncements,
+    openOwnerChatsForPlayer: openOwnerChatsInModeration,
     onOverviewHydrated: handleOverviewHydrated,
   });
 

@@ -6,6 +6,7 @@ let clientInstance = null;
 export const adminState = {
   user: null,
   isAdmin: false,
+  isOwner: false,
   livePingEnabled: true,
   lastOverview: null,
 };
