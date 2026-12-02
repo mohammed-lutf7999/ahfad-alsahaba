@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/app_routes.dart';
+import '../../core/haptic_service.dart';
 import '../../core/size_config.dart';
+import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/shared_prefs_service.dart';
 import '../../data/services/achievement_service.dart';
@@ -15,19 +18,18 @@ import '../../data/services/quote_service.dart';
 import '../../data/services/royal_inbox_service.dart';
 import '../../data/services/viral_growth_service.dart';
 import '../dialogs/app_control_dialogs.dart';
+import '../dialogs/app_dialogs.dart';
 import '../widgets/coach_mark_overlay.dart';
 import '../widgets/home_dynamic_event_banner.dart';
 import '../widgets/in_app_zikr_capsule.dart';
 import '../widgets/islamic_quote_card.dart';
 import '../widgets/navigation/royal_bottom_nav_bar.dart';
-import 'glory/glory_road_screen.dart';
 import 'home/widgets/home_app_bar.dart';
 import 'home/widgets/home_glory_panel.dart';
 import 'home/widgets/home_logo_with_effects.dart';
 import 'home/widgets/home_player_hub_sheet.dart';
 import 'home/widgets/home_start_button.dart';
-import 'library_screen.dart';
-import 'store/knights_store_screen.dart';
+import 'home/widgets/home_tutorial_steps.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -41,7 +43,12 @@ class _HomeScreenState extends State<HomeScreen>
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+  late final Listenable _controlListenable;
+  final ValueNotifier<bool> _speedDialOpenNotifier = ValueNotifier<bool>(false);
+  OverlayEntry? _tutorialOverlayEntry;
   bool _quotesLoaded = false;
+  bool _gateCheckScheduled = false;
+  bool _isExitDialogOpen = false;
   final int _bottomNavIndex = 0;
 
   final GlobalKey _profileKey = GlobalKey();
@@ -70,28 +77,23 @@ class _HomeScreenState extends State<HomeScreen>
     ProgressionService.instance.addListener(_onProfileChanged);
     AchievementService.instance.addListener(_onProfileChanged);
     AuthService().addListener(_onProfileChanged);
-    AppControlService.instance.featureFlagsNotifier.addListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.activeEventNotifier.addListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.releaseConfigNotifier.addListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.pendingAnnouncementsNotifier.addListener(
-      _onControlStateChanged,
-    );
-    AppControlService.instance.playerPermissionsNotifier.addListener(
-      _onControlStateChanged,
-    );
+
+    final control = AppControlService.instance;
+    _controlListenable = Listenable.merge([
+      control.featureFlagsNotifier,
+      control.activeEventNotifier,
+      control.releaseConfigNotifier,
+      control.pendingAnnouncementsNotifier,
+      control.playerPermissionsNotifier,
+    ]);
+    _controlListenable.addListener(_onControlStateChanged);
 
     _loadQuotes();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       unawaited(RoyalInboxService.instance.initFromCache());
-      AchievementService.instance.reconcileAchievements();
+      unawaited(AchievementService.instance.reconcileAchievements());
       AppControlCoordinator.instance.markAppReadyForGates();
       NotificationService.flushPendingNavigation();
       ViralGrowthService.instance.attachHomeDeepLinkHandler(context);
@@ -109,82 +111,99 @@ class _HomeScreenState extends State<HomeScreen>
     if (!mounted) return;
     setState(() {});
     final service = AppControlService.instance;
-    final hasPendingGate = service.releaseConfigNotifier.value.maintenanceMode ||
+    final hasPendingGate =
+        (service.releaseConfigNotifier.value.maintenanceMode &&
+            !service.canBypassMaintenance) ||
         (!service.isAdminNotifier.value &&
             service.playerPermissionsNotifier.value.isEffectivelyBannedNow) ||
         service.releaseConfigNotifier.value.isForceUpdateRequired(
           service.effectiveBuildNumber,
         ) ||
         service.pendingAnnouncementsNotifier.value.isNotEmpty;
-    if (!hasPendingGate) return;
+    if (!hasPendingGate || _gateCheckScheduled) return;
+    _gateCheckScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _gateCheckScheduled = false;
       if (!mounted) return;
-      AppControlCoordinator.instance.checkAndPresent(context);
+      unawaited(AppControlCoordinator.instance.checkAndPresent(context));
     });
   }
 
   Future<void> _checkTutorial() async {
     final hasSeen = await SharedPrefsService.getHasSeenTutorial();
-    if (!hasSeen) _showTutorial();
+    if (!hasSeen && mounted) _showTutorial();
+  }
+
+  void _dismissTutorialOverlay({bool markSeen = false}) {
+    final entry = _tutorialOverlayEntry;
+    _tutorialOverlayEntry = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
+    }
+    if (markSeen) {
+      unawaited(SharedPrefsService.setHasSeenTutorial(true));
+    }
   }
 
   void _showTutorial() {
+    if (_tutorialOverlayEntry != null) return;
     final overlayState = Overlay.of(context);
-    late OverlayEntry overlayEntry;
-
-    overlayEntry = OverlayEntry(
-      builder: (context) => CoachMarkOverlay(
-        steps: [
-          CoachMarkStep(
-            key: _profileKey,
-            title: 'ملفك الشخصي',
-            description: 'اضغط هنا لتعديل اسمك وصورتك الرمزية ومتابعة مستواك.',
-            shape: BoxShape.rectangle,
-          ),
-          CoachMarkStep(
-            key: _startKey,
-            title: 'ابدأ المسابقة',
-            description: 'ابدأ هنا للإجابة على أسئلة إسلامية ممتعة وتنمية معرفتك.',
-            shape: BoxShape.rectangle,
-          ),
-          CoachMarkStep(
-            key: _quoteKey,
-            title: 'نور وهداية',
-            description: 'تزود يومياً بأقوال مأثورة وحكم من السلف الصالح.',
-            shape: BoxShape.rectangle,
-          ),
-          CoachMarkStep(
-            key: _challengeKey,
-            title: 'التحدي والإعدادات',
-            description:
-                'تحدَّ أصدقاءك واختبر معلوماتك، أو خصص التطبيق بما يناسبك من هنا.',
-            shape: BoxShape.circle,
-          ),
-          CoachMarkStep(
-            key: _libraryKey,
-            title: 'المكتبة الإسلامية',
-            description: 'تصفح قصص الصحابة والسلف الصالح لإثراء ثقافتك.',
-            shape: BoxShape.rectangle,
-          ),
-          CoachMarkStep(
-            key: _achievementsKey,
-            title: 'إنجازاتك',
-            description: 'تابع تقدمك واحصل على جوائز وأوسمة عند إتمام المستويات.',
-            shape: BoxShape.circle,
-          ),
-        ],
-        onFinished: () async {
-          await SharedPrefsService.setHasSeenTutorial(true);
-          overlayEntry.remove();
-        },
-        onSkipped: () async {
-          await SharedPrefsService.setHasSeenTutorial(true);
-          overlayEntry.remove();
-        },
-      ),
+    final steps = buildHomeTutorialSteps(
+      profileKey: _profileKey,
+      startKey: _startKey,
+      quoteKey: _quoteKey,
+      challengeKey: _challengeKey,
+      libraryKey: _libraryKey,
+      achievementsKey: _achievementsKey,
     );
 
-    overlayState.insert(overlayEntry);
+    final entry = OverlayEntry(
+      builder: (_) => CoachMarkOverlay(
+        steps: steps,
+        onFinished: () => _dismissTutorialOverlay(markSeen: true),
+        onSkipped: () => _dismissTutorialOverlay(markSeen: true),
+      ),
+    );
+    _tutorialOverlayEntry = entry;
+    overlayState.insert(entry);
+  }
+
+  Future<void> _handleHomeBackPress() async {
+    if (!mounted) return;
+    // 1. Close active CoachMark tutorial overlay before prompting app exit.
+    if (_tutorialOverlayEntry != null) {
+      unawaited(SoundService().playBack());
+      unawaited(HapticService.instance.tap());
+      _dismissTutorialOverlay(markSeen: true);
+      return;
+    }
+    // 2. Close expanded HomeSpeedDial menu before prompting app exit.
+    if (_speedDialOpenNotifier.value) {
+      unawaited(SoundService().playBack());
+      unawaited(HapticService.instance.tap());
+      _speedDialOpenNotifier.value = false;
+      return;
+    }
+    // 3. Prevent stacked exit confirmation dialogs on rapid double-back.
+    if (_isExitDialogOpen) return;
+    _isExitDialogOpen = true;
+    unawaited(SoundService().playBack());
+    unawaited(HapticService.instance.tap());
+    try {
+      final confirmed = await AppDialogs.showExitConfirmationDialog(
+        context,
+        title: 'هل تود مغادرة الميدان؟',
+        message: 'تقدمك محفوظ بأمان. هل ترغب حقاً في إغلاق التطبيق؟',
+        confirmLabel: 'إغلاق التطبيق',
+        cancelLabel: 'البقاء في التطبيق',
+        icon: Icons.exit_to_app_rounded,
+      );
+      if (confirmed == true && mounted) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _isExitDialogOpen = false;
+    }
   }
 
   Future<void> _loadQuotes() async {
@@ -194,17 +213,15 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _dismissTutorialOverlay();
     InAppZikrCapsule.dismissActive();
     ViralGrowthService.instance.detachHomeDeepLinkHandler();
     ProfileService.instance.removeListener(_onProfileChanged);
     ProgressionService.instance.removeListener(_onProfileChanged);
     AchievementService.instance.removeListener(_onProfileChanged);
     AuthService().removeListener(_onProfileChanged);
-    AppControlService.instance.featureFlagsNotifier.removeListener(_onControlStateChanged);
-    AppControlService.instance.activeEventNotifier.removeListener(_onControlStateChanged);
-    AppControlService.instance.releaseConfigNotifier.removeListener(_onControlStateChanged);
-    AppControlService.instance.pendingAnnouncementsNotifier.removeListener(_onControlStateChanged);
-    AppControlService.instance.playerPermissionsNotifier.removeListener(_onControlStateChanged);
+    _controlListenable.removeListener(_onControlStateChanged);
+    _speedDialOpenNotifier.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -222,48 +239,8 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _handleBottomNavTap(int index) async {
-    if (index == 0) return;
-
-    if (index == 1) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LibraryScreen()),
-      );
-      _refreshProfile();
-      return;
-    }
-
-    if (index == 2) {
-      await Navigator.pushNamed(context, AppRoutes.challenge);
-      _refreshProfile();
-      return;
-    }
-
-    if (index == 3) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const GloryRoadScreen()),
-      );
-      _refreshProfile();
-      return;
-    }
-
-    if (index == 4) {
-      if (!AppControlService.instance.featureFlagsNotifier.value.knightsStore) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('سوق الفرسان مغلق مؤقتاً للصيانة والتحديث 🛡️'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const KnightsStoreScreen()),
-      );
-      _refreshProfile();
-    }
+    final navigated = await handleHomeBottomNavTap(context, index);
+    if (navigated) _refreshProfile();
   }
 
   @override
@@ -272,124 +249,134 @@ class _HomeScreenState extends State<HomeScreen>
     final profile = ProfileService.instance.activeProfile;
     final newAchievements = AchievementService.instance.newAchievementsCount;
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      extendBody: true,
-      appBar: HomeAppBar(
-        profile: profile,
-        newAchievements: newAchievements,
-        profileKey: _profileKey,
-        achievementsKey: _achievementsKey,
-        challengeKey: _challengeKey,
-        onOpenPlayerHub: () {
-          if (profile == null) return;
-          showHomePlayerHubSheet(
-            context,
-            playerCode: profile.playerCode,
-            onRefresh: _refreshProfile,
-          );
-        },
-        onRefresh: _refreshProfile,
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: RoyalBottomNavBar(
-          currentIndex: _bottomNavIndex,
-          onTap: _handleBottomNavTap,
-          libraryKey: _libraryKey,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        unawaited(_handleHomeBackPress());
+      },
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        extendBody: true,
+        appBar: HomeAppBar(
+          profile: profile,
+          newAchievements: newAchievements,
+          profileKey: _profileKey,
+          achievementsKey: _achievementsKey,
+          challengeKey: _challengeKey,
+          speedDialOpenNotifier: _speedDialOpenNotifier,
+          onOpenPlayerHub: () {
+            if (profile == null) return;
+            showHomePlayerHubSheet(
+              context,
+              playerCode: profile.playerCode,
+              onRefresh: _refreshProfile,
+            );
+          },
+          onRefresh: _refreshProfile,
         ),
-      ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: AppCustomTheme.of(context).backgroundGradient,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: RoyalBottomNavBar(
+            currentIndex: _bottomNavIndex,
+            onTap: _handleBottomNavTap,
+            libraryKey: _libraryKey,
+          ),
         ),
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final controlFlags =
-                  AppControlService.instance.featureFlagsNotifier.value;
-              final activeEvent =
-                  AppControlService.instance.activeEventNotifier.value;
-              final hasActiveBanner = controlFlags.showEventBanner &&
-                  activeEvent != null &&
-                  activeEvent.isCurrentlyActiveAt(DateTime.now().toUtc());
-              final isVerySmall =
-                  constraints.maxHeight < (hasActiveBanner ? 640 : 590);
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: AppCustomTheme.of(context).backgroundGradient,
+          ),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final controlFlags =
+                    AppControlService.instance.featureFlagsNotifier.value;
+                final activeEvent =
+                    AppControlService.instance.activeEventNotifier.value;
+                final hasActiveBanner = controlFlags.showEventBanner &&
+                    activeEvent != null &&
+                    activeEvent.isCurrentlyActiveAt(DateTime.now().toUtc());
+                final isVerySmall =
+                    constraints.maxHeight < (hasActiveBanner ? 640 : 590);
 
-              final content = Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (profile != null)
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: getProportionateScreenWidth(20),
-                        vertical: 2,
+                final content = Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (profile != null)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: getProportionateScreenWidth(20),
+                          vertical: 2,
+                        ),
+                        child: HomeGloryPanel(
+                          profile: profile,
+                          onRefresh: _refreshProfile,
+                        ),
                       ),
-                      child: HomeGloryPanel(
-                        profile: profile,
-                        onRefresh: _refreshProfile,
-                      ),
-                    ),
-                  Flexible(
-                    flex: 2,
-                    child: FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: SlideTransition(
-                        position: _slideAnimation,
-                        child: Center(
-                          child: HomeLogoWithEffects(
-                            customSize: (constraints.maxHeight *
-                                    (hasActiveBanner ? 0.14 : 0.175))
-                                .clamp(84.0, 126.0),
+                    Flexible(
+                      flex: 2,
+                      child: FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: Center(
+                            child: HomeLogoWithEffects(
+                              customSize: (constraints.maxHeight *
+                                      (hasActiveBanner ? 0.14 : 0.175))
+                                  .clamp(84.0, 126.0),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const HomeDynamicEventBanner(),
-                  if (_quotesLoaded &&
-                      QuoteService.instance.dailyQuotes.isNotEmpty)
+                    const HomeDynamicEventBanner(),
+                    if (_quotesLoaded &&
+                        QuoteService.instance.dailyQuotes.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: getProportionateScreenWidth(20),
+                          vertical: 3,
+                        ),
+                        child: Container(
+                          key: _quoteKey,
+                          child: IslamicQuoteCard(
+                            quotes: QuoteService.instance.dailyQuotes,
+                          ),
+                        ),
+                      ),
                     Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: getProportionateScreenWidth(20),
-                        vertical: 3,
+                        vertical: 4,
                       ),
-                      child: Container(
-                        key: _quoteKey,
-                        child: IslamicQuoteCard(
-                          quotes: QuoteService.instance.dailyQuotes,
-                        ),
+                      child: HomeStartButton(
+                        key: _startKey,
+                        onTap: () =>
+                            Navigator.pushNamed(context, AppRoutes.categories),
+                        onConquestMapTap: () =>
+                            Navigator.pushNamed(context, AppRoutes.conquestMap),
                       ),
                     ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: getProportionateScreenWidth(20),
-                      vertical: 4,
-                    ),
-                    child: HomeStartButton(
-                      key: _startKey,
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.categories),
-                      onConquestMapTap: () => Navigator.pushNamed(context, AppRoutes.conquestMap),
-                    ),
-                  ),
-                  const SizedBox(height: 62),
-                ],
-              );
-
-              if (isVerySmall) {
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(child: content),
-                  ),
+                    const SizedBox(height: 62),
+                  ],
                 );
-              }
 
-              return content;
-            },
+                if (isVerySmall) {
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: IntrinsicHeight(child: content),
+                    ),
+                  );
+                }
+
+                return content;
+              },
+            ),
           ),
         ),
       ),

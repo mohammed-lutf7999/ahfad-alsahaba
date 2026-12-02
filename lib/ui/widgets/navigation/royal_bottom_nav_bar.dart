@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
-import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 
 /// شريط التنقل السفلي الفاخر المخصص «خماسية الفرسان الإمبراطورية»
@@ -38,11 +37,24 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
+    );
 
     _pulseAnimation = Tween<double>(begin: 0.96, end: 1.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      if (_pulseController.isAnimating) {
+        _pulseController.stop();
+        _pulseController.value = 0.0;
+      }
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -54,6 +66,88 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
   @override
   Widget build(BuildContext context) {
     final customTheme = AppCustomTheme.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final dockContainer = Container(
+      height: 64,
+      decoration: BoxDecoration(
+        color: customTheme.deepBackground.withValues(
+          alpha: reduceMotion ? 0.94 : 0.90,
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: customTheme.sovereignAccent.withValues(alpha: 0.38),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: customTheme.sovereignAccent.withValues(alpha: 0.1),
+            blurRadius: 16,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          // Tab 0: الرئيسية (Home)
+          _buildNavItem(
+            index: 0,
+            label: 'الرئيسية',
+            icon: Icons.castle_rounded,
+            customTheme: customTheme,
+          ),
+
+          // Tab 1: المكتبة (Library / Campaigns)
+          ListenableBuilder(
+            listenable: AppControlService.instance,
+            builder: (context, _) {
+              final libOn = AppControlService.instance
+                  .isFeatureEnabled('islamic_library');
+              return _buildNavItem(
+                index: 1,
+                label: libOn ? 'المكتبة' : 'مغلقة',
+                icon: Icons.menu_book_rounded,
+                customTheme: customTheme,
+                key: widget.libraryKey,
+                isLocked: !libOn,
+              );
+            },
+          ),
+
+          // Gap for Center Elevated Button
+          const SizedBox(width: 58),
+
+          // Tab 3: طريق المجد (Glory Road)
+          _buildNavItem(
+            index: 3,
+            label: 'المجد',
+            icon: Icons.military_tech_rounded,
+            customTheme: customTheme,
+          ),
+
+          // Tab 4: سوق الفرسان (Store)
+          ListenableBuilder(
+            listenable: AppControlService.instance,
+            builder: (context, _) {
+              final storeOn = AppControlService.instance
+                  .isFeatureEnabled('knights_store');
+              return _buildNavItem(
+                index: 4,
+                label: storeOn ? 'المتجر' : 'مغلق',
+                icon: Icons.storefront_rounded,
+                customTheme: customTheme,
+                isLocked: !storeOn,
+              );
+            },
+          ),
+        ],
+      ),
+    );
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -72,78 +166,12 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
               child: RepaintBoundary(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(26),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                    child: Container(
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: customTheme.deepBackground.withValues(alpha: 0.88),
-                        borderRadius: BorderRadius.circular(26),
-                        border: Border.all(
-                          color: customTheme.sovereignAccent.withValues(alpha: 0.38),
-                          width: 1.2,
+                  child: reduceMotion
+                      ? dockContainer
+                      : BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                          child: dockContainer,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                          BoxShadow(
-                            color: customTheme.sovereignAccent.withValues(alpha: 0.1),
-                            blurRadius: 16,
-                            offset: const Offset(0, -2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          // Tab 0: الرئيسية (Home)
-                          _buildNavItem(
-                            index: 0,
-                            label: 'الرئيسية',
-                            icon: Icons.castle_rounded,
-                            customTheme: customTheme,
-                          ),
-
-                          // Tab 1: المكتبة (Library / Campaigns)
-                          _buildNavItem(
-                            index: 1,
-                            label: 'المكتبة',
-                            icon: Icons.menu_book_rounded,
-                            customTheme: customTheme,
-                            key: widget.libraryKey,
-                          ),
-
-                          // Gap for Center Elevated Button
-                          const SizedBox(width: 58),
-
-                          // Tab 3: طريق المجد (Glory Road)
-                          _buildNavItem(
-                            index: 3,
-                            label: 'المجد',
-                            icon: Icons.military_tech_rounded,
-                            customTheme: customTheme,
-                          ),
-
-                          // Tab 4: سوق الفرسان (Store)
-                          ValueListenableBuilder<AppFeatureFlags>(
-                            valueListenable: AppControlService
-                                .instance
-                                .featureFlagsNotifier,
-                            builder: (context, flags, _) => _buildNavItem(
-                              index: 4,
-                              label: flags.knightsStore ? 'المتجر' : 'مغلق',
-                              icon: Icons.storefront_rounded,
-                              customTheme: customTheme,
-                              isLocked: !flags.knightsStore,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ),

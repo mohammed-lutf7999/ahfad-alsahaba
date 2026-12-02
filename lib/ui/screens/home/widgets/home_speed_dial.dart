@@ -16,11 +16,13 @@ import '../../chat/global_chat_bottom_sheet.dart';
 class HomeSpeedDial extends StatelessWidget {
   final GlobalKey? challengeKey;
   final VoidCallback onRefresh;
+  final ValueNotifier<bool>? openCloseDial;
 
   const HomeSpeedDial({
     super.key,
     this.challengeKey,
     required this.onRefresh,
+    this.openCloseDial,
   });
 
   @override
@@ -31,13 +33,12 @@ class HomeSpeedDial extends StatelessWidget {
       builder: (context, flags, _) => ValueListenableBuilder<PlayerPermissions>(
         valueListenable: AppControlService.instance.playerPermissionsNotifier,
         builder: (context, perms, _) {
-          final isAdmin = AppControlService.instance.isAdminNotifier.value;
-          final isLoggedIn = AuthService().isLoggedIn;
-          final banned = !isAdmin && perms.isEffectivelyBannedNow;
-          final inboxAllowed = isAdmin || flags.royalInbox;
-          final diwanAllowed = (isAdmin || flags.diwanChat) &&
-              !banned &&
-              (isAdmin || !isLoggedIn || perms.canUseDiwan);
+          final control = AppControlService.instance;
+          final inboxAllowed = control.isFeatureEnabled('royal_inbox');
+          final diwanAllowed = control.isFeatureEnabled('diwan_chat');
+          final rankAllowed = control.isFeatureEnabled('global_leaderboard');
+          final friendsAllowed = control.isFeatureEnabled('friendships') ||
+              control.isFeatureEnabled('private_chat');
           return Padding(
             padding: const EdgeInsets.only(left: 8),
             child: SizedBox(
@@ -45,6 +46,7 @@ class HomeSpeedDial extends StatelessWidget {
               height: 40,
               child: SpeedDial(
                 key: challengeKey,
+                openCloseDial: openCloseDial,
                 icon: Icons.keyboard_arrow_down_rounded,
                 activeIcon: Icons.close_rounded,
                 iconTheme: IconThemeData(color: customTheme.onAccent, size: 20),
@@ -113,19 +115,57 @@ class HomeSpeedDial extends StatelessWidget {
                   // Global Ranking Button
                   SpeedDialChild(
                     child: Icon(
-                      Icons.public_rounded,
-                      color: customTheme.deepBackground,
+                      rankAllowed
+                          ? Icons.public_rounded
+                          : Icons.lock_clock_rounded,
+                      color: rankAllowed
+                          ? customTheme.deepBackground
+                          : Colors.white70,
                       size: 22,
                     ),
-                    backgroundColor: Colors.cyanAccent,
+                    backgroundColor: rankAllowed
+                        ? Colors.cyanAccent
+                        : Colors.blueGrey.shade700,
                     onTap: () {
                       SoundService().playClick();
+                      if (!rankAllowed) {
+                        TopNotification.showError(
+                          context,
+                          'الترتيب العالمي متوقف مؤقتاً من الإدارة 🔒',
+                        );
+                        return;
+                      }
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => const GlobalRankingScreen(),
                         ),
                       );
+                    },
+                  ),
+
+                  // Friends & Private Chats Button
+                  SpeedDialChild(
+                    child: Icon(
+                      friendsAllowed
+                          ? Icons.people_alt_rounded
+                          : Icons.lock_clock_rounded,
+                      color: friendsAllowed ? Colors.white : Colors.white70,
+                      size: 21,
+                    ),
+                    backgroundColor: friendsAllowed
+                        ? const Color(0xFF6366F1)
+                        : Colors.blueGrey.shade700,
+                    onTap: () {
+                      SoundService().playClick();
+                      if (!friendsAllowed) {
+                        TopNotification.showError(
+                          context,
+                          'نظام الأصدقاء والمحادثات الخاصة متوقف مؤقتاً من الإدارة 🔒',
+                        );
+                        return;
+                      }
+                      Navigator.pushNamed(context, AppRoutes.friendsHub);
                     },
                   ),
 

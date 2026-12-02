@@ -4,7 +4,9 @@ import '../../../../core/app_theme.dart';
 import '../../../../core/cms_icon_registry.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/guild_model.dart';
+import '../../../../data/services/app_control_service.dart';
 import '../../../widgets/avatar_selector.dart';
+import '../../chat/guild_chat_screen.dart';
 import 'live_arena_quick_card.dart';
 
 class MyGuildTab extends StatelessWidget {
@@ -40,7 +42,7 @@ class MyGuildTab extends StatelessWidget {
           if (myGuild == null)
             _buildEmptyGuildCard(customTheme, accent)
           else ...[
-            _buildActiveGuildCard(customTheme, accent, myGuild),
+            _buildActiveGuildCard(context, customTheme, accent, myGuild),
             const SizedBox(height: 14),
             Text(
               'أعضاء الكتيبة (${data.myMembers.length})',
@@ -123,10 +125,13 @@ class MyGuildTab extends StatelessWidget {
   }
 
   Widget _buildActiveGuildCard(
+    BuildContext context,
     AppCustomTheme customTheme,
     Color accent,
     GuildModel myGuild,
   ) {
+    final guildChatOn =
+        AppControlService.instance.isFeatureEnabled('guild_chat');
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -203,6 +208,46 @@ class MyGuildTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (guildChatOn) ...[
+            SizedBox(
+              height: 46,
+              child: ElevatedButton.icon(
+                key: const Key('open_guild_chat_btn'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => GuildChatScreen(
+                        guildId: myGuild.id,
+                        guildName: myGuild.name,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.forum_rounded, size: 18),
+                label: const Text(
+                  '💬 دخول ديوان الكتيبة',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                    height: 1.2,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: AppTheme.primaryDark,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           OutlinedButton.icon(
             onPressed: onLeaveGuild,
             icon: const Icon(

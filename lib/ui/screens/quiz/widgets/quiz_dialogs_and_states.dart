@@ -125,7 +125,9 @@ class QuizErrorView extends StatelessWidget {
 
 void showQuizWarningToast(BuildContext context) {
   SoundService().playAlert();
-  ScaffoldMessenger.of(context).showSnackBar(
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
     SnackBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -142,12 +144,17 @@ void showQuizWarningToast(BuildContext context) {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.warning_amber_rounded, color: Colors.white),
-            SizedBox(width: 10),
-            Text(
-              'تبقت لك محاولة واحدة!',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'تبقت لك محاولة واحدة!',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Cairo',
+                ),
               ),
             ),
           ],

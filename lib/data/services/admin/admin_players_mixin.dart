@@ -169,6 +169,7 @@ mixin AdminPlayersMixin on AdminServiceBase {
     bool canUseGuilds = true,
     bool? canHostLiveArenas,
     String notes = '',
+    Map<String, bool>? featureOverrides,
   }) async {
     Map<String, dynamic>? result;
     if (playerPermissionsUpserterOverride != null) {
@@ -186,8 +187,11 @@ mixin AdminPlayersMixin on AdminServiceBase {
     } else {
       final client = supabaseClient;
       if (client == null) return null;
+      final useV2 = featureOverrides != null;
       final res = await client.rpc(
-        'admin_upsert_player_permissions',
+        useV2
+            ? 'admin_upsert_player_permissions_v2'
+            : 'admin_upsert_player_permissions',
         params: {
           'p_user_id': userId.trim(),
           'p_is_banned': isBanned,
@@ -198,6 +202,7 @@ mixin AdminPlayersMixin on AdminServiceBase {
           'p_can_use_guilds': canUseGuilds,
           'p_can_host_live_arenas': canHostLiveArenas,
           'p_notes': notes.trim(),
+          if (useV2) 'p_feature_overrides': featureOverrides,
         },
       ).timeout(const Duration(seconds: 6));
       if (res is Map) {

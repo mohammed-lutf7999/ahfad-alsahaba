@@ -10,6 +10,7 @@ import 'data/services/cms_cache_service.dart';
 import 'data/services/notification_service.dart';
 import 'data/services/profile_service.dart';
 import 'data/services/progression_service.dart';
+import 'data/services/question/question_pack_cache_service.dart';
 import 'ui/dialogs/app_control_dialogs.dart';
 
 void main() async {
@@ -84,7 +85,7 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
     _activeThemeId = _themeSignature();
     ProgressionService.instance.addListener(_onThemeCheck);
     ProfileService.instance.addListener(_onThemeCheck);
-    CmsCacheService.instance.addListener(_onCmsUpdated);
+    CmsCacheService.instance.addListener(_onThemeCheck);
   }
 
   String _themeSignature() {
@@ -97,14 +98,6 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
     if (nextSig != _activeThemeId && mounted) {
       setState(() {
         _activeThemeId = nextSig;
-      });
-    }
-  }
-
-  void _onCmsUpdated() {
-    if (mounted) {
-      setState(() {
-        _activeThemeId = _themeSignature();
       });
     }
   }
@@ -127,6 +120,7 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
       }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
+      QuestionPackCacheService.instance.cancelScheduledPrefetch();
       unawaited(AppControlService.instance.stopLivePing());
     }
   }
@@ -134,10 +128,11 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    QuestionPackCacheService.instance.cancelScheduledPrefetch();
     unawaited(AppControlService.instance.stopLivePing());
     ProgressionService.instance.removeListener(_onThemeCheck);
     ProfileService.instance.removeListener(_onThemeCheck);
-    CmsCacheService.instance.removeListener(_onCmsUpdated);
+    CmsCacheService.instance.removeListener(_onThemeCheck);
     super.dispose();
   }
 

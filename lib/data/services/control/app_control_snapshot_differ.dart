@@ -29,7 +29,9 @@ class AppControlSnapshotDiffer {
     return AppControlSnapshot(
       configVersion: raw.configVersion,
       cmsVersion: raw.cmsVersion,
+      ethicsVersion: raw.ethicsVersion,
       isAdmin: raw.isAdmin,
+      isOwner: raw.isOwner,
       playerPermissions: raw.playerPermissions,
       releaseConfig: raw.releaseConfig,
       activeEvent: eventNotExpired ? event : null,
@@ -49,8 +51,11 @@ class AppControlSnapshotDiffer {
         a.maintenanceMode == b.maintenanceMode &&
         a.maintenanceTitle == b.maintenanceTitle &&
         a.maintenanceMessage == b.maintenanceMessage &&
+        a.pinnedDiwanNotice == b.pinnedDiwanNotice &&
+        a.dynamicSettings == b.dynamicSettings &&
         a.configVersion == b.configVersion &&
         a.cmsVersion == b.cmsVersion &&
+        a.ethicsVersion == b.ethicsVersion &&
         a.updatedAt == b.updatedAt &&
         sameBoolMaps(a.featureFlags.toJson(), b.featureFlags.toJson());
   }
@@ -92,6 +97,9 @@ class AppControlSnapshotDiffer {
         a.canUseGuilds == b.canUseGuilds &&
         a.canHostLiveArenas == b.canHostLiveArenas &&
         a.effectiveCanHostLiveArenas == b.effectiveCanHostLiveArenas &&
-        a.notes == b.notes;
+        a.allowPrivateMessagesFromFriends == b.allowPrivateMessagesFromFriends &&
+        a.isOwner == b.isOwner &&
+        a.notes == b.notes &&
+        sameBoolMaps(a.featureOverrides, b.featureOverrides);
   }
 }

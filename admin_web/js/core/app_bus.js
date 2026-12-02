@@ -7,6 +7,7 @@ const handlers = {
   refreshAudit: async () => {},
   switchToTab: async () => {},
   selectPlayerForAnnouncement: async () => {},
+  openOwnerChatsForPlayer: async () => {},
   onOverviewHydrated: () => {},
 };
 
@@ -28,6 +29,10 @@ export function switchToTab(tabName) {
 
 export function selectPlayerForAnnouncement(playerObj) {
   return handlers.selectPlayerForAnnouncement(playerObj);
+}
+
+export function openOwnerChatsForPlayer(userId, displayName) {
+  return handlers.openOwnerChatsForPlayer(userId, displayName);
 }
 
 export function notifyOverviewHydrated(overview) {

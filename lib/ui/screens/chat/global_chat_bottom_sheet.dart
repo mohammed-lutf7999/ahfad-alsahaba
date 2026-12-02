@@ -1,20 +1,22 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/chat_message_model.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/chat_service.dart';
-import '../../../data/services/multiplayer_service.dart';
+import '../../../data/services/friends_and_dm_service.dart';
 import '../../widgets/top_notification.dart';
-import '../multiplayer/online_game_screen.dart';
 import '../multiplayer/private_room_lobby_screen.dart';
 import 'widgets/chat_bubble_widget.dart';
+import 'widgets/chat_challenge_joiner.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_sheet_chrome.dart';
+import 'widgets/chat_v2_banners.dart';
 
-/// Modal bottom sheet for «ديوان الأحفاد 💬» live global chat.
+/// Modal bottom sheet for «ديوان الأحفاد 💬» live global chat (v2).
 /// Opens the Realtime WebSocket channel strictly while visible and closes it
 /// unconditionally inside `dispose()`.
 class GlobalChatBottomSheet extends StatefulWidget {
@@ -40,21 +42,17 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
   final TextEditingController _msgCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
   String? _inlineFeedback;
+  ChatMessageModel? _replyingTo;
   bool _isJoiningInvite = false;
+  int _lastMessageCount = 0;
 
   @override
   void initState() {
     super.initState();
     _chat.addListener(_onChatUpdated);
-    AppControlService.instance.featureFlagsNotifier
-        .addListener(_onControlUpdated);
-    AppControlService.instance.playerPermissionsNotifier
-        .addListener(_onControlUpdated);
-    AppControlService.instance.isAdminNotifier.addListener(_onControlUpdated);
+    AppControlService.instance.addListener(_onControlUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _chat.openChannel(widget.channel);
-      }
+      if (mounted) _chat.openChannel(widget.channel);
     });
   }
 
@@ -64,7 +62,15 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
 
   void _onChatUpdated() {
     if (!mounted) return;
+    final nextCount = _chat.messages.length;
+    final shouldScroll = nextCount > _lastMessageCount &&
+        (_lastMessageCount == 0 ||
+            !_scrollCtrl.hasClients ||
+            (_scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset) < 140 ||
+            _chat.messages.last.userId == _chat.currentUserId);
+    _lastMessageCount = nextCount;
     setState(() {});
+    if (!shouldScroll) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
         _scrollCtrl.animateTo(
@@ -79,15 +85,9 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
   @override
   void dispose() {
     _chat.removeListener(_onChatUpdated);
-    AppControlService.instance.featureFlagsNotifier
-        .removeListener(_onControlUpdated);
-    AppControlService.instance.playerPermissionsNotifier
-        .removeListener(_onControlUpdated);
-    AppControlService.instance.isAdminNotifier
-        .removeListener(_onControlUpdated);
+    AppControlService.instance.removeListener(_onControlUpdated);
     _msgCtrl.dispose();
     _scrollCtrl.dispose();
-    // Crucial Free-Plan guard: release chat Realtime socket immediately on close.
     unawaited(_chat.closeChannel());
     super.dispose();
   }
@@ -103,27 +103,59 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
     if (!mounted) return;
     TopNotification.showSuccess(
       context,
-      ok
-          ? 'تم استلام البلاغ للمراجعة ($selected) 🛡️'
-          : 'تعذر إرسال البلاغ حالياً',
+      ok ? 'تم استلام البلاغ للمراجعة ($selected) 🛡️' : 'تعذر إرسال البلاغ حالياً',
     );
+  }
+
+  Future<void> _handleAddFriend(ChatMessageModel msg) async {
+    unawaited(HapticService.instance.tap());
+    final err = await FriendsAndDmService.instance.sendFriendRequest(
+      userId: msg.userId,
+    );
+    if (!mounted) return;
+    if (err != null) {
+      TopNotification.showError(context, err);
+    } else {
+      TopNotification.showSuccess(
+        context,
+        'تم إرسال طلب الصداقة إلى ${msg.displayName} 🤝',
+      );
+    }
+  }
+
+  Future<void> _handleBlockUser(ChatMessageModel msg) async {
+    unawaited(HapticService.instance.tap());
+    final ok = await _chat.blockUser(msg.userId);
+    if (!mounted) return;
+    if (ok) {
+      TopNotification.showSuccess(
+        context,
+        'تم حظر رسائل ${msg.displayName} بصمت 🚫',
+      );
+    }
   }
 
   Future<void> _send() async {
     final text = _msgCtrl.text;
     setState(() => _inlineFeedback = null);
-    final err = await _chat.sendMessage(text, channel: widget.channel);
+    final err = await _chat.sendMessage(
+      text,
+      channel: widget.channel,
+      replyToId: _replyingTo?.id,
+    );
     if (!mounted) return;
     if (err != null) {
       setState(() => _inlineFeedback = err);
     } else {
-      SoundService().playClick();
+      unawaited(SoundService().playClick());
+      unawaited(HapticService.instance.tap());
       _msgCtrl.clear();
+      setState(() => _replyingTo = null);
     }
   }
 
   Future<void> _createAndShareChallenge() async {
-    SoundService().playClick();
+    unawaited(SoundService().playClick());
     setState(() => _inlineFeedback = null);
     final res = await _chat.sendChallengeInvite(channel: widget.channel);
     if (!mounted) return;
@@ -144,41 +176,21 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
   Future<void> _joinChallengeInvite(ChatMessageModel msg) async {
     final code = msg.inviteRoomCode;
     if (code == null || _isJoiningInvite) return;
-    SoundService().playClick();
+    unawaited(SoundService().playClick());
     setState(() {
       _isJoiningInvite = true;
       _inlineFeedback = null;
     });
     try {
-      final result = await MultiplayerService.instance.joinPrivateRoom(code);
-      if (!mounted) return;
-      if (result.success && result.matchId != null) {
-        final hostId = result.opponentId ?? '';
-        final hostData =
-            await MultiplayerService.instance.fetchOpponentData(hostId);
-        if (!mounted) return;
-        Navigator.of(context).pop();
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OnlineGameScreen(
-              matchId: result.matchId!,
-              opponentId: hostId,
-              seed: result.seed ?? 1000,
-              questionIds: result.questionIds ?? [],
-              opponentName:
-                  (hostData?['display_name'] ?? msg.displayName).toString(),
-              opponentAvatarIndex:
-                  (hostData?['avatar_index'] as num?)?.toInt() ??
-                      msg.avatarIndex,
-              isBot: false,
-            ),
-          ),
-        );
-      } else {
-        setState(
-          () => _inlineFeedback =
-              result.error ?? 'انتهت مهلة الغرفة أو اكتمل عددها',
-        );
+      final err = await joinChatChallengeRoom(
+        context,
+        roomCode: code,
+        fallbackOpponentName: msg.displayName,
+        fallbackAvatarIndex: msg.avatarIndex,
+        popCurrentBeforePush: true,
+      );
+      if (mounted && err != null) {
+        setState(() => _inlineFeedback = err);
       }
     } finally {
       if (mounted) setState(() => _isJoiningInvite = false);
@@ -191,15 +203,16 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
     final accent = customTheme.sovereignAccent;
     final control = AppControlService.instance;
     final isAdmin = control.isAdminNotifier.value;
-    final diwanEnabled = isAdmin || control.featureFlagsNotifier.value.diwanChat;
+    final diwanEnabled = control.isFeatureEnabled('diwan_chat');
+    final friendsEnabled = control.isFeatureEnabled('friendships');
     final perms = control.playerPermissionsNotifier.value;
     final canWriteInDiwan = isAdmin ||
-        (!perms.isEffectivelyBannedNow &&
-            perms.canUseDiwan &&
-            !perms.isEffectivelyDiwanMutedNow);
+        (diwanEnabled && !perms.isEffectivelyDiwanMutedNow);
+    final pinnedNotice =
+        control.releaseConfigNotifier.value.pinnedDiwanNotice.trim();
     final myUid = _chat.currentUserId;
     final media = MediaQuery.of(context);
-    final sheetHeight = (media.size.height * 0.82).clamp(380.0, 680.0);
+    final sheetHeight = (media.size.height * 0.84).clamp(380.0, 700.0);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -230,19 +243,22 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
                 ),
                 ChatSheetHeader(
                   showChallengeButton: diwanEnabled &&
+                      control.isFeatureEnabled('private_rooms') &&
                       _chat.isCurrentUserAuthenticated &&
                       canWriteInDiwan,
                   isSending: _chat.isSending,
                   onChallenge: _createAndShareChallenge,
                   onClose: () => Navigator.of(context).pop(),
                 ),
+                if (pinnedNotice.isNotEmpty && diwanEnabled)
+                  ChatPinnedNoticeBanner(notice: pinnedNotice),
                 if (!diwanEnabled)
                   const Expanded(
                     child: Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                          'ديوان الأحفاد متوقف مؤقتاً للصيانة من الإدارة.',
+                          'ديوان الأحفاد متوقف مؤقتاً من الإدارة.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Cairo',
@@ -257,9 +273,7 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
                 else ...[
                   Expanded(
                     child: _chat.isLoading && _chat.messages.isEmpty
-                        ? Center(
-                            child: CircularProgressIndicator(color: accent),
-                          )
+                        ? Center(child: CircularProgressIndicator(color: accent))
                         : _chat.messages.isEmpty
                             ? Center(
                                 child: Padding(
@@ -269,8 +283,7 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
-                                      color:
-                                          Colors.white.withValues(alpha: 0.72),
+                                      color: Colors.white.withValues(alpha: 0.72),
                                       fontSize: 14,
                                       height: 1.6,
                                     ),
@@ -289,9 +302,29 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
                                     message: msg,
                                     isMine: isMine,
                                     isAdmin: isAdmin,
+                                    currentUserId: myUid,
                                     onJoinChallenge: msg.isChallengeInvite
                                         ? () => _joinChallengeInvite(msg)
                                         : null,
+                                    onReply: canWriteInDiwan
+                                        ? () => setState(() => _replyingTo = msg)
+                                        : null,
+                                    onToggleReaction:
+                                        _chat.isCurrentUserAuthenticated
+                                            ? (emoji) =>
+                                                _chat.toggleReaction(msg.id, emoji)
+                                            : null,
+                                    onAddFriend:
+                                        (!isMine &&
+                                                friendsEnabled &&
+                                                _chat.isCurrentUserAuthenticated)
+                                            ? () => _handleAddFriend(msg)
+                                            : null,
+                                    onBlockUser:
+                                        (!isMine &&
+                                                _chat.isCurrentUserAuthenticated)
+                                            ? () => _handleBlockUser(msg)
+                                            : null,
                                     onReport: () => _handleReportMessage(msg),
                                     onAdminDelete: () => _chat.adminModerate(
                                       action: 'delete_message',
@@ -307,32 +340,13 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
                                 },
                               ),
                   ),
-                  if (_inlineFeedback != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.redAccent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.redAccent.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: Text(
-                          _inlineFeedback!,
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            color: Colors.amberAccent,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
+                  if (_replyingTo != null)
+                    ChatReplyPreviewBar(
+                      replyingTo: _replyingTo!,
+                      onCancel: () => setState(() => _replyingTo = null),
                     ),
+                  if (_inlineFeedback != null)
+                    ChatInlineFeedbackBar(message: _inlineFeedback!),
                   ChatInputBar(
                     controller: _msgCtrl,
                     isAuthenticated: _chat.isCurrentUserAuthenticated,

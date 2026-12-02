@@ -1,4 +1,5 @@
 import { escapeHtml, formatDateDisplay } from '../core/ui_utils.js';
+import { buildPlayerFeatureMatrixHtml } from './player_feature_matrix.js';
 
 export function buildPlayersTemplate() {
   return `
@@ -18,10 +19,13 @@ export function buildPlayersTemplate() {
       <section class="stack-md">
         <div class="panel glass-card">
           <div class="panel-header-row">
-            <h2 class="panel-title">🪪 بطاقة ملف اللاعب التفصيلية</h2>
-            <button id="btn-target-player-msg" class="btn btn-outline btn-sm hidden" type="button">✉️ مراسلة هذا اللاعب</button>
+            <h2 class="panel-title">🪪 بطاقة ملف ونشاط اللاعب الشاملة</h2>
+            <div class="record-actions">
+              <button id="btn-open-owner-player-chats" class="btn btn-outline btn-sm hidden" type="button">🔒 محادثات اللاعب</button>
+              <button id="btn-target-player-msg" class="btn btn-outline btn-sm hidden" type="button">✉️ مراسلة</button>
+            </div>
           </div>
-          <div id="player-dossier-card" class="muted-text">اختر أي لاعب من قائمة البحث لعرض محفظته، مخزونه، وآخر 10 نزالات.</div>
+          <div id="player-dossier-card" class="muted-text">اختر أي لاعب من قائمة البحث لعرض محفظته، الفتوحات، التحدي اليومي، الأصدقاء والمحادثات.</div>
         </div>
 
         <div class="panel glass-card">
@@ -53,8 +57,8 @@ export function buildPlayersTemplate() {
         </div>
 
         <div class="panel glass-card">
-          <h2 class="panel-title">🛡️ الصلاحيات والحظر الفردي</h2>
-          <p class="muted-text mb-md">التحكم في حظر اللاعب، منعه من الديوان/الكتائب/الأونلاين، أو تفويض استضافة البطولات.</p>
+          <h2 class="panel-title">🛡️ الحظر ومصفوفة الصلاحيات السيادية الفردية</h2>
+          <p class="muted-text mb-sm">حظر الحساب أو تخصيص أي ميزة بثلاث حالات (وراثة / منح استثنائي / منع فردي).</p>
           <form id="player-permissions-form" class="stack-sm">
             <input id="perm-user-id" type="hidden" />
             <div class="switch-row">
@@ -82,18 +86,6 @@ export function buildPlayersTemplate() {
                 <input id="perm-ban-reason" class="input" type="text" placeholder="سبب الحظر الظاهر للاعب..." />
               </div>
             </div>
-            <div class="switch-row">
-              <div><strong>المعارك الجماعية أونلاين ⚔️</strong></div>
-              <label class="switch"><input id="perm-can-online" type="checkbox" checked /><span class="slider"></span></label>
-            </div>
-            <div class="switch-row">
-              <div><strong>ديوان الأحفاد والمحادثة 💬</strong></div>
-              <label class="switch"><input id="perm-can-diwan" type="checkbox" checked /><span class="slider"></span></label>
-            </div>
-            <div class="switch-row">
-              <div><strong>الكتائب والمساهمة 🛡️</strong></div>
-              <label class="switch"><input id="perm-can-guilds" type="checkbox" checked /><span class="slider"></span></label>
-            </div>
             <div class="form-group">
               <label class="field-label" for="perm-host-arena">استضافة البطولات الحية (Live Arena)</label>
               <select id="perm-host-arena" class="input">
@@ -106,11 +98,12 @@ export function buildPlayersTemplate() {
               <span>اللاعب مكتوم في الديوان</span>
               <button id="btn-quick-unmute-web" class="btn btn-outline btn-sm" type="button">فك الكتم 🕊️</button>
             </div>
+            ${buildPlayerFeatureMatrixHtml()}
             <div class="form-group">
               <label class="field-label" for="perm-notes">ملاحظات إدارية سرية</label>
               <input id="perm-notes" class="input" type="text" placeholder="ملاحظات المشرفين (لا تظهر للاعب)..." />
             </div>
-            <button id="btn-save-player-perms" class="btn btn-gold btn-block" type="submit" disabled>حفظ الصلاحيات والحظر</button>
+            <button id="btn-save-player-perms" class="btn btn-gold btn-block" type="submit" disabled>حفظ الصلاحيات والمصفوفة الفردية</button>
           </form>
         </div>
       </section>
@@ -150,22 +143,36 @@ export function renderPlayerDossierHtml(d, name) {
   const lb = d?.leaderboard || {};
   const inv = Array.isArray(d?.inventory) ? d.inventory : [];
   const matches = Array.isArray(d?.recent_matches) ? d.recent_matches : [];
+  const conquest = d?.conquest_summary || null;
+  const habit = d?.daily_habit_summary || {};
+  const social = d?.social_summary || null;
+  const overrides = d?.permissions?.feature_overrides || {};
+
+  const overrideBadges = Object.entries(overrides).length
+    ? Object.entries(overrides)
+        .map(([k, v]) => `<span class="code-tag">${v ? '✅' : '🚫'} ${escapeHtml(k)}</span>`)
+        .join(' ')
+    : '<span class="muted-text">لا توجد تخصيصات فردية (وراثة كاملة)</span>';
 
   const invHtml = inv.length
-    ? inv
-        .map((i) => `<span class="code-tag">${escapeHtml(i.title || i.item_id)}${i.is_visible === false ? ' (مخفي)' : ''}</span>`)
-        .join(' ')
-    : '<span class="muted-text">لا توجد مقتنيات متجر مسجلة</span>';
+    ? inv.slice(0, 10).map((i) => `<span class="code-tag">${escapeHtml(i.title || i.item_id)}</span>`).join(' ')
+    : '<span class="muted-text">لا توجد مقتنيات</span>';
 
   const matchesHtml = matches.length
-    ? matches
-        .slice(0, 5)
-        .map(
-          (m) =>
-            `<div class="muted-text">• ${m.is_ghost_match ? '👻' : '⚔️'} نتيجة ${escapeHtml(m.my_score ?? 0)} (${escapeHtml(m.status)}) — ${escapeHtml(formatDateDisplay(m.created_at))}</div>`,
-        )
-        .join('')
+    ? matches.slice(0, 4).map((m) => `<div class="muted-text">• ${m.is_ghost_match ? '👻' : '⚔️'} نتيجة ${escapeHtml(m.my_score ?? 0)} (${escapeHtml(m.status)}) — ${escapeHtml(formatDateDisplay(m.created_at))}</div>`).join('')
     : '<div class="muted-text">لا توجد نزالات حديثة</div>';
+
+  const conquestHtml = conquest
+    ? `فصل ${escapeHtml(conquest.highest_chapter_unlocked ?? 1)} • ⭐ ${escapeHtml(conquest.total_stars ?? 0)} نجمة • ${escapeHtml(conquest.completed_stages_count ?? 0)} مرحلة • 🎁 ${escapeHtml(conquest.claimed_chests_count ?? 0)} صناديق`
+    : 'لم يبدأ حملة الفتوحات بعد';
+
+  const habitHtml = Object.keys(habit).length
+    ? `🔥 سلسلة ${escapeHtml(habit.streak ?? 0)} (أفضل ${escapeHtml(habit.best_streak ?? 0)}) • ${escapeHtml(habit.total_days ?? 0)} يوماً • 🎁 ${escapeHtml(habit.weekly_chests ?? 0)} أسبوعي`
+    : 'لا يوجد ملخص مزامَن بعد';
+
+  const socialHtml = social
+    ? `🤝 ${escapeHtml(social.friends_count ?? 0)} صديق • ✉️ ${escapeHtml(social.private_threads_count ?? 0)} محادثة خاصة (${escapeHtml(social.private_messages_sent ?? 0)} رسالة) • 🚨 بلاغات عليه: ${escapeHtml(social.private_reports_against ?? 0)} • ${social.guild_name ? `🛡️ ${escapeHtml(social.guild_name)} (${escapeHtml(social.guild_role)})` : 'بلا كتيبة'} • الخاص: ${social.allow_private_messages_from_friends ? 'مفتوح' : 'مغلق من اللاعب'}`
+    : 'حساب ضيف (بلا نشاط اجتماعي سحابي)';
 
   return `
     <div><strong>${escapeHtml(name)}</strong> ${d?.player_code ? `<span class="code-tag">${escapeHtml(d.player_code)}</span>` : ''}</div>
@@ -178,7 +185,11 @@ export function renderPlayerDossierHtml(d, name) {
       <div class="stat-chip"><span class="muted-text">الياقوت</span><strong>💎 ${escapeHtml(prog.gems ?? 0)}</strong></div>
       <div class="stat-chip"><span class="muted-text">السلسلة</span><strong>🔥 ${escapeHtml(prog.win_streak ?? 0)}</strong></div>
     </div>
-    <div class="mb-md"><strong>المقتنيات (${inv.length}):</strong><div class="record-actions mt-xs">${invHtml}</div></div>
+    <div class="mb-xs"><strong>🗺️ خريطة الفتوحات:</strong> <span class="muted-text">${conquestHtml}</span></div>
+    <div class="mb-xs"><strong>📅 تحدي اليوم ومهام الأسبوع:</strong> <span class="muted-text">${habitHtml}</span></div>
+    <div class="mb-xs"><strong>💬 النشاط الاجتماعي:</strong> <span class="muted-text">${socialHtml}</span></div>
+    <div class="mb-xs"><strong>🎛️ التخصيصات الفردية النشطة:</strong><div class="record-actions mt-xs">${overrideBadges}</div></div>
+    <div class="mb-xs"><strong>المقتنيات (${inv.length}):</strong><div class="record-actions mt-xs">${invHtml}</div></div>
     <div><strong>آخر النزالات:</strong>${matchesHtml}</div>
   `;
 }

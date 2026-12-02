@@ -171,7 +171,6 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       await AchievementService.instance
           .checkAchievements(AchievementEvent.appOpened());
-      await AchievementService.instance.reconcileAchievements();
       await StartupBootstrap.runBackgroundStartupSync();
     } catch (e) {
       debugPrint('Error reconciling achievements/cloud in background: $e');

@@ -3,7 +3,8 @@ import 'app_events_announcements_models.dart';
 import 'app_feature_flags_model.dart';
 import 'player_permissions_model.dart';
 
-/// Release, maintenance, and feature-flag configuration pulled from `app_release_config`.
+/// Release, maintenance, dynamic settings, and feature-flag configuration
+/// pulled from `app_release_config`.
 class AppReleaseConfig {
   final String platform;
   final int minVersionCode;
@@ -16,8 +17,11 @@ class AppReleaseConfig {
   final String maintenanceTitle;
   final String maintenanceMessage;
   final AppFeatureFlags featureFlags;
+  final AppDynamicSettings dynamicSettings;
+  final String pinnedDiwanNotice;
   final int configVersion;
   final int cmsVersion;
+  final int ethicsVersion;
   final DateTime? updatedAt;
 
   const AppReleaseConfig({
@@ -34,8 +38,11 @@ class AppReleaseConfig {
     this.maintenanceMessage =
         'نعمل الآن على ترقية الخوادم وإضافة أسئلة جديدة. نعود قريباً بإذن الله.',
     this.featureFlags = const AppFeatureFlags(),
+    this.dynamicSettings = const AppDynamicSettings(),
+    this.pinnedDiwanNotice = '',
     this.configVersion = 1,
     this.cmsVersion = 1,
+    this.ethicsVersion = 1,
     this.updatedAt,
   });
 
@@ -50,6 +57,7 @@ class AppReleaseConfig {
   factory AppReleaseConfig.fromJson(Map<String, dynamic>? json) {
     if (json == null || json.isEmpty) return const AppReleaseConfig();
     final flagsRaw = json['feature_flags'];
+    final dynRaw = json['dynamic_settings'];
     return AppReleaseConfig(
       platform: (json['platform'] as String?) ?? 'android',
       minVersionCode: (json['min_version_code'] as num?)?.toInt() ?? 1,
@@ -69,8 +77,13 @@ class AppReleaseConfig {
       featureFlags: flagsRaw is Map
           ? AppFeatureFlags.fromJson(Map<String, dynamic>.from(flagsRaw))
           : const AppFeatureFlags(),
+      dynamicSettings: dynRaw is Map
+          ? AppDynamicSettings.fromJson(Map<String, dynamic>.from(dynRaw))
+          : const AppDynamicSettings(),
+      pinnedDiwanNotice: (json['pinned_diwan_notice'] as String?) ?? '',
       configVersion: (json['config_version'] as num?)?.toInt() ?? 1,
       cmsVersion: (json['cms_version'] as num?)?.toInt() ?? 1,
+      ethicsVersion: (json['ethics_version'] as num?)?.toInt() ?? 1,
       updatedAt: json['updated_at'] != null
           ? DateTime.tryParse(json['updated_at'].toString())
           : null,
@@ -89,8 +102,11 @@ class AppReleaseConfig {
         'maintenance_title': maintenanceTitle,
         'maintenance_message': maintenanceMessage,
         'feature_flags': featureFlags.toJson(),
+        'dynamic_settings': dynamicSettings.toJson(),
+        'pinned_diwan_notice': pinnedDiwanNotice,
         'config_version': configVersion,
         'cms_version': cmsVersion,
+        'ethics_version': ethicsVersion,
         'updated_at': updatedAt?.toIso8601String(),
       };
 }
@@ -99,7 +115,9 @@ class AppReleaseConfig {
 class AppControlSnapshot {
   final int configVersion;
   final int cmsVersion;
+  final int ethicsVersion;
   final bool isAdmin;
+  final bool isOwner;
   final PlayerPermissions playerPermissions;
   final AppReleaseConfig releaseConfig;
   final AppDynamicEvent? activeEvent;
@@ -109,7 +127,9 @@ class AppControlSnapshot {
   const AppControlSnapshot({
     this.configVersion = 0,
     this.cmsVersion = 1,
+    this.ethicsVersion = 1,
     this.isAdmin = false,
+    this.isOwner = false,
     this.playerPermissions = const PlayerPermissions(),
     this.releaseConfig = const AppReleaseConfig(),
     this.activeEvent,
@@ -127,14 +147,19 @@ class AppControlSnapshot {
     final parsedRelease = releaseRaw is Map
         ? AppReleaseConfig.fromJson(Map<String, dynamic>.from(releaseRaw))
         : const AppReleaseConfig();
+    final parsedPerms = permsRaw is Map
+        ? PlayerPermissions.fromJson(Map<String, dynamic>.from(permsRaw))
+        : const PlayerPermissions();
+    final parsedOwner = (json['is_owner'] as bool?) ?? parsedPerms.isOwner;
     return AppControlSnapshot(
       configVersion: (json['config_version'] as num?)?.toInt() ?? 0,
       cmsVersion:
           (json['cms_version'] as num?)?.toInt() ?? parsedRelease.cmsVersion,
-      isAdmin: json['is_admin'] as bool? ?? false,
-      playerPermissions: permsRaw is Map
-          ? PlayerPermissions.fromJson(Map<String, dynamic>.from(permsRaw))
-          : const PlayerPermissions(),
+      ethicsVersion: (json['ethics_version'] as num?)?.toInt() ??
+          parsedRelease.ethicsVersion,
+      isAdmin: (json['is_admin'] as bool? ?? false) || parsedOwner,
+      isOwner: parsedOwner,
+      playerPermissions: parsedPerms,
       releaseConfig: parsedRelease,
       activeEvent: eventRaw is Map
           ? AppDynamicEvent.fromJson(Map<String, dynamic>.from(eventRaw))
@@ -154,7 +179,9 @@ class AppControlSnapshot {
   AppControlSnapshot copyWith({
     int? configVersion,
     int? cmsVersion,
+    int? ethicsVersion,
     bool? isAdmin,
+    bool? isOwner,
     PlayerPermissions? playerPermissions,
     AppReleaseConfig? releaseConfig,
     AppDynamicEvent? activeEvent,
@@ -165,7 +192,9 @@ class AppControlSnapshot {
     return AppControlSnapshot(
       configVersion: configVersion ?? this.configVersion,
       cmsVersion: cmsVersion ?? this.cmsVersion,
+      ethicsVersion: ethicsVersion ?? this.ethicsVersion,
       isAdmin: isAdmin ?? this.isAdmin,
+      isOwner: isOwner ?? this.isOwner,
       playerPermissions: playerPermissions ?? this.playerPermissions,
       releaseConfig: releaseConfig ?? this.releaseConfig,
       activeEvent: clearActiveEvent ? null : (activeEvent ?? this.activeEvent),
@@ -177,7 +206,9 @@ class AppControlSnapshot {
   Map<String, dynamic> toJson() => {
         'config_version': configVersion,
         'cms_version': cmsVersion,
+        'ethics_version': ethicsVersion,
         'is_admin': isAdmin,
+        'is_owner': isOwner,
         'player_permissions': playerPermissions.toJson(),
         'release_config': releaseConfig.toJson(),
         'active_event': activeEvent?.toJson(),

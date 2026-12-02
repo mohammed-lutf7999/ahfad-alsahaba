@@ -10,7 +10,9 @@ import '../../core/startup_bootstrap.dart';
 import 'profile_service.dart';
 import 'multiplayer_service.dart';
 import 'conquest/conquest_campaign_service.dart';
+import 'chat_service.dart';
 import 'daily_challenge_service.dart';
+import 'friends_and_dm_service.dart';
 
 /// Result of an authentication operation.
 class AuthResult {
@@ -302,6 +304,8 @@ class AuthService extends ChangeNotifier {
         debugPrint('Multiplayer cleanup on sign-out error: $e');
       }
 
+      await FriendsAndDmService.instance.clearLocalState();
+      await ChatService.instance.clearLocalState();
       await ProfileService.instance.syncAndClearProfile();
       
       // Sign out from Google
@@ -374,6 +378,13 @@ class AuthService extends ChangeNotifier {
         } catch (e) {
           debugPrint('Delete conquest_campaign_progress error: $e');
         }
+        try {
+          await client.rpc('delete_own_social_data').timeout(
+                const Duration(seconds: 8),
+              );
+        } catch (e) {
+          debugPrint('Delete own social data error: $e');
+        }
       }
 
       await SharedPrefsService.resetAllProgress();
@@ -381,6 +392,8 @@ class AuthService extends ChangeNotifier {
         removeAllStoredKeys: true,
       );
       await DailyChallengeService.instance.clearLocalState();
+      await FriendsAndDmService.instance.clearLocalState();
+      await ChatService.instance.clearLocalState();
       await ProfileService.instance.clearAllProfiles();
 
       try {

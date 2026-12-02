@@ -3,14 +3,27 @@ import {
   broadcastLiveArenaFinish,
   broadcastWebControlPing,
 } from '../core/rest_broadcast.js';
-import { getSupabase } from '../core/supabase_client.js';
+import { adminState, getSupabase } from '../core/supabase_client.js';
 import { escapeHtml, showToast } from '../core/ui_utils.js';
+import { loadEthicsDictionary, mountEthicsDictionary } from './mod_ethics_dictionary.js';
+import {
+  loadOwnerChatsList,
+  mountOwnerChatsAudit,
+  setOwnerUserFilter,
+} from './mod_owner_chats_audit.js';
 
 let mounted = false;
+let activeSubtab = 'queue';
 
 function buildTemplate() {
   return `
-    <div class="two-col-grid">
+    <div class="subtabs-bar mb-md">
+      <button class="subtab-btn active" data-mod-subtab="queue" type="button">🚨 الديوان والكتائب والساحات</button>
+      <button class="subtab-btn" data-mod-subtab="ethics" type="button">🛡️ موسوعة الأخلاق ومختبر الجمل</button>
+      <button id="btn-mod-subtab-owner" class="subtab-btn hidden" data-mod-subtab="owner_chats" type="button">🔒 رقابة المحادثات الخاصة والكتائب</button>
+    </div>
+
+    <div id="mod-sub-queue" class="two-col-grid">
       <section class="stack-md">
         <div class="panel glass-card">
           <div class="panel-header-row">
@@ -45,7 +58,37 @@ function buildTemplate() {
         </div>
       </section>
     </div>
+
+    <div id="mod-sub-ethics" class="two-col-grid hidden"></div>
+    <div id="mod-sub-owner-chats" class="two-col-grid hidden"></div>
   `;
+}
+
+function syncOwnerVisibility() {
+  const ownerBtn = document.getElementById('btn-mod-subtab-owner');
+  if (ownerBtn) {
+    ownerBtn.classList.toggle('hidden', !adminState.isOwner);
+  }
+  if (!adminState.isOwner && activeSubtab === 'owner_chats') {
+    switchSubtab('queue');
+  }
+}
+
+function switchSubtab(target) {
+  if (target === 'owner_chats' && !adminState.isOwner) {
+    showToast('هذه الشاشة محصورة بمالك التطبيق فقط 👑', true);
+    return;
+  }
+  activeSubtab = target;
+  document.querySelectorAll('button[data-mod-subtab]').forEach((b) =>
+    b.classList.toggle('active', b.dataset.modSubtab === target),
+  );
+  document.getElementById('mod-sub-queue')?.classList.toggle('hidden', target !== 'queue');
+  document.getElementById('mod-sub-ethics')?.classList.toggle('hidden', target !== 'ethics');
+  document.getElementById('mod-sub-owner-chats')?.classList.toggle('hidden', target !== 'owner_chats');
+
+  if (target === 'ethics') loadEthicsDictionary();
+  else if (target === 'owner_chats') loadOwnerChatsList();
 }
 
 async function moderateDiwan(action, messageId = null, targetUserId = null, reason = '', muteHours = 24) {
@@ -267,12 +310,31 @@ async function loadGuildsAndArenas() {
   }
 }
 
+export function openOwnerChatsForUser(userId, displayName = '') {
+  syncOwnerVisibility();
+  if (!adminState.isOwner) {
+    showToast('هذه الشاشة محصورة بمالك التطبيق فقط 👑', true);
+    return;
+  }
+  switchSubtab('owner_chats');
+  setOwnerUserFilter(userId, displayName);
+}
+
 export function mount(container) {
   if (mounted || !container) return;
   container.innerHTML = buildTemplate();
+  mountEthicsDictionary(document.getElementById('mod-sub-ethics'));
+  mountOwnerChatsAudit(document.getElementById('mod-sub-owner-chats'));
+
+  container.querySelectorAll('button[data-mod-subtab]').forEach((btn) =>
+    btn.addEventListener('click', () => switchSubtab(btn.dataset.modSubtab)),
+  );
   mounted = true;
 }
 
 export async function load() {
+  syncOwnerVisibility();
   await Promise.all([loadDiwanQueue(), loadGuildsAndArenas()]);
+  if (activeSubtab === 'ethics') await loadEthicsDictionary();
+  else if (activeSubtab === 'owner_chats' && adminState.isOwner) await loadOwnerChatsList();
 }

@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 04_app_control_events_and_inbox.sql (التحكم السحابي، الإصدارات، الأحداث، الإعلانات، والبريد الملكي)
--- Source: supabase/migrations/001..026 (29 migrations)
+-- Source: supabase/migrations/001..027 (32 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 4 tables | 0 RLS policies | 6 indexes | 0 triggers | 14 functions
+-- Summary: 4 tables | 0 RLS policies | 6 indexes | 0 triggers | 15 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -103,6 +103,25 @@ ALTER TABLE public.app_release_config
 ALTER TABLE public.app_release_config
     ADD COLUMN IF NOT EXISTS library_full_resync_cms_version BIGINT NOT NULL DEFAULT 0
         CHECK (library_full_resync_cms_version >= 0);
+--   [027a_sovereign_control_and_social_chat_schema.sql]
+ALTER TABLE public.app_release_config
+    ADD COLUMN IF NOT EXISTS ethics_version BIGINT NOT NULL DEFAULT 1
+        CHECK (ethics_version >= 1);
+--   [027a_sovereign_control_and_social_chat_schema.sql]
+ALTER TABLE public.app_release_config
+    ADD COLUMN IF NOT EXISTS dynamic_settings JSONB NOT NULL DEFAULT '{
+        "dm_ttl_days": 14,
+        "dm_report_freeze_days": 30,
+        "dm_rate_limit_seconds": 2,
+        "dm_max_chars": 300,
+        "max_friends_limit": 50
+    }'::jsonb;
+--   [027a_sovereign_control_and_social_chat_schema.sql]
+ALTER TABLE public.app_release_config
+    ADD COLUMN IF NOT EXISTS pinned_diwan_notice TEXT NOT NULL DEFAULT '';
+--   [027a_sovereign_control_and_social_chat_schema.sql]
+ALTER TABLE public.app_release_config
+    ADD COLUMN IF NOT EXISTS last_private_cleanup_at TIMESTAMPTZ;
 
 -- Table: public.user_announcement_receipts (origin: 015_app_control_and_messages.sql)
 CREATE TABLE IF NOT EXISTS public.user_announcement_receipts (
@@ -665,6 +684,66 @@ $$;
 --   [015_app_control_and_messages.sql] GRANT EXECUTE ON FUNCTION public.admin_toggle_dynamic_event(UUID, BOOLEAN) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_toggle_dynamic_event FROM PUBLIC, anon; -- via DO block
 
+-- Function: public.admin_update_dynamic_settings | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.admin_update_dynamic_settings(
+    p_dynamic_settings JSONB DEFAULT NULL,
+    p_pinned_diwan_notice TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_clean_settings JSONB := NULL;
+    v_row RECORD;
+BEGIN
+    IF NOT public.check_is_admin() THEN
+        RAISE EXCEPTION 'Unauthorized: admin access required';
+    END IF;
+
+    IF p_dynamic_settings IS NOT NULL AND jsonb_typeof(p_dynamic_settings) = 'object' THEN
+        v_clean_settings := jsonb_build_object(
+            'dm_ttl_days', LEAST(GREATEST(COALESCE((p_dynamic_settings->>'dm_ttl_days')::integer, 14), 3), 90),
+            'dm_report_freeze_days', LEAST(GREATEST(COALESCE((p_dynamic_settings->>'dm_report_freeze_days')::integer, 30), 7), 180),
+            'dm_rate_limit_seconds', LEAST(GREATEST(COALESCE((p_dynamic_settings->>'dm_rate_limit_seconds')::integer, 2), 1), 30),
+            'dm_max_chars', LEAST(GREATEST(COALESCE((p_dynamic_settings->>'dm_max_chars')::integer, 300), 50), 500),
+            'max_friends_limit', LEAST(GREATEST(COALESCE((p_dynamic_settings->>'max_friends_limit')::integer, 50), 5), 200)
+        );
+    END IF;
+
+    UPDATE public.app_release_config cfg
+    SET dynamic_settings = CASE
+            WHEN v_clean_settings IS NOT NULL THEN COALESCE(cfg.dynamic_settings, '{}'::jsonb) || v_clean_settings
+            ELSE cfg.dynamic_settings
+        END,
+        pinned_diwan_notice = CASE
+            WHEN p_pinned_diwan_notice IS NOT NULL THEN LEFT(BTRIM(p_pinned_diwan_notice), 180)
+            ELSE cfg.pinned_diwan_notice
+        END,
+        config_version = cfg.config_version + 1,
+        updated_by = v_uid,
+        updated_at = NOW()
+    WHERE cfg.platform = 'android'
+    RETURNING * INTO v_row;
+
+    PERFORM public._write_admin_audit_log(
+        'update_dynamic_settings',
+        'app_release_config',
+        'android',
+        'تحديث الإعدادات الديناميكية للتطبيق',
+        jsonb_build_object('dynamic_settings', v_clean_settings, 'pinned_diwan_notice', p_pinned_diwan_notice)
+    );
+
+    RETURN to_jsonb(v_row);
+END;
+$$;
+-- Effective permission history for public.admin_update_dynamic_settings:
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_update_dynamic_settings(JSONB, TEXT) FROM PUBLIC, anon;
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_update_dynamic_settings(JSONB, TEXT) TO authenticated, service_role;
+
 -- Function: public.admin_upsert_dynamic_event | latest: 015_app_control_and_messages.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_upsert_dynamic_event(
     p_id UUID DEFAULT NULL,
@@ -762,12 +841,12 @@ $$;
 --   [015_app_control_and_messages.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_dynamic_event(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_upsert_dynamic_event FROM PUBLIC, anon; -- via DO block
 
--- Function: public.admin_upsert_release_config | latest: 015_app_control_and_messages.sql | redefinitions: 1 | security_definer: True | search_path: True
+-- Function: public.admin_upsert_release_config | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_upsert_release_config(
     p_platform TEXT DEFAULT 'android',
     p_min_version_code INTEGER DEFAULT 1,
-    p_latest_version_code INTEGER DEFAULT 18,
-    p_latest_version_name TEXT DEFAULT '1.0.17',
+    p_latest_version_code INTEGER DEFAULT 25,
+    p_latest_version_name TEXT DEFAULT '1.3.1',
     p_update_title TEXT DEFAULT 'تحديث جديد متاح',
     p_update_message TEXT DEFAULT '',
     p_update_url TEXT DEFAULT 'https://play.google.com/store/apps/details?id=com.ahfad.alsahaba.battle',
@@ -786,7 +865,7 @@ DECLARE
     v_uid UUID := auth.uid();
     v_platform TEXT := COALESCE(NULLIF(LOWER(BTRIM(p_platform)), ''), 'android');
     v_min_code INTEGER := GREATEST(1, COALESCE(p_min_version_code, 1));
-    v_latest_code INTEGER := GREATEST(v_min_code, COALESCE(p_latest_version_code, 18));
+    v_latest_code INTEGER := GREATEST(v_min_code, COALESCE(p_latest_version_code, 25));
     v_row RECORD;
 BEGIN
     IF NOT public.check_is_admin() THEN
@@ -794,36 +873,22 @@ BEGIN
     END IF;
 
     INSERT INTO public.app_release_config (
-        platform,
-        min_version_code,
-        latest_version_code,
-        latest_version_name,
-        update_title,
-        update_message,
-        update_url,
-        maintenance_mode,
-        maintenance_title,
-        maintenance_message,
-        feature_flags,
-        config_version,
-        updated_by,
-        updated_at
+        platform, min_version_code, latest_version_code, latest_version_name,
+        update_title, update_message, update_url,
+        maintenance_mode, maintenance_title, maintenance_message,
+        feature_flags, config_version, updated_by, updated_at
     )
     VALUES (
-        v_platform,
-        v_min_code,
-        v_latest_code,
-        COALESCE(NULLIF(BTRIM(p_latest_version_name), ''), '1.0.17'),
+        v_platform, v_min_code, v_latest_code,
+        COALESCE(NULLIF(BTRIM(p_latest_version_name), ''), '1.3.1'),
         COALESCE(NULLIF(BTRIM(p_update_title), ''), 'تحديث جديد متاح'),
         COALESCE(BTRIM(p_update_message), ''),
         COALESCE(NULLIF(BTRIM(p_update_url), ''), 'https://play.google.com/store/apps/details?id=com.ahfad.alsahaba.battle'),
         COALESCE(p_maintenance_mode, FALSE),
         COALESCE(NULLIF(BTRIM(p_maintenance_title), ''), 'صيانة وتحسينات مؤقتة'),
         COALESCE(BTRIM(p_maintenance_message), ''),
-        COALESCE(p_feature_flags, '{"online_multiplayer": true, "ghost_matches": true, "private_rooms": true, "knights_store": true, "show_event_banner": true, "daily_challenges": true}'::jsonb),
-        1,
-        v_uid,
-        NOW()
+        COALESCE(p_feature_flags, '{}'::jsonb),
+        1, v_uid, NOW()
     )
     ON CONFLICT (platform) DO UPDATE
     SET min_version_code = EXCLUDED.min_version_code,
@@ -835,7 +900,10 @@ BEGIN
         maintenance_mode = EXCLUDED.maintenance_mode,
         maintenance_title = EXCLUDED.maintenance_title,
         maintenance_message = EXCLUDED.maintenance_message,
-        feature_flags = COALESCE(p_feature_flags, app_release_config.feature_flags),
+        feature_flags = CASE
+            WHEN p_feature_flags IS NOT NULL THEN COALESCE(app_release_config.feature_flags, '{}'::jsonb) || p_feature_flags
+            ELSE app_release_config.feature_flags
+        END,
         config_version = app_release_config.config_version + 1,
         updated_by = v_uid,
         updated_at = NOW()
@@ -848,8 +916,10 @@ $$;
 --   [015_app_control_and_messages.sql] REVOKE ALL ON FUNCTION public.admin_upsert_release_config(TEXT, INTEGER, INTEGER, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, JSONB) FROM PUBLIC;
 --   [015_app_control_and_messages.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_release_config(TEXT, INTEGER, INTEGER, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, JSONB) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_upsert_release_config FROM PUBLIC, anon; -- via DO block
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_upsert_release_config(TEXT, INTEGER, INTEGER, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, JSONB) FROM PUBLIC, anon;
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_release_config(TEXT, INTEGER, INTEGER, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, JSONB) TO authenticated, service_role;
 
--- Function: public.get_app_control_state | latest: 021_admin_moderation_permissions_and_guards.sql | redefinitions: 3 | security_definer: True | search_path: True
+-- Function: public.get_app_control_state | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 4 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.get_app_control_state(
     p_platform TEXT DEFAULT 'android',
     p_version_code INTEGER DEFAULT 0,
@@ -867,6 +937,7 @@ DECLARE
     v_platform TEXT := COALESCE(NULLIF(LOWER(BTRIM(p_platform)), ''), 'android');
     v_uid UUID := auth.uid();
     v_is_admin BOOLEAN := public.check_is_admin();
+    v_is_owner BOOLEAN := public._is_user_owner(v_uid);
     v_perms JSONB := public._get_effective_player_permissions(v_uid);
     v_raw_code TEXT := UPPER(BTRIM(COALESCE(p_player_code, '')));
     v_valid_code TEXT := NULL;
@@ -893,8 +964,11 @@ BEGIN
         cfg.maintenance_title,
         cfg.maintenance_message,
         cfg.feature_flags,
+        cfg.dynamic_settings,
+        cfg.pinned_diwan_notice,
         cfg.config_version,
         cfg.cms_version,
+        cfg.ethics_version,
         cfg.updated_at
     INTO v_config
     FROM public.app_release_config cfg
@@ -914,8 +988,11 @@ BEGIN
             cfg.maintenance_title,
             cfg.maintenance_message,
             cfg.feature_flags,
+            cfg.dynamic_settings,
+            cfg.pinned_diwan_notice,
             cfg.config_version,
             cfg.cms_version,
+            cfg.ethics_version,
             cfg.updated_at
         INTO v_config
         FROM public.app_release_config cfg
@@ -974,8 +1051,7 @@ BEGIN
         LIMIT 5
     ) t;
 
-    -- Fast short-circuit path: ALWAYS returns `player_permissions` for <1s single-player enforcement
-    -- without bumping global `config_version` for innocent users.
+    -- Fast short-circuit path (ultra-frugal <350B payload when global config unchanged)
     IF COALESCE(p_client_config_version, 0) > 0
        AND COALESCE(v_config.config_version, 1) = p_client_config_version
        AND jsonb_array_length(v_personal_announcements) = 0 THEN
@@ -983,7 +1059,9 @@ BEGIN
             'changed', FALSE,
             'config_version', COALESCE(v_config.config_version, 1),
             'cms_version', COALESCE(v_config.cms_version, 1),
+            'ethics_version', COALESCE(v_config.ethics_version, 1),
             'is_admin', v_is_admin,
+            'is_owner', v_is_owner,
             'player_permissions', (v_perms - 'notes'),
             'server_time', NOW()
         );
@@ -1102,14 +1180,16 @@ BEGIN
         'changed', TRUE,
         'config_version', COALESCE(v_config.config_version, 1),
         'cms_version', COALESCE(v_config.cms_version, 1),
+        'ethics_version', COALESCE(v_config.ethics_version, 1),
         'is_admin', v_is_admin,
+        'is_owner', v_is_owner,
         'player_permissions', (v_perms - 'notes'),
         'server_time', NOW(),
         'release_config', jsonb_build_object(
             'platform', COALESCE(v_config.platform, 'android'),
             'min_version_code', COALESCE(v_config.min_version_code, 1),
-            'latest_version_code', COALESCE(v_config.latest_version_code, 21),
-            'latest_version_name', COALESCE(v_config.latest_version_name, '1.1.0'),
+            'latest_version_code', COALESCE(v_config.latest_version_code, 25),
+            'latest_version_name', COALESCE(v_config.latest_version_name, '1.3.1'),
             'update_title', COALESCE(v_config.update_title, 'تحديث جديد متاح'),
             'update_message', COALESCE(v_config.update_message, ''),
             'update_url', COALESCE(v_config.update_url, 'https://play.google.com/store/apps/details?id=com.ahfad.alsahaba.battle'),
@@ -1117,8 +1197,11 @@ BEGIN
             'maintenance_title', COALESCE(v_config.maintenance_title, 'صيانة وتحسينات مؤقتة'),
             'maintenance_message', COALESCE(v_config.maintenance_message, ''),
             'feature_flags', COALESCE(v_config.feature_flags, '{}'::jsonb),
+            'dynamic_settings', COALESCE(v_config.dynamic_settings, '{}'::jsonb),
+            'pinned_diwan_notice', COALESCE(v_config.pinned_diwan_notice, ''),
             'config_version', COALESCE(v_config.config_version, 1),
             'cms_version', COALESCE(v_config.cms_version, 1),
+            'ethics_version', COALESCE(v_config.ethics_version, 1),
             'force_update', v_force_update,
             'optional_update', v_optional_update,
             'updated_at', v_config.updated_at
@@ -1135,6 +1218,8 @@ $$;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.get_app_control_state(TEXT, INTEGER, BIGINT, TEXT) TO anon, authenticated, service_role;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.get_app_control_state(TEXT, INTEGER, BIGINT, TEXT) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.get_app_control_state(TEXT, INTEGER, BIGINT, TEXT) TO anon, authenticated, service_role;
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.get_app_control_state(TEXT, INTEGER, BIGINT, TEXT) FROM PUBLIC;
+--   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.get_app_control_state(TEXT, INTEGER, BIGINT, TEXT) TO anon, authenticated, service_role;
 
 -- Function: public.get_player_inbox | latest: 021_admin_moderation_permissions_and_guards.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.get_player_inbox(

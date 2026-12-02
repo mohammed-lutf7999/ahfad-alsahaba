@@ -6,7 +6,6 @@ import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
-import '../../../data/services/auth_service.dart';
 import '../chat/global_chat_bottom_sheet.dart';
 import '../guilds/guild_dashboard_screen.dart';
 import 'create_challenge_screen.dart';
@@ -140,19 +139,14 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
     PlayerPermissions perms,
     AppCustomTheme customTheme,
   ) {
-    final isAdmin = AppControlService.instance.isAdminNotifier.value;
-    final isLoggedIn = AuthService().isLoggedIn;
-    final banned = !isAdmin && perms.isEffectivelyBannedNow;
-    final onlineOk = !banned && (isAdmin || perms.canUseOnline);
-
-    final privateAllowed = (isAdmin || flags.privateRooms) && onlineOk;
-    final quickOnlineAllowed = (isAdmin || flags.onlineMultiplayer) && onlineOk;
-    final diwanAllowed = (isAdmin || flags.diwanChat) &&
-        !banned &&
-        (isAdmin || !isLoggedIn || perms.canUseDiwan);
-    final guildsAllowed = (isAdmin || flags.guildsArenas) &&
-        !banned &&
-        (isAdmin || !isLoggedIn || perms.canUseGuilds);
+    final control = AppControlService.instance;
+    final privateAllowed = control.isFeatureEnabled('private_rooms') &&
+        control.isFeatureEnabled('online_multiplayer');
+    final quickOnlineAllowed = control.isFeatureEnabled('online_multiplayer');
+    final localAllowed = control.isFeatureEnabled('local_multiplayer');
+    final dailyAllowed = control.isFeatureEnabled('daily_challenges');
+    final diwanAllowed = control.isFeatureEnabled('diwan_chat');
+    final guildsAllowed = control.isFeatureEnabled('guilds_arenas');
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -200,15 +194,22 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
         ChallengeModeCard(
           icon: Icons.bluetooth_searching_rounded,
           title: 'تحدي البلوتوث المحلي 📡',
-          subtitle: 'تنافس بدون إنترنت مع الأجهزة القريبة',
+          subtitle: localAllowed
+              ? 'تنافس بدون إنترنت مع الأجهزة القريبة'
+              : 'التحدي المحلي متوقف مؤقتاً من الإدارة 🔒',
           color: Colors.blueAccent,
-          onTap: () => showNearbyRoleBottomSheet(
-            context,
-            onHostSelected: () => _navigateTo(const CreateChallengeScreen()),
-            onGuestSelected: () => _navigateTo(const JoinChallengeScreen()),
+          isEnabled: localAllowed,
+          onTap: () => _handleGatedTap(
+            isEnabled: localAllowed,
+            disabledMessage: 'تحدي البلوتوث المحلي متوقف مؤقتاً من الإدارة 🔒',
+            onProceed: () => showNearbyRoleBottomSheet(
+              context,
+              onHostSelected: () => _navigateTo(const CreateChallengeScreen()),
+              onGuestSelected: () => _navigateTo(const JoinChallengeScreen()),
+            ),
           ),
         ),
-        if (flags.dailyChallenges) ...[
+        if (dailyAllowed) ...[
           const SizedBox(height: 16),
           ChallengeModeCard(
             icon: Icons.auto_awesome_rounded,

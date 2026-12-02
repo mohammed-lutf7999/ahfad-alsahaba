@@ -108,6 +108,29 @@ mixin AdminReleaseConfigMixin on AdminServiceBase {
     return null;
   }
 
+  Future<AppReleaseConfig?> updateDynamicSettings({
+    AppDynamicSettings? dynamicSettings,
+    String? pinnedDiwanNotice,
+  }) async {
+    final client = supabaseClient;
+    if (client == null) return null;
+    final res = await client.rpc(
+      'admin_update_dynamic_settings',
+      params: {
+        if (dynamicSettings != null)
+          'p_dynamic_settings': dynamicSettings.toJson(),
+        if (pinnedDiwanNotice != null)
+          'p_pinned_diwan_notice': pinnedDiwanNotice.trim(),
+      },
+    ).timeout(const Duration(seconds: 6));
+    if (res is Map) {
+      final config = AppReleaseConfig.fromJson(Map<String, dynamic>.from(res));
+      syncAndBroadcastAll();
+      return config;
+    }
+    return null;
+  }
+
   /// Fetch dashboard statistics via Edge Function
   Future<Map<String, dynamic>> getStats() async {
     final client = supabaseClient;

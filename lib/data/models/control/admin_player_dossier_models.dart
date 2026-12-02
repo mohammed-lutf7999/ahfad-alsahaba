@@ -127,6 +127,10 @@ class AdminPlayerDetail {
   final List<AdminPlayerMatchRecord> recentMatches;
   final PlayerPermissions permissions;
   final Map<String, dynamic>? diwanModeration;
+  final Map<String, dynamic>? conquestSummary;
+  final Map<String, dynamic>? dailyHabitSummary;
+  final Map<String, dynamic>? socialSummary;
+  final bool viewerIsOwner;
 
   const AdminPlayerDetail({
     this.userId,
@@ -138,6 +142,10 @@ class AdminPlayerDetail {
     this.recentMatches = const [],
     this.permissions = const PlayerPermissions(),
     this.diwanModeration,
+    this.conquestSummary,
+    this.dailyHabitSummary,
+    this.socialSummary,
+    this.viewerIsOwner = false,
   });
 
   String get displayName =>
@@ -202,6 +210,16 @@ class AdminPlayerDetail {
       diwanModeration: diwanRaw is Map
           ? Map<String, dynamic>.from(diwanRaw)
           : null,
+      conquestSummary: json['conquest_summary'] is Map
+          ? Map<String, dynamic>.from(json['conquest_summary'] as Map)
+          : null,
+      dailyHabitSummary: json['daily_habit_summary'] is Map
+          ? Map<String, dynamic>.from(json['daily_habit_summary'] as Map)
+          : null,
+      socialSummary: json['social_summary'] is Map
+          ? Map<String, dynamic>.from(json['social_summary'] as Map)
+          : null,
+      viewerIsOwner: json['viewer_is_owner'] as bool? ?? false,
     );
   }
 }

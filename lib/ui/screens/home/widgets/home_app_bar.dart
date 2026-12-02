@@ -20,6 +20,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final GlobalKey challengeKey;
   final VoidCallback onOpenPlayerHub;
   final VoidCallback onRefresh;
+  final ValueNotifier<bool>? speedDialOpenNotifier;
 
   const HomeAppBar({
     super.key,
@@ -30,6 +31,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.challengeKey,
     required this.onOpenPlayerHub,
     required this.onRefresh,
+    this.speedDialOpenNotifier,
   });
 
   @override
@@ -207,6 +209,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         HomeSpeedDial(
           challengeKey: challengeKey,
           onRefresh: onRefresh,
+          openCloseDial: speedDialOpenNotifier,
         ),
       ],
     );

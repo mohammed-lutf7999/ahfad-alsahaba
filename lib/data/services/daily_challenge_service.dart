@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../local/shared_prefs_service.dart';
 import '../models/daily_habit_models.dart';
@@ -233,7 +235,11 @@ class DailyChallengeService extends ChangeNotifier {
       final yesterdayKey = dateKeyFor(current.subtract(const Duration(days: 1)));
       final nextStreak =
           state.lastCompletedDateKey == yesterdayKey ? state.dailyStreak + 1 : 1;
+      final prevBest = (raw['bestDailyStreak'] as num?)?.toInt() ?? 0;
+      final prevTotalDays = (raw['totalCompletedDays'] as num?)?.toInt() ?? 0;
       raw['dailyStreak'] = nextStreak;
+      raw['bestDailyStreak'] = nextStreak > prevBest ? nextStreak : prevBest;
+      raw['totalCompletedDays'] = prevTotalDays + 1;
       raw['lastCompletedDateKey'] = todayKey;
       raw['todayRecord'] = record.toJson();
 
@@ -242,6 +248,7 @@ class DailyChallengeService extends ChangeNotifier {
         _incrementQuestInMap(raw, WeeklyQuestType.correctAnswers, correctCount);
       }
       await _writeRawMap(raw);
+      unawaited(_syncHabitSummaryToCloud(raw));
 
       final profile = ProfileService.instance.activeProfile;
       if (profile != null) {
@@ -316,10 +323,47 @@ class DailyChallengeService extends ChangeNotifier {
 
     final raw = _ensureWeekMap(_readRawMap(), state.activeWeekKey);
     raw['grandChestClaimed'] = true;
+    raw['weeklyChestsClaimed'] =
+        ((raw['weeklyChestsClaimed'] as num?)?.toInt() ?? 0) + 1;
     await _writeRawMap(raw);
+    unawaited(_syncHabitSummaryToCloud(raw));
 
     await _creditCoins(DailyHabitState.grandWeeklyChestCoins);
     return DailyHabitState.grandWeeklyChestCoins;
+  }
+
+  /// Syncs a compact 5-key daily habit summary (`<= 140 bytes`) to Supabase
+  /// `user_progress.daily_habit_summary` so Admin Dossier displays live streaks.
+  Future<void> _syncHabitSummaryToCloud(Map<String, dynamic> raw) async {
+    SupabaseClient? client;
+    try {
+      client = Supabase.instance.client;
+    } catch (_) {
+      return;
+    }
+    if (client.auth.currentUser == null) return;
+    final streak = (raw['dailyStreak'] as num?)?.toInt() ?? 0;
+    final best = (raw['bestDailyStreak'] as num?)?.toInt() ?? streak;
+    final totalDays = (raw['totalCompletedDays'] as num?)?.toInt() ??
+        (streak > 0 ? streak : 0);
+    final chests = (raw['weeklyChestsClaimed'] as num?)?.toInt() ?? 0;
+    final lastDate = (raw['lastCompletedDateKey'] ?? '').toString();
+    try {
+      await client.rpc(
+        'sync_daily_habit_summary',
+        params: {
+          'p_summary': {
+            'streak': streak,
+            'best_streak': best < streak ? streak : best,
+            'total_days': totalDays,
+            'weekly_chests': chests,
+            'last_date': lastDate,
+          },
+        },
+      ).timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('DailyChallengeService cloud summary sync deferred: $e');
+    }
   }
 
   Future<void> _creditCoins(int coins) async {
