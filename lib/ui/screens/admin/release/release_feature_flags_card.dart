@@ -4,6 +4,7 @@ import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../widgets/admin_ui_kit.dart';
 
+/// All 24 Sovereign Global Feature Flags managed from Mobile & Web Admin.
 class ReleaseFeatureFlagsCard extends StatelessWidget {
   final Map<String, bool> flags;
   final void Function(String key, bool value) onFlagChanged;
@@ -14,37 +15,36 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
     required this.onFlagChanged,
   });
 
-  static const List<({String key, String title, String subtitle})> _flagSpecs =
-      [
+  static const List<({String key, String title, String subtitle})> flagSpecs = [
     (
       key: 'online_multiplayer',
-      title: 'المباريات الأونلاين السريعة',
+      title: 'المباريات الأونلاين السريعة ⚔️',
       subtitle: 'تفعيل أو إيقاف الميدان المباشر',
     ),
     (
       key: 'ghost_matches',
-      title: 'محرك معارك الأشباح المسجّلة',
+      title: 'محرك معارك الأشباح المسجّلة 👻',
       subtitle: 'السقوط للبوت المحلي فقط عند الإيقاف',
     ),
     (
       key: 'private_rooms',
-      title: 'غرف التحدي الخاصة',
+      title: 'غرف التحدي الخاصة 🏰',
       subtitle: 'إتاحة أو قفل غرف الأصدقاء السداسية',
     ),
     (
       key: 'knights_store',
-      title: 'سوق الفرسان (المتجر)',
+      title: 'سوق الفرسان (المتجر) 🛒',
       subtitle: 'فتح أو إغلاق تبويب وشاشات المتجر',
     ),
     (
       key: 'show_event_banner',
-      title: 'بانر الأحداث الديناميكية',
+      title: 'بانر الأحداث الديناميكية 🎯',
       subtitle: 'إظهار أو إخفاء شريط الفعاليات في الرئيسية',
     ),
     (
       key: 'daily_challenges',
-      title: 'التحدي اليومي المتجدد 🌟',
-      subtitle: 'إظهار بطاقة الجولة اليومية في قائمة التحدي',
+      title: 'التحدي اليومي والمهام الأسبوعية 🌟',
+      subtitle: 'إظهار التحدي اليومي ومهام الجمعة في التطبيق',
     ),
     (
       key: 'royal_inbox',
@@ -63,7 +63,7 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
     ),
     (
       key: 'diwan_chat',
-      title: 'ديوان الأحفاد (الدردشة الحية) 💬',
+      title: 'ديوان الأحفاد (الدردشة العامة) 💬',
       subtitle: 'فتح أو إيقاف غرفة التواصل الجماعي وتحديات الديوان',
     ),
     (
@@ -81,17 +81,72 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
       title: 'حصر إنشاء البطولات الحية بالمعلمين والمشرفين 🎓',
       subtitle: 'قصر زر إنشاء البطولة على المشرفين أو المعلمين المفوّضين',
     ),
+    (
+      key: 'conquest_map',
+      title: 'خريطة الفتوحات الإسلامية 2.5D 🗺️',
+      subtitle: 'فتح أو إغلاق حملة الفتوحات والصولات والمخطوطات',
+    ),
+    (
+      key: 'islamic_library',
+      title: 'المكتبة الإسلامية والأذكار والقصص 📚',
+      subtitle: 'فتح أو إغلاق تبويب المكتبة ومحتوياتها',
+    ),
+    (
+      key: 'viral_share_cards',
+      title: 'بطاقات المشاركة البصرية الأندلسية 🖼️',
+      subtitle: 'إتاحة مشاركة بطاقات النصر والحكم كصور PNG',
+    ),
+    (
+      key: 'floating_zikr_capsule',
+      title: 'كبسولة الذكر العائمة والإشعارات الذكية ✨',
+      subtitle: 'السماح بتفعيل الكبسولة العائمة وذكر السلف',
+    ),
+    (
+      key: 'home_widget',
+      title: 'ودجت «مخطوطة اليوم» للشاشة الرئيسية 📌',
+      subtitle: 'إظهار خيار تثبيت ودجت الشاشة الرئيسية في الإعدادات',
+    ),
+    (
+      key: 'local_multiplayer',
+      title: 'التحدي المحلي بالبلوتوث / القريب 📡',
+      subtitle: 'تفعيل أو إيقاف المنافسة بدون إنترنت مع الأجهزة القريبة',
+    ),
+    (
+      key: 'global_leaderboard',
+      title: 'لوحة الترتيب العالمي للأحفاد 🌍',
+      subtitle: 'إتاحة عرض الترتيب العالمي للفرسان',
+    ),
+    (
+      key: 'friendships',
+      title: 'نظام الصداقات المتبادلة (SAH-XXXX) 🤝',
+      subtitle: 'السماح بإضافة الأصدقاء وإرسال وقبول طلبات الصداقة',
+    ),
+    (
+      key: 'guild_chat',
+      title: 'ديوان الكتيبة (دردشة القبيلة الخاصة) 🏕️',
+      subtitle: 'إتاحة غرفة الدردشة الخاصة بأعضاء كل كتيبة',
+    ),
+    (
+      key: 'private_chat',
+      title: 'المحادثات الخاصة (1-to-1 بين الأصدقاء) ✉️',
+      subtitle: 'تشغيل أو إيقاف المحادثات الخاصة بالكامل لجميع اللاعبين',
+    ),
+    (
+      key: 'private_chat_free_text',
+      title: 'الكتابة الحرة داخل المحادثات الخاصة ✍️',
+      subtitle: 'عند إيقافها تُقتصر المحادثة الخاصة على العبارات الجاهزة والدعوات',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final accent = AppCustomTheme.of(context).sovereignAccent;
     return AdminSectionCard(
-      title: 'أعلام التحكم الفوري بالمزايا (Feature Flags)',
+      title: 'أعلام التحكم السيادي الفوري (24 ميزة)',
       icon: Icons.tune_rounded,
       child: Column(
         children: [
-          for (final spec in _flagSpecs)
+          for (final spec in flagSpecs)
             SwitchListTile.adaptive(
               key: Key('flag_${spec.key}'),
               contentPadding: EdgeInsets.zero,

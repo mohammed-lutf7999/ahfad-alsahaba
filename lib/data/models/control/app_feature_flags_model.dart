@@ -185,8 +185,60 @@ class AppFeatureFlags {
     );
   }
 
-  bool isEnabled(String key, {bool defaultValue = true}) =>
-      rawFlags[key] ?? defaultValue;
+  bool isEnabled(String key, {bool defaultValue = true}) {
+    switch (key) {
+      case 'online_multiplayer':
+        return onlineMultiplayer;
+      case 'ghost_matches':
+        return ghostMatches;
+      case 'private_rooms':
+        return privateRooms;
+      case 'knights_store':
+        return knightsStore;
+      case 'show_event_banner':
+        return showEventBanner;
+      case 'daily_challenges':
+        return dailyChallenges;
+      case 'royal_inbox':
+        return royalInbox;
+      case 'live_announcement_ping':
+        return liveAnnouncementPing;
+      case 'wise_teacher_mode':
+        return wiseTeacherMode;
+      case 'diwan_chat':
+        return diwanChat;
+      case 'guilds_arenas':
+        return guildsArenas;
+      case 'quick_phrases':
+        return quickPhrases;
+      case 'live_arena_host_restricted':
+        return liveArenaHostRestricted;
+      case 'conquest_map':
+        return conquestMap;
+      case 'islamic_library':
+        return islamicLibrary;
+      case 'viral_share_cards':
+        return viralShareCards;
+      case 'floating_zikr_capsule':
+        return floatingZikrCapsule;
+      case 'home_widget':
+        return homeWidget;
+      case 'local_multiplayer':
+        return localMultiplayer;
+      case 'global_leaderboard':
+        return globalLeaderboard;
+      case 'friendships':
+        return friendships;
+      case 'guild_chat':
+        return guildChat;
+      case 'private_chat':
+        return privateChat;
+      case 'private_chat_free_text':
+        return privateChatFreeText;
+      default:
+        return rawFlags[key] ?? defaultValue;
+    }
+  }
 
   Map<String, dynamic> toJson() => {
         ...rawFlags,

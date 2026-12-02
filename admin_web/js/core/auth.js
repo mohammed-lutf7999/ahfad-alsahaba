@@ -66,8 +66,12 @@ async function verifySessionAndLoad(session, eventName = '') {
       unauthorizedPanel.classList.add('hidden');
       adminState.user = session.user;
       adminState.isAdmin = true;
-      const { data: ownerFlag } = await supabase.rpc('_check_is_owner');
-      adminState.isOwner = ownerFlag === true;
+      const { data: ctrlState } = await supabase.rpc('get_app_control_state', {
+        p_platform: 'web',
+        p_version_code: 0,
+        p_client_config_version: 0,
+      });
+      adminState.isOwner = ctrlState?.is_owner === true;
       authState.verifiedAccessToken = session.access_token;
       document.getElementById('admin-user-email').textContent =
         `${session.user.email ?? 'مشرف'}${adminState.isOwner ? ' 👑' : ''}`;

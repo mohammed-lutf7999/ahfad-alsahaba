@@ -10,6 +10,7 @@ import '../app_control_service.dart';
 abstract class AdminServiceBase {
   static const String _primaryAdminEmail = 'dia666111@gmail.com';
   bool? _cloudVerifiedAdmin;
+  bool? _cloudVerifiedOwner;
 
   @visibleForTesting
   Future<void> Function(
@@ -20,6 +21,7 @@ abstract class AdminServiceBase {
   @protected
   void resetBaseForTesting() {
     _cloudVerifiedAdmin = null;
+    _cloudVerifiedOwner = null;
     liveArenaFinishBroadcasterOverride = null;
   }
 
@@ -40,12 +42,22 @@ abstract class AdminServiceBase {
     return user != null && email == _primaryAdminEmail;
   }
 
-  /// Verifies admin authorization live against `public.check_is_admin()` RPC.
+  /// Synchronous best-known owner flag (server-verified via `app_admins.role = 'owner'`).
+  bool get isOwner {
+    if (_cloudVerifiedOwner != null) return _cloudVerifiedOwner!;
+    if (AppControlService.instance.isOwnerNotifier.value) return true;
+    final user = supabaseClient?.auth.currentUser;
+    final email = user?.email?.trim().toLowerCase();
+    return user != null && email == _primaryAdminEmail;
+  }
+
+  /// Verifies admin & owner authorization live against Supabase RPCs.
   Future<bool> refreshAdminStatus() async {
     final client = supabaseClient;
     if (client == null || client.auth.currentUser == null) {
       _cloudVerifiedAdmin = false;
-      AppControlService.instance.setAdminStatus(false);
+      _cloudVerifiedOwner = false;
+      AppControlService.instance.setAdminStatus(false, isOwner: false);
       return false;
     }
     try {
@@ -53,8 +65,30 @@ abstract class AdminServiceBase {
           .rpc('check_is_admin')
           .timeout(const Duration(seconds: 5));
       final verified = res == true;
+      var verifiedOwner = false;
+      if (verified) {
+        try {
+          final ctrl = await client.rpc(
+            'get_app_control_state',
+            params: {
+              'p_platform': 'android',
+              'p_version_code': 0,
+              'p_client_config_version': 0,
+            },
+          ).timeout(const Duration(seconds: 5));
+          if (ctrl is Map) {
+            verifiedOwner = ctrl['is_owner'] == true;
+          }
+        } catch (_) {
+          verifiedOwner = AppControlService.instance.isOwnerNotifier.value;
+        }
+      }
       _cloudVerifiedAdmin = verified;
-      AppControlService.instance.setAdminStatus(verified);
+      _cloudVerifiedOwner = verifiedOwner;
+      AppControlService.instance.setAdminStatus(
+        verified,
+        isOwner: verifiedOwner,
+      );
       return verified;
     } catch (e) {
       debugPrint('Error refreshing admin status: $e');
@@ -65,7 +99,8 @@ abstract class AdminServiceBase {
   /// Clears cached cloud verification cleanly (e.g. on sign-out).
   void clearCachedAdminStatus() {
     _cloudVerifiedAdmin = null;
-    AppControlService.instance.setAdminStatus(false);
+    _cloudVerifiedOwner = null;
+    AppControlService.instance.setAdminStatus(false, isOwner: false);
   }
 
   /// Broadcasts an immediate `finish` event over REST `httpSend` on `live_arena_<sessionId>`

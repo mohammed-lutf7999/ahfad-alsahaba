@@ -5,6 +5,7 @@ import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/admin_service.dart';
 import '../../../data/services/app_control_service.dart';
+import 'release/release_dynamic_settings_card.dart';
 import 'release/release_feature_flags_card.dart';
 import 'release/release_versions_card.dart';
 import 'widgets/admin_ui_kit.dart';
@@ -32,9 +33,16 @@ class _AdminReleaseControlScreenState extends State<AdminReleaseControlScreen> {
   late final TextEditingController _updateMessageCtrl;
   late final TextEditingController _maintenanceTitleCtrl;
   late final TextEditingController _maintenanceMessageCtrl;
+  late final TextEditingController _dmTtlCtrl;
+  late final TextEditingController _dmFreezeCtrl;
+  late final TextEditingController _dmRateCtrl;
+  late final TextEditingController _dmMaxCharsCtrl;
+  late final TextEditingController _maxFriendsCtrl;
+  late final TextEditingController _pinnedNoticeCtrl;
 
   bool _isLoading = false;
   bool _isSaving = false;
+  bool _isSavingDynamic = false;
   bool _maintenanceMode = false;
   int _configVersion = 1;
   final Map<String, bool> _flags = {};
@@ -52,6 +60,12 @@ class _AdminReleaseControlScreenState extends State<AdminReleaseControlScreen> {
     _updateMessageCtrl = TextEditingController();
     _maintenanceTitleCtrl = TextEditingController();
     _maintenanceMessageCtrl = TextEditingController();
+    _dmTtlCtrl = TextEditingController();
+    _dmFreezeCtrl = TextEditingController();
+    _dmRateCtrl = TextEditingController();
+    _dmMaxCharsCtrl = TextEditingController();
+    _maxFriendsCtrl = TextEditingController();
+    _pinnedNoticeCtrl = TextEditingController();
     _hydrateFromConfig(seed);
     if (widget.initialConfig == null) {
       _refreshFromServer();
@@ -67,23 +81,21 @@ class _AdminReleaseControlScreenState extends State<AdminReleaseControlScreen> {
     _updateMessageCtrl.text = cfg.updateMessage;
     _maintenanceTitleCtrl.text = cfg.maintenanceTitle;
     _maintenanceMessageCtrl.text = cfg.maintenanceMessage;
+    _dmTtlCtrl.text = cfg.dynamicSettings.dmTtlDays.toString();
+    _dmFreezeCtrl.text = cfg.dynamicSettings.dmReportFreezeDays.toString();
+    _dmRateCtrl.text = cfg.dynamicSettings.dmRateLimitSeconds.toString();
+    _dmMaxCharsCtrl.text = cfg.dynamicSettings.dmMaxChars.toString();
+    _maxFriendsCtrl.text = cfg.dynamicSettings.maxFriendsLimit.toString();
+    _pinnedNoticeCtrl.text = cfg.pinnedDiwanNotice;
     _maintenanceMode = cfg.maintenanceMode;
     _configVersion = cfg.configVersion;
-    final ff = cfg.featureFlags;
     _flags
-      ..['online_multiplayer'] = ff.onlineMultiplayer
-      ..['ghost_matches'] = ff.ghostMatches
-      ..['private_rooms'] = ff.privateRooms
-      ..['knights_store'] = ff.knightsStore
-      ..['show_event_banner'] = ff.showEventBanner
-      ..['daily_challenges'] = ff.dailyChallenges
-      ..['royal_inbox'] = ff.royalInbox
-      ..['live_announcement_ping'] = ff.liveAnnouncementPing
-      ..['wise_teacher_mode'] = ff.wiseTeacherMode
-      ..['diwan_chat'] = ff.diwanChat
-      ..['guilds_arenas'] = ff.guildsArenas
-      ..['quick_phrases'] = ff.quickPhrases
-      ..['live_arena_host_restricted'] = ff.liveArenaHostRestricted;
+      ..clear()
+      ..addAll(
+        cfg.featureFlags.toJson().map(
+          (k, v) => MapEntry(k, v == true),
+        ),
+      );
   }
 
   Future<void> _refreshFromServer() async {
@@ -118,7 +130,46 @@ class _AdminReleaseControlScreenState extends State<AdminReleaseControlScreen> {
     _updateMessageCtrl.dispose();
     _maintenanceTitleCtrl.dispose();
     _maintenanceMessageCtrl.dispose();
+    _dmTtlCtrl.dispose();
+    _dmFreezeCtrl.dispose();
+    _dmRateCtrl.dispose();
+    _dmMaxCharsCtrl.dispose();
+    _maxFriendsCtrl.dispose();
+    _pinnedNoticeCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveDynamicSettings() async {
+    SoundService().playClick();
+    setState(() => _isSavingDynamic = true);
+    try {
+      final dyn = AppDynamicSettings(
+        dmTtlDays: (int.tryParse(_dmTtlCtrl.text.trim()) ?? 14).clamp(3, 90),
+        dmReportFreezeDays:
+            (int.tryParse(_dmFreezeCtrl.text.trim()) ?? 30).clamp(7, 180),
+        dmRateLimitSeconds:
+            (int.tryParse(_dmRateCtrl.text.trim()) ?? 2).clamp(1, 30),
+        dmMaxChars:
+            (int.tryParse(_dmMaxCharsCtrl.text.trim()) ?? 300).clamp(50, 500),
+        maxFriendsLimit:
+            (int.tryParse(_maxFriendsCtrl.text.trim()) ?? 50).clamp(5, 200),
+      );
+      final saved = await AdminService().updateDynamicSettings(
+        dynamicSettings: dyn,
+        pinnedDiwanNotice: _pinnedNoticeCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      if (saved != null) {
+        setState(() => _hydrateFromConfig(saved));
+        showAdminFeedback(context, 'تم حفظ الحدود التشغيلية والإعلان المثبّت ✅');
+      }
+    } catch (e) {
+      if (mounted) {
+        showAdminFeedback(context, 'فشل حفظ الحدود التشغيلية: $e', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingDynamic = false);
+    }
   }
 
   Future<void> _onMaintenanceSwitchChanged(bool nextValue) async {
@@ -288,6 +339,17 @@ class _AdminReleaseControlScreenState extends State<AdminReleaseControlScreen> {
               ReleaseFeatureFlagsCard(
                 flags: _flags,
                 onFlagChanged: (key, val) => setState(() => _flags[key] = val),
+              ),
+              const SizedBox(height: 16),
+              ReleaseDynamicSettingsCard(
+                dmTtlCtrl: _dmTtlCtrl,
+                dmFreezeCtrl: _dmFreezeCtrl,
+                dmRateCtrl: _dmRateCtrl,
+                dmMaxCharsCtrl: _dmMaxCharsCtrl,
+                maxFriendsCtrl: _maxFriendsCtrl,
+                pinnedNoticeCtrl: _pinnedNoticeCtrl,
+                isSaving: _isSavingDynamic,
+                onSaveDynamicSettings: _saveDynamicSettings,
               ),
               const SizedBox(height: 20),
               AdminPrimaryButton(

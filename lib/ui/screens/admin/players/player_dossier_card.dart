@@ -6,8 +6,13 @@ import '../widgets/admin_ui_kit.dart';
 
 class PlayerDossierCard extends StatelessWidget {
   final AdminPlayerDetail detail;
+  final VoidCallback? onOpenOwnerChats;
 
-  const PlayerDossierCard({super.key, required this.detail});
+  const PlayerDossierCard({
+    super.key,
+    required this.detail,
+    this.onOpenOwnerChats,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +57,69 @@ class PlayerDossierCard extends StatelessWidget {
               _MiniStatChip(label: 'الدنانير', value: '🪙 ${detail.coins}'),
               _MiniStatChip(label: 'الياقوت', value: '💎 ${detail.gems}'),
               _MiniStatChip(label: 'السلسلة', value: '🔥 ${detail.winStreak}'),
+              if (detail.conquestSummary != null)
+                _MiniStatChip(
+                  label: 'الفتوحات',
+                  value:
+                      '🗺️ ف${detail.conquestSummary!['highest_chapter_unlocked'] ?? 1} (${detail.conquestSummary!['total_stars'] ?? 0}⭐)',
+                ),
+              if (detail.dailyHabitSummary != null &&
+                  detail.dailyHabitSummary!.isNotEmpty)
+                _MiniStatChip(
+                  label: 'التحدي اليومي',
+                  value:
+                      '⚡ ${detail.dailyHabitSummary!['streak'] ?? 0} يوم',
+                ),
+              if (detail.socialSummary != null)
+                _MiniStatChip(
+                  label: 'الأصدقاء/الخاص',
+                  value:
+                      '👥 ${detail.socialSummary!['friends_count'] ?? 0} • 💬 ${detail.socialSummary!['private_threads_count'] ?? 0}',
+                ),
+              if (detail.permissions.featureOverrides.isNotEmpty)
+                _MiniStatChip(
+                  label: 'تخصيصات فردية',
+                  value: '🎛️ ${detail.permissions.featureOverrides.length}',
+                ),
             ],
           ),
+          if (detail.viewerIsOwner &&
+              detail.userId != null &&
+              onOpenOwnerChats != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 44,
+              child: OutlinedButton.icon(
+                key: const Key('btn_dossier_open_owner_chats'),
+                onPressed: onOpenOwnerChats,
+                icon: Icon(
+                  Icons.lock_person_rounded,
+                  color: customTheme.sovereignAccent,
+                  size: 18,
+                ),
+                label: Text(
+                  '🔍 فحص المحادثات الخاصة لهذا اللاعب (المالك)',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: customTheme.sovereignAccent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    height: 1.2,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  side: BorderSide(
+                    color: customTheme.sovereignAccent.withValues(alpha: 0.6),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             'المقتنيات (${detail.inventory.length}):',

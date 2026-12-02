@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/app_control_models.dart';
 import '../widgets/admin_ui_kit.dart';
+import 'player_feature_overrides_section.dart';
 
 class PlayerPermissionsCard extends StatelessWidget {
   final AdminPlayerDetail detail;
@@ -14,6 +15,7 @@ class PlayerPermissionsCard extends StatelessWidget {
   final bool canUseDiwan;
   final bool canUseGuilds;
   final bool? canHostLiveArenas;
+  final Map<String, bool> featureOverrides;
   final bool isSaving;
   final ValueChanged<bool> onBanChanged;
   final ValueChanged<int?> onBanHoursChanged;
@@ -21,6 +23,8 @@ class PlayerPermissionsCard extends StatelessWidget {
   final ValueChanged<bool> onDiwanChanged;
   final ValueChanged<bool> onGuildsChanged;
   final ValueChanged<bool?> onHostLiveArenasChanged;
+  final void Function(String key, bool? nextState)? onOverrideChanged;
+  final ValueChanged<Map<String, bool>>? onApplyPreset;
   final VoidCallback onQuickUnmute;
   final VoidCallback onSave;
 
@@ -35,6 +39,7 @@ class PlayerPermissionsCard extends StatelessWidget {
     required this.canUseDiwan,
     required this.canUseGuilds,
     required this.canHostLiveArenas,
+    this.featureOverrides = const {},
     required this.isSaving,
     required this.onBanChanged,
     required this.onBanHoursChanged,
@@ -42,6 +47,8 @@ class PlayerPermissionsCard extends StatelessWidget {
     required this.onDiwanChanged,
     required this.onGuildsChanged,
     required this.onHostLiveArenasChanged,
+    this.onOverrideChanged,
+    this.onApplyPreset,
     required this.onQuickUnmute,
     required this.onSave,
   });
@@ -259,6 +266,14 @@ class PlayerPermissionsCard extends StatelessWidget {
                   ],
                   onChanged: onHostLiveArenasChanged,
                 ),
+                if (onOverrideChanged != null && onApplyPreset != null) ...[
+                  const Divider(color: Colors.white24, height: 24),
+                  PlayerFeatureOverridesSection(
+                    overrides: featureOverrides,
+                    onOverrideChanged: onOverrideChanged!,
+                    onApplyPreset: onApplyPreset!,
+                  ),
+                ],
                 if (detail.permissions.isEffectivelyDiwanMutedNow ||
                     detail.diwanModeration != null) ...[
                   const SizedBox(height: 12),

@@ -350,7 +350,10 @@ void main() {
 
       await tester.runAsync(() async {
         await tester.tap(find.byKey(const ValueKey('viral_share_image_btn')));
-        await Future<void>.delayed(const Duration(milliseconds: 250));
+        for (var i = 0; i < 40 && capturedPng == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 80));
       });
       await tester.pumpAndSettle();
 

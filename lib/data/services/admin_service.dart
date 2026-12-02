@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'admin/admin_cms_level_mgmt_mixin.dart';
 import 'admin/admin_cms_quiz_mixin.dart';
 import 'admin/admin_cms_store_library_mixin.dart';
+import 'admin/admin_ethics_and_owner_mixin.dart';
 import 'admin/admin_events_announcements_mixin.dart';
 import 'admin/admin_moderation_mixin.dart';
 import 'admin/admin_players_mixin.dart';
@@ -22,6 +23,7 @@ class AdminService extends AdminServiceBase
         AdminCmsLevelMgmtMixin,
         AdminPlayersMixin,
         AdminModerationMixin,
+        AdminEthicsAndOwnerMixin,
         AdminResourcesAuditMixin {
   static final AdminService _instance = AdminService._internal();
   factory AdminService() => _instance;
@@ -37,6 +39,7 @@ class AdminService extends AdminServiceBase
     resetCmsLevelMgmtForTesting();
     resetPlayersForTesting();
     resetModerationForTesting();
+    resetEthicsAndOwnerForTesting();
     resetResourcesAuditForTesting();
   }
 }

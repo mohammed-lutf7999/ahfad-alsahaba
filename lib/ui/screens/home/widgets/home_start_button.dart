@@ -134,8 +134,11 @@ class _HomeStartButtonState extends State<HomeStartButton>
           final isAdmin = AppControlService.instance.isAdminNotifier.value;
           final isLoggedIn = AuthService().isLoggedIn;
           final banned = !isAdmin && isLoggedIn && perms.isEffectivelyBannedNow;
-          final onlineAllowed = !banned &&
-              AppControlService.instance.isFeatureEnabled('online_multiplayer');
+          final onlineAllowed = !isLoggedIn
+              ? (isAdmin || flags.onlineMultiplayer)
+              : (!banned &&
+                  AppControlService.instance
+                      .isFeatureEnabled('online_multiplayer'));
 
           return _buildSecondaryModeButton(
             key: const ValueKey('home_online_battle_btn'),

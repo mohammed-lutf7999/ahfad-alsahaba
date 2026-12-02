@@ -117,7 +117,7 @@ class ProfanityFilter {
         .replaceAll('ؤ', 'و')
         .replaceAll('ئ', 'ي');
     s = s.replaceAll(_nonWordSpace, ' ');
-    s = s.replaceAll(_repeatChars, r'$1');
+    s = s.replaceAllMapped(_repeatChars, (m) => m.group(1)!);
     s = s.replaceAll(_multiSpaces, ' ').trim();
     return s;
   }

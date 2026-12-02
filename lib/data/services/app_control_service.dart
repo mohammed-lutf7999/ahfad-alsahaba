@@ -644,14 +644,15 @@ class AppControlService extends ChangeNotifier {
 
   /// Dynamic Live Arena hosting truth-table evaluator (Plan 11 + Sovereign v1.4.0).
   bool canHostLiveArena({bool? isAdminOverride}) {
-    if (!isFeatureEnabled('guilds_arenas', isAdminOverride: isAdminOverride)) {
+    final flags = featureFlagsNotifier.value;
+    final perms = playerPermissionsNotifier.value;
+    if (!flags.guildsArenas && perms.featureOverrides['guilds_arenas'] != true) {
       return false;
     }
     final isAdmin = isAdminOverride ?? isAdminNotifier.value;
     if (isAdmin) return true;
-    final perms = playerPermissionsNotifier.value;
     if (perms.isEffectivelyBannedAt(_nowUtc())) return false;
-    final flags = featureFlagsNotifier.value;
+    if (!isFeatureEnabled('guilds_arenas', isAdminOverride: false)) return false;
     return perms.canHostLiveArenas ?? !flags.liveArenaHostRestricted;
   }
 

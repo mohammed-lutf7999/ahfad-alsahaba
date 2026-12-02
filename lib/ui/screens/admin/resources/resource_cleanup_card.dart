@@ -105,6 +105,17 @@ class ResourceCleanupCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _buildOutlinedAction(
+            key: const Key('cleanup_private_msgs_btn'),
+            icon: Icons.mark_chat_read_outlined,
+            color: const Color(0xFFA855F7),
+            label: 'تنظيف الرسائل الخاصة المنتهية (+14 يوماً)',
+            action: 'expired_private_messages',
+            title: 'تنظيف الرسائل الخاصة المنتهية',
+            description:
+                'سيتم حذف الرسائل الخاصة التي تجاوزت مدة الحفظ (TTL) مع الإبقاء التام على الرسائل المحفوظة للبلاغات.',
+          ),
+          const SizedBox(height: 8),
+          _buildOutlinedAction(
             key: const Key('reset_guild_week_btn'),
             icon: Icons.shield_moon_outlined,
             color: Colors.amberAccent,
