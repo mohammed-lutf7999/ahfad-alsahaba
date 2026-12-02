@@ -9,7 +9,9 @@ import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/viral_share_helper.dart';
 import '../../data/models/share_card_data_model.dart';
+import '../../data/services/app_control_service.dart';
 import '../../data/services/viral_growth_service.dart';
+import 'top_notification.dart';
 import 'viral_share_card_render_box.dart';
 
 /// 100%-opaque Royal Modal Bottom Sheet previewing the Andalusian Victory /
@@ -21,6 +23,13 @@ class ShareActionBottomSheet extends StatefulWidget {
   const ShareActionBottomSheet({super.key, required this.data});
 
   static Future<void> show(BuildContext context, ShareCardData data) {
+    if (!AppControlService.instance.isFeatureEnabled('viral_share_cards')) {
+      TopNotification.showError(
+        context,
+        'بطاقات المشاركة البصرية متوقفة مؤقتاً من الإدارة 🔒',
+      );
+      return Future<void>.value();
+    }
     unawaited(SoundService().playTap());
     unawaited(HapticService.instance.tap());
     return showModalBottomSheet<void>(

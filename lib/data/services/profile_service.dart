@@ -5,7 +5,9 @@ import '../models/player_profile_model.dart';
 import '../local/shared_prefs_service.dart';
 import 'cloud_sync_service.dart';
 import 'conquest/conquest_campaign_service.dart';
+import 'chat_service.dart';
 import 'daily_challenge_service.dart';
+import 'friends_and_dm_service.dart';
 import 'profile/profile_merger.dart';
 
 /// Service for managing player profiles with cloud sync support.
@@ -410,6 +412,8 @@ class ProfileService extends ChangeNotifier {
       removeAllStoredKeys: true,
     );
     await DailyChallengeService.instance.clearLocalState();
+    await FriendsAndDmService.instance.clearLocalState();
+    await ChatService.instance.clearLocalState();
 
     _isSyncing = false;
     notifyListeners();
@@ -559,6 +563,8 @@ class ProfileService extends ChangeNotifier {
       removeAllStoredKeys: true,
     );
     await DailyChallengeService.instance.clearLocalState();
+    await FriendsAndDmService.instance.clearLocalState();
+    await ChatService.instance.clearLocalState();
     notifyListeners();
   }
 }

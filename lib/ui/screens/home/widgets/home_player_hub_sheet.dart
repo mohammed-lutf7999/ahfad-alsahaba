@@ -3,7 +3,6 @@ import '../../../../core/app_routes.dart';
 import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/services/app_control_service.dart';
-import '../../../../data/services/auth_service.dart';
 import '../../../../data/services/royal_inbox_service.dart';
 import '../../../widgets/top_notification.dart';
 import '../../chat/global_chat_bottom_sheet.dart';
@@ -16,18 +15,12 @@ Future<void> showHomePlayerHubSheet(
   final customTheme = AppCustomTheme.of(context);
   final unread = RoyalInboxService.instance.unreadCount;
   final control = AppControlService.instance;
-  final isAdmin = control.isAdminNotifier.value;
-  final isLoggedIn = AuthService().isLoggedIn;
   final flags = control.featureFlagsNotifier.value;
-  final perms = control.playerPermissionsNotifier.value;
-  final banned = !isAdmin && perms.isEffectivelyBannedNow;
-  final inboxEnabled = isAdmin || flags.royalInbox;
-  final diwanEnabled = (isAdmin || flags.diwanChat) &&
-      !banned &&
-      (isAdmin || !isLoggedIn || perms.canUseDiwan);
-  final guildsEnabled = (isAdmin || flags.guildsArenas) &&
-      !banned &&
-      (isAdmin || !isLoggedIn || perms.canUseGuilds);
+  final inboxEnabled = control.isFeatureEnabled('royal_inbox');
+  final diwanEnabled = control.isFeatureEnabled('diwan_chat');
+  final guildsEnabled = control.isFeatureEnabled('guilds_arenas');
+  final friendsEnabled = control.isFeatureEnabled('friendships') ||
+      control.isFeatureEnabled('private_chat');
 
   await showModalBottomSheet<void>(
     context: context,
@@ -141,6 +134,37 @@ Future<void> showHomePlayerHubSheet(
                     return;
                   }
                   await GlobalChatBottomSheet.show(context);
+                },
+              ),
+              const SizedBox(height: 10),
+              _HubTile(
+                tileKey: const Key('player_menu_friends_tile'),
+                borderColor: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+                tileColor: customTheme.deepBackground.withValues(alpha: 0.42),
+                icon: Icons.people_alt_rounded,
+                iconColor: const Color(0xFF38BDF8),
+                title: 'الأصدقاء والمحادثات الخاصة 👥',
+                subtitle: friendsEnabled
+                    ? 'إضافة الأصدقاء بكود الفارس والمراسلة والدعوات'
+                    : 'متوقف مؤقتاً للصيانة من الإدارة 🔒',
+                trailing: Icon(
+                  friendsEnabled
+                      ? Icons.arrow_forward_ios_rounded
+                      : Icons.lock_outline_rounded,
+                  size: 15,
+                  color: Colors.white54,
+                ),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  SoundService().playClick();
+                  if (!friendsEnabled) {
+                    TopNotification.showError(
+                      context,
+                      'الأصدقاء والمحادثات الخاصة متوقفة مؤقتاً من الإدارة 🔒',
+                    );
+                    return;
+                  }
+                  await Navigator.pushNamed(context, AppRoutes.friendsHub);
                 },
               ),
               const SizedBox(height: 10),

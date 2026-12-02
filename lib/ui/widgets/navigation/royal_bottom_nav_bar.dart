@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/haptic_service.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
-import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 
 /// شريط التنقل السفلي الفاخر المخصص «خماسية الفرسان الإمبراطورية»
@@ -108,12 +107,20 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
                           ),
 
                           // Tab 1: المكتبة (Library / Campaigns)
-                          _buildNavItem(
-                            index: 1,
-                            label: 'المكتبة',
-                            icon: Icons.menu_book_rounded,
-                            customTheme: customTheme,
-                            key: widget.libraryKey,
+                          ListenableBuilder(
+                            listenable: AppControlService.instance,
+                            builder: (context, _) {
+                              final libOn = AppControlService.instance
+                                  .isFeatureEnabled('islamic_library');
+                              return _buildNavItem(
+                                index: 1,
+                                label: libOn ? 'المكتبة' : 'مغلقة',
+                                icon: Icons.menu_book_rounded,
+                                customTheme: customTheme,
+                                key: widget.libraryKey,
+                                isLocked: !libOn,
+                              );
+                            },
                           ),
 
                           // Gap for Center Elevated Button
@@ -128,17 +135,19 @@ class _RoyalBottomNavBarState extends State<RoyalBottomNavBar>
                           ),
 
                           // Tab 4: سوق الفرسان (Store)
-                          ValueListenableBuilder<AppFeatureFlags>(
-                            valueListenable: AppControlService
-                                .instance
-                                .featureFlagsNotifier,
-                            builder: (context, flags, _) => _buildNavItem(
-                              index: 4,
-                              label: flags.knightsStore ? 'المتجر' : 'مغلق',
-                              icon: Icons.storefront_rounded,
-                              customTheme: customTheme,
-                              isLocked: !flags.knightsStore,
-                            ),
+                          ListenableBuilder(
+                            listenable: AppControlService.instance,
+                            builder: (context, _) {
+                              final storeOn = AppControlService.instance
+                                  .isFeatureEnabled('knights_store');
+                              return _buildNavItem(
+                                index: 4,
+                                label: storeOn ? 'المتجر' : 'مغلق',
+                                icon: Icons.storefront_rounded,
+                                customTheme: customTheme,
+                                isLocked: !storeOn,
+                              );
+                            },
                           ),
                         ],
                       ),

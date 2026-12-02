@@ -223,47 +223,30 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _handleBottomNavTap(int index) async {
     if (index == 0) return;
-
     if (index == 1) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LibraryScreen()),
-      );
-      _refreshProfile();
-      return;
-    }
-
-    if (index == 2) {
-      await Navigator.pushNamed(context, AppRoutes.challenge);
-      _refreshProfile();
-      return;
-    }
-
-    if (index == 3) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const GloryRoadScreen()),
-      );
-      _refreshProfile();
-      return;
-    }
-
-    if (index == 4) {
-      if (!AppControlService.instance.featureFlagsNotifier.value.knightsStore) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('سوق الفرسان مغلق مؤقتاً للصيانة والتحديث 🛡️'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      if (!AppControlService.instance.isFeatureEnabled('islamic_library')) {
+        _showClosedNotice('المكتبة الإسلامية متوقفة مؤقتاً للصيانة 📚');
         return;
       }
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const KnightsStoreScreen()),
-      );
-      _refreshProfile();
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryScreen()));
+    } else if (index == 2) {
+      await Navigator.pushNamed(context, AppRoutes.challenge);
+    } else if (index == 3) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const GloryRoadScreen()));
+    } else if (index == 4) {
+      if (!AppControlService.instance.isFeatureEnabled('knights_store')) {
+        _showClosedNotice('سوق الفرسان مغلق مؤقتاً للصيانة والتحديث 🛡️');
+        return;
+      }
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const KnightsStoreScreen()));
     }
+    _refreshProfile();
+  }
+
+  void _showClosedNotice(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   @override

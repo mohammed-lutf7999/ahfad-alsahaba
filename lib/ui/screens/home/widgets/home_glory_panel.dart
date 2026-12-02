@@ -5,6 +5,7 @@ import '../../../../core/haptic_service.dart';
 import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/player_profile_model.dart';
+import '../../../../data/services/app_control_service.dart';
 import '../../../../data/services/daily_challenge_service.dart';
 import '../../../../data/services/progression_service.dart';
 import '../../../widgets/glory_progress_bar.dart';
@@ -92,52 +93,72 @@ class HomeGloryPanel extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    GestureDetector(
-                      key: const ValueKey('home_daily_challenge_pill'),
-                      onTap: () async {
-                        unawaited(SoundService().playClick());
-                        unawaited(HapticService.instance.tap());
-                        await Navigator.pushNamed(
-                          context,
-                          AppRoutes.dailyChallenge,
+                    ListenableBuilder(
+                      listenable: AppControlService.instance,
+                      builder: (ctx, _) {
+                        if (!AppControlService.instance
+                            .isFeatureEnabled('daily_challenges')) {
+                          return const SizedBox.shrink();
+                        }
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              key: const ValueKey('home_daily_challenge_pill'),
+                              onTap: () async {
+                                unawaited(SoundService().playClick());
+                                unawaited(HapticService.instance.tap());
+                                await Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.dailyChallenge,
+                                );
+                                onRefresh();
+                              },
+                              child: ListenableBuilder(
+                                listenable: DailyChallengeService.instance,
+                                builder: (_, __) {
+                                  final habit =
+                                      DailyChallengeService.instance.getState();
+                                  final highlight = !habit.isTodayCompleted ||
+                                      habit.unclaimedRewardsCount > 0;
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: customTheme.sovereignAccent
+                                          .withValues(
+                                        alpha: highlight ? 0.24 : 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: customTheme.sovereignAccent
+                                            .withValues(
+                                          alpha: highlight ? 0.85 : 0.35,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      highlight
+                                          ? '⚡ تحدي اليوم'
+                                          : '✓ مهام الأسبوع',
+                                      style: TextStyle(
+                                        color: customTheme.sovereignAccent,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        fontFamily: 'Cairo',
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                         );
-                        onRefresh();
                       },
-                      child: ListenableBuilder(
-                        listenable: DailyChallengeService.instance,
-                        builder: (_, __) {
-                          final habit =
-                              DailyChallengeService.instance.getState();
-                          final highlight = !habit.isTodayCompleted ||
-                              habit.unclaimedRewardsCount > 0;
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: customTheme.sovereignAccent
-                                  .withValues(alpha: highlight ? 0.24 : 0.12),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: customTheme.sovereignAccent
-                                    .withValues(alpha: highlight ? 0.85 : 0.35),
-                              ),
-                            ),
-                            child: Text(
-                              highlight ? '⚡ تحدي اليوم' : '✓ مهام الأسبوع',
-                              style: TextStyle(
-                                color: customTheme.sovereignAccent,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                fontFamily: 'Cairo',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                     ),
-                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,

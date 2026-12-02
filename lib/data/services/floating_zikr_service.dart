@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../local/shared_prefs_service.dart';
 import '../models/quote_model.dart';
+import 'app_control_service.dart';
 
 /// Single authentic Zikr or Salaf quote displayed inside the Right-Edge Capsule
 /// (both native Android overlay when closed and in-app capsule on all platforms).
@@ -136,6 +137,9 @@ class FloatingZikrService {
 
   /// Rate-limits serene automatic in-app zikr capsules (max once per 4 minutes).
   bool shouldAutoShowInAppCapsule({DateTime? now}) {
+    if (!AppControlService.instance.isFeatureEnabled('floating_zikr_capsule')) {
+      return false;
+    }
     if (!SharedPrefsService.getInAppZikrCapsuleEnabled()) return false;
     final current = now ?? DateTime.now();
     final last = _lastAutoShownAt;

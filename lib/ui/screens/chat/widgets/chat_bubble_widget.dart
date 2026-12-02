@@ -5,12 +5,17 @@ import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/chat_message_model.dart';
 import '../../../widgets/avatar_selector.dart';
 
-/// Displays a single message bubble or interactive «تحدٍ مفتوح ⚔️» card in Diwan chat.
+/// Displays a single message bubble or interactive «تحدٍ مفتوح ⚔️» card in Diwan / Guild chat.
 class ChatBubbleWidget extends StatelessWidget {
   final ChatMessageModel message;
   final bool isMine;
   final bool isAdmin;
+  final String? currentUserId;
   final VoidCallback? onJoinChallenge;
+  final VoidCallback? onReply;
+  final ValueChanged<String>? onToggleReaction;
+  final VoidCallback? onAddFriend;
+  final VoidCallback? onBlockUser;
   final VoidCallback? onReport;
   final VoidCallback? onAdminDelete;
   final VoidCallback? onAdminMute;
@@ -20,7 +25,12 @@ class ChatBubbleWidget extends StatelessWidget {
     required this.message,
     required this.isMine,
     this.isAdmin = false,
+    this.currentUserId,
     this.onJoinChallenge,
+    this.onReply,
+    this.onToggleReaction,
+    this.onAddFriend,
+    this.onBlockUser,
     this.onReport,
     this.onAdminDelete,
     this.onAdminMute,
@@ -43,10 +53,7 @@ class ChatBubbleWidget extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ProfileAvatar(
-            avatarIndex: message.avatarIndex,
-            size: 36,
-          ),
+          ProfileAvatar(avatarIndex: message.avatarIndex, size: 36),
           const SizedBox(width: 10),
           Expanded(
             child: Container(
@@ -65,104 +72,8 @@ class ChatBubbleWidget extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          message.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            color: isMine ? accent : Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          message.userRank,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            color: accent,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        _formatTime(message.createdAt),
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          color: Colors.white.withValues(alpha: 0.52),
-                          fontSize: 10.5,
-                        ),
-                      ),
-                      if (!isMine || isAdmin)
-                        PopupMenuButton<String>(
-                          padding: EdgeInsets.zero,
-                          iconSize: 18,
-                          icon: Icon(
-                            Icons.more_vert_rounded,
-                            color: Colors.white.withValues(alpha: 0.58),
-                          ),
-                          color: AppTheme.primaryDark,
-                          onSelected: (val) {
-                            if (val == 'report') onReport?.call();
-                            if (val == 'delete') onAdminDelete?.call();
-                            if (val == 'mute') onAdminMute?.call();
-                          },
-                          itemBuilder: (_) => [
-                            if (!isMine)
-                              const PopupMenuItem(
-                                value: 'report',
-                                child: Text(
-                                  'إبلاغ عن مخالفة',
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    color: Colors.amberAccent,
-                                  ),
-                                ),
-                              ),
-                            if (isAdmin) ...[
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Text(
-                                  'حذف الرسالة (إداري)',
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    color: Colors.redAccent,
-                                  ),
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'mute',
-                                child: Text(
-                                  'كتم العضو 24 ساعة',
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    color: Colors.orangeAccent,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                    ],
-                  ),
+                  _buildHeaderRow(accent),
+                  if (message.hasReply) _buildReplyQuote(accent),
                   const SizedBox(height: 6),
                   Text(
                     message.content,
@@ -173,7 +84,9 @@ class ChatBubbleWidget extends StatelessWidget {
                       height: 1.5,
                     ),
                   ),
-                  if (message.isChallengeInvite && !isMine && onJoinChallenge != null) ...[
+                  if (message.isChallengeInvite &&
+                      !isMine &&
+                      onJoinChallenge != null) ...[
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 42,
@@ -206,11 +119,209 @@ class ChatBubbleWidget extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (onToggleReaction != null ||
+                      message.reactionsSummary.isNotEmpty)
+                    _buildReactionsBar(accent),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderRow(Color accent) {
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            message.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              color: isMine ? accent : Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            message.userRank,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              color: accent,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const Spacer(),
+        Text(
+          _formatTime(message.createdAt),
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            color: Colors.white.withValues(alpha: 0.52),
+            fontSize: 10.5,
+          ),
+        ),
+        PopupMenuButton<String>(
+          padding: EdgeInsets.zero,
+          iconSize: 18,
+          icon: Icon(
+            Icons.more_vert_rounded,
+            color: Colors.white.withValues(alpha: 0.58),
+          ),
+          color: AppTheme.primaryDark,
+          onSelected: (val) {
+            if (val == 'reply') onReply?.call();
+            if (val == 'friend') onAddFriend?.call();
+            if (val == 'block') onBlockUser?.call();
+            if (val == 'report') onReport?.call();
+            if (val == 'delete') onAdminDelete?.call();
+            if (val == 'mute') onAdminMute?.call();
+          },
+          itemBuilder: (_) => [
+            if (onReply != null)
+              const PopupMenuItem(
+                value: 'reply',
+                child: Text(
+                  'رد واقتباس ↩️',
+                  style: TextStyle(fontFamily: 'Cairo', color: Colors.white),
+                ),
+              ),
+            if (!isMine && onAddFriend != null)
+              const PopupMenuItem(
+                value: 'friend',
+                child: Text(
+                  'إضافة كصديق 🤝',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Color(0xFF10B981),
+                  ),
+                ),
+              ),
+            if (!isMine && onBlockUser != null)
+              const PopupMenuItem(
+                value: 'block',
+                child: Text(
+                  'حظر صامت 🚫',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Colors.orangeAccent,
+                  ),
+                ),
+              ),
+            if (!isMine && onReport != null)
+              const PopupMenuItem(
+                value: 'report',
+                child: Text(
+                  'إبلاغ عن مخالفة',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Colors.amberAccent,
+                  ),
+                ),
+              ),
+            if (isAdmin) ...[
+              const PopupMenuItem(
+                value: 'delete',
+                child: Text(
+                  'حذف الرسالة (إداري)',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Colors.redAccent,
+                  ),
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'mute',
+                child: Text(
+                  'كتم العضو 24 ساعة',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: Colors.orangeAccent,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReplyQuote(Color accent) {
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(right: BorderSide(color: accent, width: 2.5)),
+      ),
+      child: Text(
+        message.replyPreview!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: 'Cairo',
+          color: Colors.white.withValues(alpha: 0.72),
+          fontSize: 11.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReactionsBar(Color accent) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: QuickChivalricPhrases.reactions.map((emoji) {
+          final users = message.reactionsSummary[emoji] ?? const <String>[];
+          final reacted =
+              currentUserId != null && users.contains(currentUserId);
+          return InkWell(
+            onTap: onToggleReaction == null
+                ? null
+                : () => onToggleReaction!(emoji),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: reacted
+                    ? accent.withValues(alpha: 0.25)
+                    : Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: reacted
+                      ? accent.withValues(alpha: 0.75)
+                      : Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Text(
+                users.isEmpty ? emoji : '$emoji ${users.length}',
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

@@ -54,9 +54,13 @@ class AppControlCoordinator {
       if (!context.mounted) return presentedAny;
 
       // 1. Maintenance Mode Gate (highest priority)
+      // Admins see bypass button; non-admin beta testers with `bypass_maintenance` pass cleanly.
+      final canSilentlyBypassMaint =
+          !snap.isAdmin && snap.playerPermissions.bypassMaintenance;
       if (!snap.releaseConfig.maintenanceMode) {
         _adminMaintenanceBypassed = false;
-      } else if (!(snap.isAdmin && _adminMaintenanceBypassed)) {
+      } else if (!canSilentlyBypassMaint &&
+          !(snap.isAdmin && _adminMaintenanceBypassed)) {
         presentedAny = true;
         final result = await AppControlDialogs.showMaintenanceDialog(
           context,
@@ -71,7 +75,10 @@ class AppControlCoordinator {
 
       // Re-read current snapshot in case retry inside MaintenanceDialog updated it
       final afterMaint = service.snapshot;
+      final afterMaintSilentBypass =
+          !afterMaint.isAdmin && afterMaint.playerPermissions.bypassMaintenance;
       if (afterMaint.releaseConfig.maintenanceMode &&
+          !afterMaintSilentBypass &&
           !(afterMaint.isAdmin && _adminMaintenanceBypassed)) {
         return true;
       }

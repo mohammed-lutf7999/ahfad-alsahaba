@@ -6,7 +6,6 @@ import '../../core/haptic_service.dart';
 import '../../core/sound_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../data/local/shared_prefs_service.dart';
-import '../../data/models/app_control_models.dart';
 import '../../data/services/admin_service.dart';
 import '../../data/services/app_control_service.dart';
 import '../../data/services/profile_service.dart';
@@ -16,6 +15,7 @@ import 'admin_dashboard_screen.dart';
 import 'settings/floating_zikr_settings_sheet.dart';
 import 'settings/settings_dialogs.dart';
 import 'settings/settings_profile_card.dart';
+import 'settings/settings_social_controls_section.dart';
 import 'settings/settings_tiles.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -233,84 +233,98 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      ValueListenableBuilder<AppFeatureFlags>(
-                        valueListenable:
-                            AppControlService.instance.featureFlagsNotifier,
-                        builder: (context, flags, _) {
-                          final adminEnabled = flags.wiseTeacherMode;
-                          return SettingsSwitchTile(
-                            icon: Icons.psychology_rounded,
-                            title: 'وضع المعلم الحكيم 🧠',
-                            subtitle: adminEnabled
-                                ? 'مراجعة الأخطاء والإضاءة التاريخية في اللعب الفردي'
-                                : 'متوقف مؤقتاً من لوحة الإدارة',
-                            value: adminEnabled && _wiseTeacherEnabled,
-                            onChanged: (value) async {
-                              if (!adminEnabled) {
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'وضع المعلم الحكيم متوقف مؤقتاً من الإدارة',
-                                        style: TextStyle(fontFamily: 'Cairo'),
-                                      ),
-                                    ),
+                      ListenableBuilder(
+                        listenable: AppControlService.instance,
+                        builder: (context, _) {
+                          final control = AppControlService.instance;
+                          final adminEnabled =
+                              control.isFeatureEnabled('wise_teacher_mode');
+                          final zikrEnabled =
+                              control.isFeatureEnabled('floating_zikr_capsule');
+                          final widgetEnabled =
+                              control.isFeatureEnabled('home_widget');
+                          return Column(
+                            children: [
+                              SettingsSwitchTile(
+                                icon: Icons.psychology_rounded,
+                                title: 'وضع المعلم الحكيم 🧠',
+                                subtitle: adminEnabled
+                                    ? 'مراجعة الأخطاء والإضاءة التاريخية في اللعب الفردي'
+                                    : 'متوقف مؤقتاً من لوحة الإدارة',
+                                value: adminEnabled && _wiseTeacherEnabled,
+                                onChanged: (value) async {
+                                  if (!adminEnabled) {
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'وضع المعلم الحكيم متوقف مؤقتاً من الإدارة',
+                                            style: TextStyle(fontFamily: 'Cairo'),
+                                          ),
+                                        ),
+                                      );
+                                    return;
+                                  }
+                                  setState(() => _wiseTeacherEnabled = value);
+                                  await SharedPrefsService.setWiseTeacherEnabled(
+                                    value,
                                   );
-                                return;
-                              }
-                              setState(() => _wiseTeacherEnabled = value);
-                              await SharedPrefsService.setWiseTeacherEnabled(
-                                value,
-                              );
-                            },
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      SettingsActionTile(
-                        icon: Icons.auto_awesome_motion_rounded,
-                        title: 'كبسولة الذكر العائمة والإشعارات الذكية ✨',
-                        subtitle:
-                            'أذكار ومقولات تنبثق من يمين الشاشة (حتى والتطبيق مغلق) وتنبيهات يومية',
-                        color: accent,
-                        onTap: () {
-                          unawaited(HapticService.instance.tap());
-                          FloatingZikrSettingsSheet.show(context);
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      SettingsActionTile(
-                        icon: Icons.widgets_rounded,
-                        title: 'إضافة ودجت «مخطوطة اليوم» للشاشة الرئيسية 📌',
-                        subtitle:
-                            'يعرض حكمة يومية وزر انطلاق فوري للتحدي من شاشة هاتفك',
-                        color: accent,
-                        onTap: () async {
-                          unawaited(HapticService.instance.tap());
-                          final daily = QuoteService.instance.dailyQuotes;
-                          if (daily.isNotEmpty) {
-                            await ViralGrowthService.instance
-                                .syncDailyQuoteToWidget(
-                              daily.first,
-                              pool: QuoteService.instance.allQuotes,
-                            );
-                          }
-                          final ok = await ViralGrowthService.instance
-                              .requestPinDailyWisdomWidget();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  ok
-                                      ? 'أكّد إضافة ودجت «مخطوطة اليوم» على شاشتك الرئيسية ✨'
-                                      : 'يمكنك إضافته بالضغط المطوّل على الشاشة الرئيسية ← الأدوات المصغّرة (Widgets) ← معركة أحفاد الصحابة',
-                                  style: const TextStyle(fontFamily: 'Cairo'),
-                                ),
+                                },
                               ),
-                            );
+                              const SettingsSocialControlsSection(),
+                              if (zikrEnabled) ...[
+                                const SizedBox(height: 12),
+                                SettingsActionTile(
+                                  icon: Icons.auto_awesome_motion_rounded,
+                                  title: 'كبسولة الذكر العائمة والإشعارات الذكية ✨',
+                                  subtitle:
+                                      'أذكار ومقولات تنبثق من يمين الشاشة (حتى والتطبيق مغلق) وتنبيهات يومية',
+                                  color: accent,
+                                  onTap: () {
+                                    unawaited(HapticService.instance.tap());
+                                    FloatingZikrSettingsSheet.show(context);
+                                  },
+                                ),
+                              ],
+                              if (widgetEnabled) ...[
+                                const SizedBox(height: 12),
+                                SettingsActionTile(
+                                  icon: Icons.widgets_rounded,
+                                  title: 'إضافة ودجت «مخطوطة اليوم» للشاشة الرئيسية 📌',
+                                  subtitle:
+                                      'يعرض حكمة يومية وزر انطلاق فوري للتحدي من شاشة هاتفك',
+                                  color: accent,
+                                  onTap: () async {
+                                    unawaited(HapticService.instance.tap());
+                                    final daily = QuoteService.instance.dailyQuotes;
+                                    if (daily.isNotEmpty) {
+                                      await ViralGrowthService.instance
+                                          .syncDailyQuoteToWidget(
+                                        daily.first,
+                                        pool: QuoteService.instance.allQuotes,
+                                      );
+                                    }
+                                    final ok = await ViralGrowthService.instance
+                                        .requestPinDailyWisdomWidget();
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            ok
+                                                ? 'أكّد إضافة ودجت «مخطوطة اليوم» على شاشتك الرئيسية ✨'
+                                                : 'يمكنك إضافته بالضغط المطوّل على الشاشة الرئيسية ← الأدوات المصغّرة (Widgets) ← معركة أحفاد الصحابة',
+                                            style: const TextStyle(fontFamily: 'Cairo'),
+                                          ),
+                                        ),
+                                      );
+                                  },
+                                ),
+                              ],
+                            ],
+                          );
                         },
                       ),
                       const SizedBox(height: 28),

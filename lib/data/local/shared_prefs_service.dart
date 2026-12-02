@@ -232,6 +232,8 @@ class SharedPrefsService {
   static const String _keyLastDirectorySyncMs = 'last_directory_sync_ms';
   static const String _keyCachedCmsVersion = 'cached_cms_version';
   static const String _keyCachedCmsBundleJson = 'cached_cms_bundle_json';
+  static const String _keyCachedEthicsVersion = 'cached_ethics_version';
+  static const String _keyCachedEthicsDictJson = 'cached_ethics_dict_json';
 
   static String? getDevicePlayerCode() {
     final code = _prefs?.getString(_keyDevicePlayerCode);
@@ -330,6 +332,24 @@ class SharedPrefsService {
   static Future<void> setCachedCmsBundleJson(String json) async {
     final prefs = await _instance;
     await prefs.setString(_keyCachedCmsBundleJson, json);
+  }
+
+  static int getCachedEthicsVersion() {
+    return _prefs?.getInt(_keyCachedEthicsVersion) ?? 0;
+  }
+
+  static Future<void> setCachedEthicsVersion(int version) async {
+    final prefs = await _instance;
+    await prefs.setInt(_keyCachedEthicsVersion, version);
+  }
+
+  static String? getCachedEthicsDictJson() {
+    return _prefs?.getString(_keyCachedEthicsDictJson);
+  }
+
+  static Future<void> setCachedEthicsDictJson(String json) async {
+    final prefs = await _instance;
+    await prefs.setString(_keyCachedEthicsDictJson, json);
   }
 
   static String? getCachedInboxJson() {

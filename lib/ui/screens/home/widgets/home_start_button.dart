@@ -85,23 +85,43 @@ class _HomeStartButtonState extends State<HomeStartButton>
           child: Row(
             textDirection: TextDirection.rtl,
             children: [
-              Expanded(
-                child: _buildSecondaryModeButton(
-                  key: const ValueKey('home_conquest_map_btn'),
-                  label: 'خريطة الفتوحات',
-                  icon: Icons.map_rounded,
-                  colors: const [Color(0xFF14533C), Color(0xFF0A2E22)],
-                  accent: customTheme.sovereignAccent,
-                  enabled: true,
-                  onTap: widget.onConquestMapTap!,
-                ),
-              ),
+              Expanded(child: _buildConquestMapButton(customTheme)),
               const SizedBox(width: 10),
               Expanded(child: _buildOnlineChallengeButton(customTheme)),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildConquestMapButton(AppCustomTheme customTheme) {
+    return ListenableBuilder(
+      listenable: AppControlService.instance,
+      builder: (context, _) {
+        final allowed =
+            AppControlService.instance.isFeatureEnabled('conquest_map');
+        return _buildSecondaryModeButton(
+          key: const ValueKey('home_conquest_map_btn'),
+          label: 'خريطة الفتوحات',
+          icon: allowed ? Icons.map_rounded : Icons.lock_clock_rounded,
+          colors: allowed
+              ? const [Color(0xFF14533C), Color(0xFF0A2E22)]
+              : const [Color(0xFF334155), Color(0xFF1E293B)],
+          accent: customTheme.sovereignAccent,
+          enabled: allowed,
+          onTap: () {
+            if (!allowed) {
+              TopNotification.showError(
+                context,
+                'خريطة الفتوحات متوقفة مؤقتاً من الإدارة 🔒',
+              );
+              return;
+            }
+            widget.onConquestMapTap!();
+          },
+        );
+      },
     );
   }
 
@@ -114,9 +134,8 @@ class _HomeStartButtonState extends State<HomeStartButton>
           final isAdmin = AppControlService.instance.isAdminNotifier.value;
           final isLoggedIn = AuthService().isLoggedIn;
           final banned = !isAdmin && isLoggedIn && perms.isEffectivelyBannedNow;
-          final onlineAllowed = (isAdmin || flags.onlineMultiplayer) &&
-              !banned &&
-              (isAdmin || !isLoggedIn || perms.canUseOnline);
+          final onlineAllowed = !banned &&
+              AppControlService.instance.isFeatureEnabled('online_multiplayer');
 
           return _buildSecondaryModeButton(
             key: const ValueKey('home_online_battle_btn'),

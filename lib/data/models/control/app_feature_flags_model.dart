@@ -1,4 +1,63 @@
+/// Dynamic operational limits managed via `app_release_config.dynamic_settings`.
+class AppDynamicSettings {
+  final int dmTtlDays;
+  final int dmReportFreezeDays;
+  final int dmRateLimitSeconds;
+  final int dmMaxChars;
+  final int maxFriendsLimit;
+
+  const AppDynamicSettings({
+    this.dmTtlDays = 14,
+    this.dmReportFreezeDays = 30,
+    this.dmRateLimitSeconds = 2,
+    this.dmMaxChars = 300,
+    this.maxFriendsLimit = 50,
+  });
+
+  factory AppDynamicSettings.fromJson(Map<String, dynamic>? json) {
+    if (json == null || json.isEmpty) return const AppDynamicSettings();
+    return AppDynamicSettings(
+      dmTtlDays: ((json['dm_ttl_days'] as num?)?.toInt() ?? 14).clamp(3, 90),
+      dmReportFreezeDays:
+          ((json['dm_report_freeze_days'] as num?)?.toInt() ?? 30).clamp(7, 180),
+      dmRateLimitSeconds:
+          ((json['dm_rate_limit_seconds'] as num?)?.toInt() ?? 2).clamp(1, 30),
+      dmMaxChars: ((json['dm_max_chars'] as num?)?.toInt() ?? 300).clamp(50, 500),
+      maxFriendsLimit:
+          ((json['max_friends_limit'] as num?)?.toInt() ?? 50).clamp(5, 200),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'dm_ttl_days': dmTtlDays,
+        'dm_report_freeze_days': dmReportFreezeDays,
+        'dm_rate_limit_seconds': dmRateLimitSeconds,
+        'dm_max_chars': dmMaxChars,
+        'max_friends_limit': maxFriendsLimit,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppDynamicSettings &&
+          dmTtlDays == other.dmTtlDays &&
+          dmReportFreezeDays == other.dmReportFreezeDays &&
+          dmRateLimitSeconds == other.dmRateLimitSeconds &&
+          dmMaxChars == other.dmMaxChars &&
+          maxFriendsLimit == other.maxFriendsLimit;
+
+  @override
+  int get hashCode => Object.hash(
+        dmTtlDays,
+        dmReportFreezeDays,
+        dmRateLimitSeconds,
+        dmMaxChars,
+        maxFriendsLimit,
+      );
+}
+
 /// Feature toggles controlled remotely via `app_release_config.feature_flags`.
+/// Supports all 24 sovereign global controls across gameplay, social, and UX.
 class AppFeatureFlags {
   final bool onlineMultiplayer;
   final bool ghostMatches;
@@ -13,6 +72,20 @@ class AppFeatureFlags {
   final bool guildsArenas;
   final bool quickPhrases;
   final bool liveArenaHostRestricted;
+
+  // 11 new sovereign v1.4.0 flags (existing + new features):
+  final bool conquestMap;
+  final bool islamicLibrary;
+  final bool viralShareCards;
+  final bool floatingZikrCapsule;
+  final bool homeWidget;
+  final bool localMultiplayer;
+  final bool globalLeaderboard;
+  final bool friendships;
+  final bool guildChat;
+  final bool privateChat;
+  final bool privateChatFreeText;
+
   final Map<String, bool> rawFlags;
 
   const AppFeatureFlags({
@@ -29,6 +102,17 @@ class AppFeatureFlags {
     this.guildsArenas = true,
     this.quickPhrases = true,
     this.liveArenaHostRestricted = true,
+    this.conquestMap = true,
+    this.islamicLibrary = true,
+    this.viralShareCards = true,
+    this.floatingZikrCapsule = true,
+    this.homeWidget = true,
+    this.localMultiplayer = true,
+    this.globalLeaderboard = true,
+    this.friendships = true,
+    this.guildChat = true,
+    this.privateChat = true,
+    this.privateChatFreeText = true,
     this.rawFlags = const {
       'online_multiplayer': true,
       'ghost_matches': true,
@@ -43,6 +127,17 @@ class AppFeatureFlags {
       'guilds_arenas': true,
       'quick_phrases': true,
       'live_arena_host_restricted': true,
+      'conquest_map': true,
+      'islamic_library': true,
+      'viral_share_cards': true,
+      'floating_zikr_capsule': true,
+      'home_widget': true,
+      'local_multiplayer': true,
+      'global_leaderboard': true,
+      'friendships': true,
+      'guild_chat': true,
+      'private_chat': true,
+      'private_chat_free_text': true,
     },
   });
 
@@ -57,21 +152,36 @@ class AppFeatureFlags {
         map[entry.key] = v.toLowerCase() == 'true';
       }
     }
+    final mergedRaw = <String, bool>{
+      ...const AppFeatureFlags().rawFlags,
+      ...map,
+    };
     return AppFeatureFlags(
-      onlineMultiplayer: map['online_multiplayer'] ?? true,
-      ghostMatches: map['ghost_matches'] ?? true,
-      privateRooms: map['private_rooms'] ?? true,
-      knightsStore: map['knights_store'] ?? true,
-      showEventBanner: map['show_event_banner'] ?? true,
-      dailyChallenges: map['daily_challenges'] ?? true,
-      royalInbox: map['royal_inbox'] ?? true,
-      liveAnnouncementPing: map['live_announcement_ping'] ?? true,
-      wiseTeacherMode: map['wise_teacher_mode'] ?? true,
-      diwanChat: map['diwan_chat'] ?? true,
-      guildsArenas: map['guilds_arenas'] ?? true,
-      quickPhrases: map['quick_phrases'] ?? true,
-      liveArenaHostRestricted: map['live_arena_host_restricted'] ?? true,
-      rawFlags: map.isEmpty ? const AppFeatureFlags().rawFlags : map,
+      onlineMultiplayer: mergedRaw['online_multiplayer'] ?? true,
+      ghostMatches: mergedRaw['ghost_matches'] ?? true,
+      privateRooms: mergedRaw['private_rooms'] ?? true,
+      knightsStore: mergedRaw['knights_store'] ?? true,
+      showEventBanner: mergedRaw['show_event_banner'] ?? true,
+      dailyChallenges: mergedRaw['daily_challenges'] ?? true,
+      royalInbox: mergedRaw['royal_inbox'] ?? true,
+      liveAnnouncementPing: mergedRaw['live_announcement_ping'] ?? true,
+      wiseTeacherMode: mergedRaw['wise_teacher_mode'] ?? true,
+      diwanChat: mergedRaw['diwan_chat'] ?? true,
+      guildsArenas: mergedRaw['guilds_arenas'] ?? true,
+      quickPhrases: mergedRaw['quick_phrases'] ?? true,
+      liveArenaHostRestricted: mergedRaw['live_arena_host_restricted'] ?? true,
+      conquestMap: mergedRaw['conquest_map'] ?? true,
+      islamicLibrary: mergedRaw['islamic_library'] ?? true,
+      viralShareCards: mergedRaw['viral_share_cards'] ?? true,
+      floatingZikrCapsule: mergedRaw['floating_zikr_capsule'] ?? true,
+      homeWidget: mergedRaw['home_widget'] ?? true,
+      localMultiplayer: mergedRaw['local_multiplayer'] ?? true,
+      globalLeaderboard: mergedRaw['global_leaderboard'] ?? true,
+      friendships: mergedRaw['friendships'] ?? true,
+      guildChat: mergedRaw['guild_chat'] ?? true,
+      privateChat: mergedRaw['private_chat'] ?? true,
+      privateChatFreeText: mergedRaw['private_chat_free_text'] ?? true,
+      rawFlags: mergedRaw,
     );
   }
 
@@ -93,5 +203,16 @@ class AppFeatureFlags {
         'guilds_arenas': guildsArenas,
         'quick_phrases': quickPhrases,
         'live_arena_host_restricted': liveArenaHostRestricted,
+        'conquest_map': conquestMap,
+        'islamic_library': islamicLibrary,
+        'viral_share_cards': viralShareCards,
+        'floating_zikr_capsule': floatingZikrCapsule,
+        'home_widget': homeWidget,
+        'local_multiplayer': localMultiplayer,
+        'global_leaderboard': globalLeaderboard,
+        'friendships': friendships,
+        'guild_chat': guildChat,
+        'private_chat': privateChat,
+        'private_chat_free_text': privateChatFreeText,
       };
 }

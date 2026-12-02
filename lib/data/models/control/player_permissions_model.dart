@@ -1,4 +1,4 @@
-/// Per-player dynamic moderation, ban, mute & tri-state Live Arena hosting permissions.
+/// Per-player dynamic moderation, ban, mute & tri-state feature overrides.
 class PlayerPermissions {
   final bool isBanned;
   final DateTime? bannedUntil;
@@ -12,10 +12,18 @@ class PlayerPermissions {
 
   /// Tri-state override:
   /// - `null`: inherit global `live_arena_host_restricted` policy
-  /// - `true`: authorized Teacher/Host override (always allowed when `guilds_arenas` is ON)
-  /// - `false`: explicitly denied individually (even in open mode)
+  /// - `true`: authorized Teacher/Host override
+  /// - `false`: explicitly denied individually
   final bool? canHostLiveArenas;
   final bool effectiveCanHostLiveArenas;
+
+  /// Tri-state per-player feature override map:
+  /// - key absent: inherit global `app_release_config.feature_flags[key]`
+  /// - `true`: force-allow (even if globally OFF)
+  /// - `false`: force-deny (even if globally ON)
+  final Map<String, bool> featureOverrides;
+  final bool allowPrivateMessagesFromFriends;
+  final bool isOwner;
   final String notes;
 
   const PlayerPermissions({
@@ -30,8 +38,15 @@ class PlayerPermissions {
     this.canUseGuilds = true,
     this.canHostLiveArenas,
     this.effectiveCanHostLiveArenas = false,
+    this.featureOverrides = const {},
+    this.allowPrivateMessagesFromFriends = true,
+    this.isOwner = false,
     this.notes = '',
   });
+
+  bool get bypassMaintenance => featureOverrides['bypass_maintenance'] == true;
+
+  bool? overrideFor(String featureKey) => featureOverrides[featureKey];
 
   bool isEffectivelyBannedAt(DateTime nowUtc) {
     if (!isBanned) return false;
@@ -61,6 +76,22 @@ class PlayerPermissions {
       if (norm == 'true') parsedHost = true;
       if (norm == 'false') parsedHost = false;
     }
+
+    final overridesMap = <String, bool>{};
+    final rawOverrides = json['feature_overrides'];
+    if (rawOverrides is Map) {
+      for (final entry in rawOverrides.entries) {
+        final v = entry.value;
+        if (v is bool) {
+          overridesMap[entry.key.toString()] = v;
+        } else if (v is String) {
+          final norm = v.trim().toLowerCase();
+          if (norm == 'true') overridesMap[entry.key.toString()] = true;
+          if (norm == 'false') overridesMap[entry.key.toString()] = false;
+        }
+      }
+    }
+
     return PlayerPermissions(
       isBanned: json['is_banned'] as bool? ?? false,
       bannedUntil: json['banned_until'] != null
@@ -79,7 +110,35 @@ class PlayerPermissions {
       effectiveCanHostLiveArenas:
           json['effective_can_host_live_arenas'] as bool? ??
               (parsedHost ?? false),
+      featureOverrides: Map<String, bool>.unmodifiable(overridesMap),
+      allowPrivateMessagesFromFriends:
+          json['allow_private_messages_from_friends'] as bool? ?? true,
+      isOwner: json['is_owner'] as bool? ?? false,
       notes: (json['notes'] as String?) ?? '',
+    );
+  }
+
+  PlayerPermissions copyWith({
+    bool? allowPrivateMessagesFromFriends,
+    Map<String, bool>? featureOverrides,
+  }) {
+    return PlayerPermissions(
+      isBanned: isBanned,
+      bannedUntil: bannedUntil,
+      banReason: banReason,
+      isDiwanMuted: isDiwanMuted,
+      diwanMutedUntil: diwanMutedUntil,
+      diwanMuteReason: diwanMuteReason,
+      canUseOnline: canUseOnline,
+      canUseDiwan: canUseDiwan,
+      canUseGuilds: canUseGuilds,
+      canHostLiveArenas: canHostLiveArenas,
+      effectiveCanHostLiveArenas: effectiveCanHostLiveArenas,
+      featureOverrides: featureOverrides ?? this.featureOverrides,
+      allowPrivateMessagesFromFriends: allowPrivateMessagesFromFriends ??
+          this.allowPrivateMessagesFromFriends,
+      isOwner: isOwner,
+      notes: notes,
     );
   }
 
@@ -95,6 +154,9 @@ class PlayerPermissions {
         'can_use_guilds': canUseGuilds,
         'can_host_live_arenas': canHostLiveArenas,
         'effective_can_host_live_arenas': effectiveCanHostLiveArenas,
+        'feature_overrides': featureOverrides,
+        'allow_private_messages_from_friends': allowPrivateMessagesFromFriends,
+        'is_owner': isOwner,
         'notes': notes,
       };
 }

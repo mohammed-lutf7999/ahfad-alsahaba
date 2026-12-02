@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_constants.dart';
+import '../../core/profanity_filter.dart';
 import '../local/shared_prefs_service.dart';
 import '../models/app_control_models.dart';
 import '../models/player_profile_model.dart';
@@ -75,6 +76,7 @@ class AppControlService extends ChangeNotifier {
   final ValueNotifier<AppDynamicEvent?> activeEventNotifier =
       ValueNotifier<AppDynamicEvent?>(null);
   final ValueNotifier<bool> isAdminNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isOwnerNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<PlayerPermissions> playerPermissionsNotifier =
       ValueNotifier<PlayerPermissions>(const PlayerPermissions());
   final ValueNotifier<List<AppAnnouncement>> pendingAnnouncementsNotifier =
@@ -165,6 +167,7 @@ class AppControlService extends ChangeNotifier {
   /// Hydrates control state at 0ms from local SharedPreferences cache.
   Future<void> initFromCache() async {
     await SharedPrefsService.init();
+    ProfanityFilter.hydrateFromCache();
     final cachedJson = SharedPrefsService.getCachedAppControlJson();
     if (cachedJson != null && cachedJson.isNotEmpty) {
       try {
@@ -285,6 +288,7 @@ class AppControlService extends ChangeNotifier {
 
       final changed = rpcResult['changed'] as bool? ?? false;
       final serverIsAdmin = rpcResult['is_admin'] as bool?;
+      final serverIsOwner = rpcResult['is_owner'] as bool?;
       final serverConfigVer =
           (rpcResult['config_version'] as num?)?.toInt() ?? cachedVersion;
       final releaseMap = rpcResult['release_config'];
@@ -293,6 +297,11 @@ class AppControlService extends ChangeNotifier {
               ? (releaseMap['cms_version'] as num?)?.toInt()
               : null) ??
           _snapshot.cmsVersion;
+      final serverEthicsVer = (rpcResult['ethics_version'] as num?)?.toInt() ??
+          (releaseMap is Map
+              ? (releaseMap['ethics_version'] as num?)?.toInt()
+              : null) ??
+          _snapshot.ethicsVersion;
 
       if (!changed) {
         final permsRaw = rpcResult['player_permissions'];
@@ -305,7 +314,11 @@ class AppControlService extends ChangeNotifier {
                 ? serverConfigVer
                 : _snapshot.configVersion,
             cmsVersion: serverCmsVer > 0 ? serverCmsVer : _snapshot.cmsVersion,
+            ethicsVersion: serverEthicsVer > 0
+                ? serverEthicsVer
+                : _snapshot.ethicsVersion,
             isAdmin: serverIsAdmin ?? _snapshot.isAdmin,
+            isOwner: serverIsOwner ?? nextPerms.isOwner,
             playerPermissions: nextPerms,
             syncedAt: nowUtc,
           ),
@@ -313,18 +326,21 @@ class AppControlService extends ChangeNotifier {
         _applySnapshot(updated);
         await _persistSnapshot(updated);
         _triggerCmsSyncIfNeeded(updated.cmsVersion);
+        _triggerEthicsSyncIfNeeded(updated.ethicsVersion);
         return _snapshot;
       }
 
       final parsed = AppControlSnapshot.fromJson({
         ...rpcResult,
         'cms_version': serverCmsVer,
+        'ethics_version': serverEthicsVer,
         'synced_at': nowUtc.toIso8601String(),
       });
       final sanitized = _sanitizeSnapshotForNow(parsed);
       _applySnapshot(sanitized);
       await _persistSnapshot(sanitized);
       _triggerCmsSyncIfNeeded(sanitized.cmsVersion);
+      _triggerEthicsSyncIfNeeded(sanitized.ethicsVersion);
       return _snapshot;
     } catch (e) {
       debugPrint('AppControlService sync skipped (offline-safe): $e');
@@ -341,6 +357,14 @@ class AppControlService extends ChangeNotifier {
     }
     unawaited(
       CmsCacheService.instance.syncIfNeeded(serverCmsVersion: serverCmsVersion),
+    );
+  }
+
+  void _triggerEthicsSyncIfNeeded(int serverEthicsVersion) {
+    if (rpcStateFetcherOverride != null) return;
+    if (_isRunningUnderFlutterTest()) return;
+    unawaited(
+      ProfanityFilter.syncIfNeeded(serverEthicsVersion: serverEthicsVersion),
     );
   }
 
@@ -546,11 +570,57 @@ class AppControlService extends ChangeNotifier {
   }
 
   /// Allows [AdminService] to reflect fresh verified admin privilege cleanly.
-  void setAdminStatus(bool isAdmin) {
-    if (_snapshot.isAdmin == isAdmin) return;
-    _snapshot = _snapshot.copyWith(isAdmin: isAdmin);
+  void setAdminStatus(bool isAdmin, {bool? isOwner}) {
+    final nextOwner = isOwner ?? (isAdmin ? _snapshot.isOwner : false);
+    if (_snapshot.isAdmin == isAdmin && _snapshot.isOwner == nextOwner) return;
+    _snapshot = _snapshot.copyWith(isAdmin: isAdmin, isOwner: nextOwner);
     isAdminNotifier.value = isAdmin;
+    isOwnerNotifier.value = nextOwner;
     notifyListeners();
+  }
+
+  /// Updates local friend-DM preference immediately after Settings switch toggle.
+  void setLocalAllowPrivateMessages(bool allow) {
+    final nextPerms = _snapshot.playerPermissions.copyWith(
+      allowPrivateMessagesFromFriends: allow,
+    );
+    _snapshot = _snapshot.copyWith(playerPermissions: nextPerms);
+    playerPermissionsNotifier.value = nextPerms;
+    unawaited(_persistSnapshot(_snapshot));
+    notifyListeners();
+  }
+
+  /// True if the active user may bypass emergency maintenance mode.
+  bool get canBypassMaintenance =>
+      isAdminNotifier.value || playerPermissionsNotifier.value.bypassMaintenance;
+
+  /// Sovereign Tri-State Feature Matrix evaluator:
+  /// 1. Effective ban blocks all guarded features for non-admins.
+  /// 2. Admins bypass feature restrictions cleanly.
+  /// 3. Per-player `feature_overrides[key]` overrides global flag (`true` forces ON even when globally OFF; `false` forces OFF even when globally ON).
+  /// 4. Legacy coarse columns (`can_use_online`, `can_use_diwan`, `can_use_guilds`) apply if no explicit override exists.
+  /// 5. Otherwise inherits global `app_release_config.feature_flags[key]`.
+  bool isFeatureEnabled(
+    String key, {
+    bool defaultValue = true,
+    bool? isAdminOverride,
+  }) {
+    final isAdmin = isAdminOverride ?? isAdminNotifier.value;
+    if (isAdmin) return true;
+
+    final perms = playerPermissionsNotifier.value;
+    if (perms.isEffectivelyBannedAt(_nowUtc())) return false;
+
+    final playerOverride = perms.featureOverrides[key];
+    if (playerOverride != null) return playerOverride;
+
+    if (key == 'online_multiplayer' && !perms.canUseOnline) return false;
+    if (key == 'diwan_chat' && !perms.canUseDiwan) return false;
+    if ((key == 'guilds_arenas' || key == 'guild_chat') && !perms.canUseGuilds) {
+      return false;
+    }
+
+    return featureFlagsNotifier.value.isEnabled(key, defaultValue: defaultValue);
   }
 
   String? _resolvePlayerCode(String? explicit) {
@@ -572,14 +642,16 @@ class AppControlService extends ChangeNotifier {
         buildCode: effectiveBuildNumber,
       );
 
-  /// Dynamic Live Arena hosting truth-table evaluator (Plan 11 Section 2.b).
+  /// Dynamic Live Arena hosting truth-table evaluator (Plan 11 + Sovereign v1.4.0).
   bool canHostLiveArena({bool? isAdminOverride}) {
-    final flags = featureFlagsNotifier.value;
-    if (!flags.guildsArenas) return false;
+    if (!isFeatureEnabled('guilds_arenas', isAdminOverride: isAdminOverride)) {
+      return false;
+    }
     final isAdmin = isAdminOverride ?? isAdminNotifier.value;
     if (isAdmin) return true;
     final perms = playerPermissionsNotifier.value;
     if (perms.isEffectivelyBannedAt(_nowUtc())) return false;
+    final flags = featureFlagsNotifier.value;
     return perms.canHostLiveArenas ?? !flags.liveArenaHostRestricted;
   }
 
@@ -607,6 +679,7 @@ class AppControlService extends ChangeNotifier {
     }
 
     isAdminNotifier.value = next.isAdmin;
+    isOwnerNotifier.value = next.isOwner;
     if (!_samePlayerPermissions(
       playerPermissionsNotifier.value,
       next.playerPermissions,
