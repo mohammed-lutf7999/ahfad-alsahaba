@@ -67,6 +67,7 @@
 2. [ ] هل راجعت `git diff` سطراً بسطر للتأكد من عدم وجود متغيرات غير مربوطة أو كود ناقص؟
 3. [ ] إذا كان هناك تعديل قاعدة بيانات: هل طبقته فعلياً على Supabase واختبرته باستعلام حي؟
 4. [ ] هل قمت بتحديث رقم الإصدار في المواضع الأربعة وتحديث ملف `PROJECT_STATUS.md`؟
+5. [ ] عند بناء حزمة متجر (`AAB` / `APK`) مع `--obfuscate --split-debug-info=build/debug-info/vX.Y.Z+BUILD`: هل أرشفت خريطة فك التعمية `build/app/outputs/mapping/release/mapping.txt` بجانب رموز Dart (`*.symbols`) داخل كلٍّ من `build/debug-info/vX.Y.Z+BUILD/` و`.release_archives/vX.Y.Z+BUILD/` (مع التحقق من `SHA-256` وضمان استبعادهما في `.gitignore`) لحمايتها من أي `flutter clean` مستقبلي؟
 
 ---
 

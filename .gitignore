@@ -58,3 +58,7 @@ CREDENTIALS_AND_SECRETS.md
 
 # Supabase CLI temp files
 supabase/.temp/
+
+# Local release symbolication & R8 mapping archives (survive flutter clean)
+.release_archives/
+mapping.txt
