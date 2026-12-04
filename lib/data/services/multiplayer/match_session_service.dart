@@ -106,6 +106,49 @@ class MatchSessionService {
     return {'myScore': fallbackScore, 'opponentScore': 0};
   }
 
+  /// Marks this player as finished (or forfeited) under an atomic server row lock
+  /// and returns whether both players have finished so the UI can safely wait
+  /// instead of announcing a premature winner.
+  Future<MatchCompletionStatus> markPlayerFinished(
+    String matchId, {
+    bool forfeit = false,
+  }) async {
+    final userId = _currentUserId;
+    if (userId == null) {
+      return const MatchCompletionStatus(
+        bothFinished: true,
+        canForceFinish: true,
+      );
+    }
+
+    try {
+      final response = await _client.rpc('mark_player_finished', params: {
+        'p_match_id': matchId,
+        'p_user_id': userId,
+        'p_forfeit': forfeit,
+      }).timeout(const Duration(seconds: 5));
+
+      if (response is Map) {
+        return MatchCompletionStatus.fromJson(
+          Map<String, dynamic>.from(response),
+        );
+      }
+    } catch (e) {
+      debugPrint('markPlayerFinished notice ($matchId): $e');
+    }
+
+    // Offline / pre-027e fallback: allow graceful completion without hanging
+    return const MatchCompletionStatus(
+      bothFinished: true,
+      canForceFinish: true,
+    );
+  }
+
+  /// Explicitly forfeits an active match so the opponent receives immediate victory.
+  Future<void> forfeitMatch(String matchId) async {
+    await markPlayerFinished(matchId, forfeit: true);
+  }
+
   /// Finishes the match and determines winner.
   Future<Map<String, dynamic>> finishMatch(String matchId) async {
     final userId = _currentUserId;
@@ -129,6 +172,10 @@ class MatchSessionService {
         };
       }
     } catch (e) {
+      final msg = e is PostgrestException ? e.message : e.toString();
+      if (msg.contains('WAITING_OPPONENT')) {
+        return const {'waitingOpponent': true};
+      }
       debugPrint('Error finishing match: $e');
     }
     return {};

@@ -135,6 +135,7 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
             opponentName: hostData?['display_name'] ?? 'الفارس المضيف',
             opponentAvatarIndex:
                 (hostData?['avatar_index'] as num?)?.toInt() ?? 0,
+            isPrivate: true,
           ),
         ),
       );

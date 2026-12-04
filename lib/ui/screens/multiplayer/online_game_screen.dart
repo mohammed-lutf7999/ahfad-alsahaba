@@ -12,6 +12,7 @@ import '../../../logic/online_match_controller.dart';
 import '../../dialogs/app_dialogs.dart';
 import 'versus_screen.dart';
 import 'widgets/game_match_result_dialog.dart';
+import 'widgets/online_match_waiting_overlay.dart';
 import 'widgets/online_question_board.dart';
 import 'widgets/online_reactions_overlay.dart';
 import 'widgets/online_scoreboard_header.dart';
@@ -26,6 +27,7 @@ class OnlineGameScreen extends StatefulWidget {
   final bool isBot;
   final bool isGhost;
   final bool isFriendly;
+  final bool isPrivate;
   final List<Map<String, dynamic>>? ghostTimeline;
   final String? ghostFrame;
   final int? ghostLevel;
@@ -42,6 +44,7 @@ class OnlineGameScreen extends StatefulWidget {
     this.isBot = false,
     this.isGhost = false,
     this.isFriendly = false,
+    this.isPrivate = false,
     this.ghostTimeline,
     this.ghostFrame,
     this.ghostLevel,
@@ -63,26 +66,12 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
   @override
   void initState() {
     super.initState();
-    _progressController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 15),
-    );
-    _reactionController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    );
-    _emojiSlideAnim = Tween<Offset>(
-      begin: const Offset(0, 2),
-      end: const Offset(0, -1.5),
-    ).animate(
-      CurvedAnimation(parent: _reactionController, curve: Curves.easeOutQuad),
-    );
-    _emojiFadeAnim = Tween<double>(begin: 1.0, end: 0.0).animate(
-      CurvedAnimation(
-        parent: _reactionController,
-        curve: const Interval(0.7, 1.0),
-      ),
-    );
+    _progressController = AnimationController(vsync: this, duration: const Duration(seconds: 15));
+    _reactionController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
+    _emojiSlideAnim = Tween<Offset>(begin: const Offset(0, 2), end: const Offset(0, -1.5))
+        .animate(CurvedAnimation(parent: _reactionController, curve: Curves.easeOutQuad));
+    _emojiFadeAnim = Tween<double>(begin: 1.0, end: 0.0)
+        .animate(CurvedAnimation(parent: _reactionController, curve: const Interval(0.7, 1.0)));
 
     _controller = OnlineMatchController(
       matchId: widget.matchId,
@@ -92,6 +81,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
       isBot: widget.isBot,
       isGhost: widget.isGhost,
       isFriendly: widget.isFriendly,
+      isPrivate: widget.isPrivate,
       ghostTimeline: widget.ghostTimeline,
       onQuestionStarted: () {
         if (mounted) _progressController.forward(from: 0);
@@ -304,8 +294,10 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
                   'الخروج أثناء المباراة المباشرة سيؤدي إلى خسارتك النقاط والكؤوس. هل تريد الخروج حقاً؟',
               confirmLabel: 'تأكيد الانسحاب',
               cancelLabel: 'متابعة القتال',
-              onConfirm: () =>
-                  Navigator.of(context).popUntil((route) => route.isFirst),
+              onConfirm: () {
+                _controller.forfeit();
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
             );
           },
           child: Scaffold(
@@ -362,6 +354,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
                       emojiSlideAnim: _emojiSlideAnim,
                       emojiFadeAnim: _emojiFadeAnim,
                     ),
+                    if (_controller.waitingForOpponentToFinish)
+                      OnlineMatchWaitingOverlay(
+                        myScore: _controller.myScore,
+                        opponentName: widget.opponentName,
+                        opponentScore: _controller.opponentScore,
+                        opponentQuestionIndex:
+                            _controller.opponentQuestionIndex,
+                        totalQuestions: _controller.questions.length,
+                        secondsRemaining: _controller.waitOpponentSecondsLeft,
+                      ),
                   ],
                 ),
               ),

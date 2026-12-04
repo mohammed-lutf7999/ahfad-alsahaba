@@ -40,6 +40,7 @@ class _LobbyScreenState extends State<LobbyScreen>
   bool _isSearching = true;
   bool _hasError = false;
   bool _isTransitioning = false;
+  bool _retryInFlight = false;
   int _elapsedSearchSeconds = 0;
 
   StreamSubscription? _matchSubscription;
@@ -92,6 +93,10 @@ class _LobbyScreenState extends State<LobbyScreen>
       } else if (_elapsedSearchSeconds >= 15) {
         timer.cancel();
         _launchGhostMatchOrBotFallback(playClick: false);
+        return;
+      }
+      if (_elapsedSearchSeconds % 3 == 0 && _elapsedSearchSeconds < 15) {
+        unawaited(_retryMatchmakingPoll());
       }
     });
 
@@ -181,6 +186,39 @@ class _LobbyScreenState extends State<LobbyScreen>
           }
         },
       );
+    }
+  }
+
+  /// Periodically re-queries `find_or_create_match` every 3s while searching so
+  /// expanding trophy bands & consecutive-opponent rescue actually trigger on the server.
+  Future<void> _retryMatchmakingPoll() async {
+    if (_retryInFlight || !mounted || !_isSearching || _isTransitioning || _hasError) {
+      return;
+    }
+    _retryInFlight = true;
+    try {
+      final trophies = ProfileService.instance.activeProfile?.trophies ?? 1000;
+      final res = await (widget.findMatchOverride != null
+          ? widget.findMatchOverride!(
+              appVersion: AppConstants.appVersion,
+              trophies: trophies,
+            )
+          : MultiplayerService.instance.findMatch(
+              appVersion: AppConstants.appVersion,
+              trophies: trophies,
+            ));
+      if (!mounted || _isTransitioning) return;
+      if (res.matchId != null && !res.isWaiting && res.opponentId != null) {
+        _goToVersusScreen(
+          res.matchId!,
+          res.opponentId!,
+          res.seed ?? 1000,
+          questionIds: res.questionIds,
+          isFriendly: res.isFriendly,
+        );
+      }
+    } finally {
+      _retryInFlight = false;
     }
   }
 

@@ -106,3 +106,46 @@ class GhostMatchResult {
     this.error,
   });
 }
+
+/// Server-authoritative status returned by `mark_player_finished` RPC for the
+/// Match Completion Barrier (prevents declaring a winner before opponent finishes).
+class MatchCompletionStatus {
+  const MatchCompletionStatus({
+    required this.bothFinished,
+    required this.canForceFinish,
+    this.waitElapsedSeconds = 0,
+    this.myScore = 0,
+    this.opponentScore = 0,
+    this.opponentQuestionIndex = 0,
+    this.opponentFinished = false,
+    this.opponentForfeited = false,
+    this.matchStatus = 'matched',
+  });
+
+  final bool bothFinished;
+  final bool canForceFinish;
+  final int waitElapsedSeconds;
+  final int myScore;
+  final int opponentScore;
+  final int opponentQuestionIndex;
+  final bool opponentFinished;
+  final bool opponentForfeited;
+  final String matchStatus;
+
+  bool get canFinishNow => bothFinished || canForceFinish;
+
+  factory MatchCompletionStatus.fromJson(Map<String, dynamic> json) {
+    return MatchCompletionStatus(
+      bothFinished: json['both_finished'] == true,
+      canForceFinish: json['can_force_finish'] == true,
+      waitElapsedSeconds: (json['wait_elapsed_seconds'] as num?)?.toInt() ?? 0,
+      myScore: (json['my_score'] as num?)?.toInt() ?? 0,
+      opponentScore: (json['opponent_score'] as num?)?.toInt() ?? 0,
+      opponentQuestionIndex:
+          (json['opponent_question_index'] as num?)?.toInt() ?? 0,
+      opponentFinished: json['opponent_finished'] == true,
+      opponentForfeited: json['opponent_forfeited'] == true,
+      matchStatus: (json['match_status'] ?? 'matched').toString(),
+    );
+  }
+}

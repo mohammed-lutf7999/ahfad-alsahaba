@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 06_diwan_guilds_and_live_arenas.sql (ديوان الأحفاد، فلتر الأخلاق، الكتائب، والبطولات الجماعية الحية)
--- Source: supabase/migrations/001..027 (32 migrations)
+-- Source: supabase/migrations/001..027 (34 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 12 tables | 12 RLS policies | 25 indexes | 0 triggers | 31 functions
 -- ============================================================================
@@ -1305,21 +1305,30 @@ $$;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.join_guild(UUID, TEXT, INTEGER) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.join_guild(UUID, TEXT, INTEGER) TO authenticated, service_role;
 
--- Function: public.join_live_quiz_session | latest: 021_admin_moderation_permissions_and_guards.sql | redefinitions: 2 | security_definer: True | search_path: True
+-- Function: public.join_live_quiz_session | latest: 027d_hotfix_private_rooms_and_invite_codes.sql | redefinitions: 3 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.join_live_quiz_session(
-    p_pin_code TEXT,
-    p_display_name TEXT DEFAULT 'متسابق',
-    p_avatar_index INTEGER DEFAULT 0
+    p_pin_code text,
+    p_display_name text DEFAULT 'متسابق'::text,
+    p_avatar_index integer DEFAULT 0
 )
-RETURNS JSONB
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, auth
-AS $$
+SET search_path TO 'public', 'auth'
+AS $function$
 #variable_conflict use_column
 DECLARE
     v_uid UUID := auth.uid();
-    v_pin TEXT := UPPER(BTRIM(COALESCE(p_pin_code, '')));
+    v_pin TEXT := REGEXP_REPLACE(
+        TRANSLATE(
+            COALESCE(p_pin_code, ''),
+            '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹',
+            '01234567890123456789'
+        ),
+        '[^0-9]',
+        '',
+        'g'
+    );
     v_name TEXT := LEFT(COALESCE(NULLIF(BTRIM(p_display_name), ''), 'متسابق'), 40);
     v_avatar INTEGER := GREATEST(COALESCE(p_avatar_index, 0), 0);
     v_session public.live_quiz_sessions%ROWTYPE;
@@ -1331,6 +1340,10 @@ BEGIN
     END IF;
 
     PERFORM public._assert_player_allowed(v_uid, 'live_arena_join');
+
+    IF LENGTH(v_pin) < 5 THEN
+        RAISE EXCEPTION 'أدخل رمز البطولة المكون من 5 أرقام';
+    END IF;
 
     SELECT * INTO v_session
     FROM public.live_quiz_sessions s
@@ -1392,12 +1405,14 @@ BEGIN
         'participants', v_participants
     );
 END;
-$$;
+$function$;
 -- Effective permission history for public.join_live_quiz_session:
 --   [019_guilds_and_live_arenas.sql] REVOKE ALL ON FUNCTION public.join_live_quiz_session(TEXT, TEXT, INTEGER) FROM PUBLIC;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.join_live_quiz_session(TEXT, TEXT, INTEGER) TO authenticated, service_role;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.join_live_quiz_session(TEXT, TEXT, INTEGER) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.join_live_quiz_session(TEXT, TEXT, INTEGER) TO authenticated, service_role;
+--   [027d_hotfix_private_rooms_and_invite_codes.sql] REVOKE ALL ON FUNCTION public.join_live_quiz_session(text, text, integer) FROM PUBLIC, anon;
+--   [027d_hotfix_private_rooms_and_invite_codes.sql] GRANT EXECUTE ON FUNCTION public.join_live_quiz_session(text, text, integer) TO authenticated, service_role;
 
 -- Function: public.leave_guild | latest: 019_guilds_and_live_arenas.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.leave_guild()
@@ -2046,20 +2061,31 @@ $$;
 --   [027c_social_cleanup_and_delete_rpcs.sql] REVOKE ALL ON FUNCTION public.send_diwan_message_v2(TEXT, TEXT, TEXT, INTEGER, TEXT, TEXT, TEXT, TEXT, UUID, UUID) FROM PUBLIC, anon;
 --   [027c_social_cleanup_and_delete_rpcs.sql] GRANT EXECUTE ON FUNCTION public.send_diwan_message_v2(TEXT, TEXT, TEXT, INTEGER, TEXT, TEXT, TEXT, TEXT, UUID, UUID) TO authenticated, service_role;
 
--- Function: public.send_friend_request | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+-- Function: public.send_friend_request | latest: 027d_hotfix_private_rooms_and_invite_codes.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.send_friend_request(
-    p_target_code TEXT DEFAULT NULL,
-    p_target_user_id UUID DEFAULT NULL
+    p_target_code text DEFAULT NULL::text,
+    p_target_user_id uuid DEFAULT NULL::uuid
 )
-RETURNS JSONB
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, auth
-AS $$
+SET search_path TO 'public', 'auth'
+AS $function$
 #variable_conflict use_column
 DECLARE
     v_uid UUID := auth.uid();
-    v_code TEXT := UPPER(BTRIM(COALESCE(p_target_code, '')));
+    v_code TEXT := UPPER(
+        REGEXP_REPLACE(
+            TRANSLATE(
+                COALESCE(p_target_code, ''),
+                '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹',
+                '01234567890123456789'
+            ),
+            '\s+',
+            '',
+            'g'
+        )
+    );
     v_target UUID := p_target_user_id;
     v_max_friends INTEGER := 50;
     v_my_count INTEGER := 0;
@@ -2089,7 +2115,6 @@ BEGIN
         RAISE EXCEPTION 'لا يمكنك إضافة نفسك كصديق';
     END IF;
 
-    -- Respect blocks in both directions
     IF EXISTS (
         SELECT 1 FROM public.user_blocks ub
         WHERE (ub.blocker_id = v_uid AND ub.blocked_id = v_target)
@@ -2123,7 +2148,6 @@ BEGIN
         IF v_existing.status = 'accepted' THEN
             RETURN jsonb_build_object('ok', TRUE, 'status', 'accepted', 'friendship_id', v_existing.id, 'already_friends', TRUE);
         ELSIF v_existing.status = 'pending' AND v_existing.addressee_id = v_uid THEN
-            -- Auto-accept mutual pending request!
             UPDATE public.friendships f
             SET status = 'accepted', updated_at = NOW()
             WHERE f.id = v_existing.id;
@@ -2146,10 +2170,12 @@ BEGIN
         'target_user_id', v_target
     );
 END;
-$$;
+$function$;
 -- Effective permission history for public.send_friend_request:
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.send_friend_request(TEXT, UUID) FROM PUBLIC, anon;
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.send_friend_request(TEXT, UUID) TO authenticated, service_role;
+--   [027d_hotfix_private_rooms_and_invite_codes.sql] REVOKE ALL ON FUNCTION public.send_friend_request(text, uuid) FROM PUBLIC, anon;
+--   [027d_hotfix_private_rooms_and_invite_codes.sql] GRANT EXECUTE ON FUNCTION public.send_friend_request(text, uuid) TO authenticated, service_role;
 
 -- Function: public.send_private_message | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.send_private_message(

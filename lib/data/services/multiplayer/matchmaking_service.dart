@@ -20,8 +20,38 @@ class MatchmakingService {
   SupabaseClient get _client => _clientGetter();
   String? get _currentUserId => _currentUserIdGetter();
 
-  String? lastOpponentId;
+  static const Duration lastOpponentExpiry = Duration(seconds: 60);
+
+  String? _lastOpponentId;
+  DateTime? _lastOpponentAt;
   Timer? _heartbeatTimer;
+
+  @visibleForTesting
+  DateTime Function() nowProvider = DateTime.now;
+
+  /// Returns the most recent quick-match opponent if within [lastOpponentExpiry] (60s),
+  /// automatically clearing stale entries so players are never permanently blocked.
+  String? get lastOpponentId {
+    final id = _lastOpponentId;
+    final at = _lastOpponentAt;
+    if (id == null || id.isEmpty) return null;
+    if (at != null && nowProvider().difference(at) >= lastOpponentExpiry) {
+      _lastOpponentId = null;
+      _lastOpponentAt = null;
+      return null;
+    }
+    return id;
+  }
+
+  set lastOpponentId(String? value) {
+    if (value == null || value.isEmpty) {
+      _lastOpponentId = null;
+      _lastOpponentAt = null;
+    } else {
+      _lastOpponentId = value;
+      _lastOpponentAt = nowProvider();
+    }
+  }
 
   /// Finds a match using the server-side RPC function with dynamic trophy matchmaking & anti-farming.
   Future<MatchmakingResult> findMatch({
@@ -86,11 +116,18 @@ class MatchmakingService {
     _heartbeatTimer = null;
   }
 
-  /// Cancels matchmaking by removing the user from the queue.
+  /// Cancels matchmaking by removing the user from the queue (RPC + RLS-safe fallback).
   Future<void> cancelMatchmaking() async {
     stopHeartbeat();
     final userId = _currentUserId;
     if (userId == null) return;
+
+    try {
+      await _client.rpc('cancel_matchmaking', params: {'p_user_id': userId});
+      return;
+    } catch (_) {
+      // Fallback to direct delete for pre-027e servers
+    }
 
     try {
       await _client.from('matchmaking_queue').delete().eq('user_id', userId);
@@ -138,7 +175,7 @@ class MatchmakingService {
     if (userId == null) return const Stream.empty();
 
     final searchStartCutoff =
-        DateTime.now().toUtc().subtract(const Duration(seconds: 15));
+        DateTime.now().toUtc().subtract(const Duration(seconds: 60));
 
     return _client.from('matches').stream(primaryKey: ['id']).map((event) {
       final myMatch = event.firstWhere(

@@ -194,6 +194,7 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
           opponentName: _guestData?['display_name'] ?? 'الفارس الضيف',
           opponentAvatarIndex:
               (_guestData?['avatar_index'] as num?)?.toInt() ?? 0,
+          isPrivate: true,
         ),
       ),
     );

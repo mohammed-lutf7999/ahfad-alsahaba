@@ -38,6 +38,7 @@ Future<String?> joinChatChallengeRoom(
         opponentAvatarIndex:
             (hostData?['avatar_index'] as num?)?.toInt() ?? fallbackAvatarIndex,
         isBot: false,
+        isPrivate: true,
       ),
     ),
   );

@@ -28,15 +28,22 @@ class OnlineMatchController extends ChangeNotifier {
     this.isBot = false,
     this.isGhost = false,
     this.isFriendly = false,
+    this.isPrivate = false,
     this.ghostTimeline,
     this.onQuestionStarted,
     this.onIncomingReaction,
     this.onLoadError,
     this.onMatchFinished,
     Future<List<Question>> Function()? questionsLoaderOverride,
+    Future<MatchCompletionStatus> Function()? markFinishedOverride,
+    Future<OnlineMatchFinishSummary> Function()? finalizeOverride,
+    int waitOpponentTimeoutSeconds = 25,
     bool enableAudioAndCloudSideEffects = true,
     Random? random,
   })  : _questionsLoaderOverride = questionsLoaderOverride,
+        _markFinishedOverride = markFinishedOverride,
+        _finalizeOverride = finalizeOverride,
+        _waitOpponentTimeoutSeconds = waitOpponentTimeoutSeconds,
         _enableSideEffects = enableAudioAndCloudSideEffects,
         random = random ?? Random();
 
@@ -47,6 +54,7 @@ class OnlineMatchController extends ChangeNotifier {
   final bool isBot;
   final bool isGhost;
   final bool isFriendly;
+  final bool isPrivate;
   final List<Map<String, dynamic>>? ghostTimeline;
 
   final VoidCallback? onQuestionStarted;
@@ -55,6 +63,9 @@ class OnlineMatchController extends ChangeNotifier {
   final Future<void> Function(OnlineMatchFinishSummary summary)? onMatchFinished;
 
   final Future<List<Question>> Function()? _questionsLoaderOverride;
+  final Future<MatchCompletionStatus> Function()? _markFinishedOverride;
+  final Future<OnlineMatchFinishSummary> Function()? _finalizeOverride;
+  final int _waitOpponentTimeoutSeconds;
   final bool _enableSideEffects;
   final Random random;
 
@@ -65,6 +76,9 @@ class OnlineMatchController extends ChangeNotifier {
   final Set<int> _hiddenOptionIndices = {};
   bool _isLoading = true;
   bool _gameFinished = false;
+  bool _waitingForOpponentToFinish = false;
+  int _waitOpponentSecondsLeft = 25;
+  bool _finalizationStarted = false;
   bool _isDisposed = false;
 
   int _opponentScore = 0;
@@ -86,6 +100,8 @@ class OnlineMatchController extends ChangeNotifier {
   Timer? _nextQuestionTimer;
   Timer? _reactionDelayTimer;
   Timer? _quickPhraseBannerTimer;
+  Timer? _waitOpponentCountdownTimer;
+  Timer? _waitOpponentPollTimer;
   GhostPlaybackService? _ghostPlaybackService;
   StreamSubscription<Map<String, dynamic>>? _opponentSubscription;
   StreamSubscription<String>? _reactionSubscription;
@@ -102,6 +118,8 @@ class OnlineMatchController extends ChangeNotifier {
   Set<int> get hiddenOptionIndices => _hiddenOptionIndices;
   bool get isLoading => _isLoading;
   bool get gameFinished => _gameFinished;
+  bool get waitingForOpponentToFinish => _waitingForOpponentToFinish;
+  int get waitOpponentSecondsLeft => _waitOpponentSecondsLeft;
   int get opponentScore => _opponentScore;
   int get opponentQuestionIndex => _opponentQuestionIndex;
   int get selectedAnswer => _selectedAnswer;
@@ -162,7 +180,11 @@ class OnlineMatchController extends ChangeNotifier {
       _opponentScore = (data['current_score'] as num?)?.toInt() ?? 0;
       _opponentQuestionIndex =
           (data['current_question_index'] as num?)?.toInt() ?? 0;
+      final oppDone = data['finished_at'] != null || data['forfeited'] == true;
       _safeNotify();
+      if (_waitingForOpponentToFinish && oppDone && !_finalizationStarted) {
+        unawaited(_finalizeMatch());
+      }
     });
     _reactionSubscription = MultiplayerService.instance
         .listenToReactions(matchId)
@@ -403,27 +425,152 @@ class OnlineMatchController extends ChangeNotifier {
     });
   }
 
+  /// Explicitly forfeits the active human online match (non-blocking 0ms) so the
+  /// opponent receives instant victory without waiting for the 25s safety timer.
+  void forfeit() {
+    if (isBot || isGhost || !_enableSideEffects || _finalizationStarted) return;
+    _gameFinished = true;
+    _finalizationStarted = true;
+    _waitingForOpponentToFinish = false;
+    _questionTimer?.cancel();
+    _waitOpponentCountdownTimer?.cancel();
+    _waitOpponentPollTimer?.cancel();
+    unawaited(MultiplayerService.instance.forfeitMatch(matchId));
+  }
+
+  /// Deterministically simulates remaining bot questions when the human finishes first
+  /// so bot final scores always reflect a complete 5-question round.
+  void _completeRemainingBotQuestions() {
+    while (_opponentQuestionIndex < _questions.length) {
+      final readingTime =
+          _questions[_opponentQuestionIndex].questionText.length * 40;
+      final simulatedDelay = min(1500 + random.nextInt(3000) + readingTime, 12000);
+      if (random.nextDouble() < 0.85) {
+        _opponentScore += 10 + ((15000 - simulatedDelay) ~/ 1000).clamp(0, 15);
+      }
+      _opponentQuestionIndex++;
+    }
+  }
+
   Future<void> _finishGame() async {
     if (_gameFinished || _isDisposed) return;
     _gameFinished = true;
     _botTimer?.cancel();
     _questionTimer?.cancel();
     _ghostPlaybackService?.dispose();
+    if (_enableSideEffects) SoundService().stopTimerTick();
+
+    if (isBot) {
+      _completeRemainingBotQuestions();
+      _safeNotify();
+      await _finalizeMatch();
+      return;
+    }
+
+    if (isGhost || (!_enableSideEffects && _markFinishedOverride == null)) {
+      _safeNotify();
+      await _finalizeMatch();
+      return;
+    }
+
+    // Human online match: run Match Completion Barrier so both players finish
+    // before declaring a single authoritative winner.
+    _safeNotify();
+    final status = _markFinishedOverride != null
+        ? await _markFinishedOverride()
+        : await MultiplayerService.instance.markPlayerFinished(matchId);
+    if (_isDisposed) return;
+
+    if (status.opponentScore > _opponentScore) {
+      _opponentScore = status.opponentScore;
+    }
+    if (status.opponentQuestionIndex > _opponentQuestionIndex) {
+      _opponentQuestionIndex = status.opponentQuestionIndex;
+    }
+
+    if (status.canFinishNow) {
+      await _finalizeMatch();
+      return;
+    }
+
+    _startWaitingForOpponent();
+  }
+
+  void _startWaitingForOpponent() {
+    if (_isDisposed || _finalizationStarted) return;
+    _waitingForOpponentToFinish = true;
+    _waitOpponentSecondsLeft = _waitOpponentTimeoutSeconds;
     _safeNotify();
 
-    final summary = await OnlineMatchFinisher.finalize(
-      matchId: matchId,
-      opponentId: opponentId,
-      isBot: isBot,
-      isGhost: isGhost,
-      isFriendly: isFriendly,
-      enableSideEffects: _enableSideEffects,
-      myScore: _myScore,
-      opponentScore: _opponentScore,
-      myCorrectAnswersCount: _myCorrectAnswersCount,
-      myAnswerTimelines: _myAnswerTimelines,
-      ghostTimeline: ghostTimeline,
+    _waitOpponentCountdownTimer?.cancel();
+    _waitOpponentCountdownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (timer) {
+        if (_isDisposed || _finalizationStarted) {
+          timer.cancel();
+          return;
+        }
+        if (_waitOpponentSecondsLeft > 1) {
+          _waitOpponentSecondsLeft--;
+          _safeNotify();
+        } else {
+          timer.cancel();
+          unawaited(_finalizeMatch());
+        }
+      },
     );
+
+    _waitOpponentPollTimer?.cancel();
+    _waitOpponentPollTimer = Timer.periodic(
+      const Duration(milliseconds: 1500),
+      (timer) async {
+        if (_isDisposed || _finalizationStarted) {
+          timer.cancel();
+          return;
+        }
+        final status = _markFinishedOverride != null
+            ? await _markFinishedOverride()
+            : await MultiplayerService.instance.markPlayerFinished(matchId);
+        if (_isDisposed || _finalizationStarted) return;
+        if (status.opponentScore > _opponentScore) {
+          _opponentScore = status.opponentScore;
+        }
+        if (status.opponentQuestionIndex > _opponentQuestionIndex) {
+          _opponentQuestionIndex = status.opponentQuestionIndex;
+        }
+        _safeNotify();
+        if (status.canFinishNow) {
+          timer.cancel();
+          unawaited(_finalizeMatch());
+        }
+      },
+    );
+  }
+
+  Future<void> _finalizeMatch() async {
+    if (_finalizationStarted || _isDisposed) return;
+    _finalizationStarted = true;
+    _waitingForOpponentToFinish = false;
+    _waitOpponentCountdownTimer?.cancel();
+    _waitOpponentPollTimer?.cancel();
+    _safeNotify();
+
+    final summary = _finalizeOverride != null
+        ? await _finalizeOverride()
+        : await OnlineMatchFinisher.finalize(
+            matchId: matchId,
+            opponentId: opponentId,
+            isBot: isBot,
+            isGhost: isGhost,
+            isFriendly: isFriendly,
+            isPrivate: isPrivate,
+            enableSideEffects: _enableSideEffects,
+            myScore: _myScore,
+            opponentScore: _opponentScore,
+            myCorrectAnswersCount: _myCorrectAnswersCount,
+            myAnswerTimelines: _myAnswerTimelines,
+            ghostTimeline: ghostTimeline,
+          );
     if (_isDisposed) return;
 
     _myScore = summary.myScore;
@@ -443,6 +590,8 @@ class OnlineMatchController extends ChangeNotifier {
     _nextQuestionTimer?.cancel();
     _reactionDelayTimer?.cancel();
     _quickPhraseBannerTimer?.cancel();
+    _waitOpponentCountdownTimer?.cancel();
+    _waitOpponentPollTimer?.cancel();
     _opponentSubscription?.cancel();
     _reactionSubscription?.cancel();
     _quickPhraseSubscription?.cancel();

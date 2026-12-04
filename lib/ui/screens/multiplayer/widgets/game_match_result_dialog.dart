@@ -153,6 +153,9 @@ class _GameMatchResultDialogContentState
               }
             },
           );
+        } else if (_rematchState == RematchUIState.waitingForOpponent) {
+          // Both players tapped Rematch simultaneously: merge into ONE room via atomic RPC!
+          _handleRematchLaunch();
         }
       } else if (type == 'accept') {
         _handleRematchLaunch();
@@ -173,6 +176,15 @@ class _GameMatchResultDialogContentState
       setState(() {
         if (_countdown > 1) {
           _countdown--;
+          if (_rematchState == RematchUIState.waitingForOpponent &&
+              _countdown % 2 == 0 &&
+              !widget.isBot &&
+              !widget.isGhost &&
+              widget.matchId != null) {
+            unawaited(
+              MultiplayerService.instance.sendRematchOffer(widget.matchId!),
+            );
+          }
         } else {
           timer.cancel();
           onTimeout();

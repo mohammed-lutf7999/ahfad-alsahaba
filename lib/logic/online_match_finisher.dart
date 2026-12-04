@@ -44,6 +44,7 @@ class OnlineMatchFinisher {
     required bool isBot,
     required bool isGhost,
     required bool isFriendly,
+    bool isPrivate = false,
     required bool enableSideEffects,
     required int myScore,
     required int opponentScore,
@@ -66,10 +67,19 @@ class OnlineMatchFinisher {
         winnerId = opponentId;
       }
     } else {
-      if (opponentId.isNotEmpty) {
+      // Only record lastOpponentId for public quick matches — never let private rooms
+      // or ghosts block consecutive matchmaking.
+      if (!isPrivate && !isGhost && opponentId.isNotEmpty) {
         MultiplayerService.instance.lastOpponentId = opponentId;
       }
-      final result = await MultiplayerService.instance.finishMatch(matchId);
+      var result = await MultiplayerService.instance.finishMatch(matchId);
+      // Gracefully retry if phone clock ran slightly ahead of server 20s wait barrier.
+      for (int attempt = 0;
+          attempt < 3 && result['waitingOpponent'] == true;
+          attempt++) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        result = await MultiplayerService.instance.finishMatch(matchId);
+      }
       finalOppScore =
           (result['opponentScore'] as num?)?.toInt() ?? finalOppScore;
       if (isGhost && result['opponentScore'] == null && ghostTimeline != null) {

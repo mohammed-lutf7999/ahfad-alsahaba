@@ -122,6 +122,14 @@ class MultiplayerService {
         currentLocalScore: currentLocalScore,
       );
 
+  Future<MatchCompletionStatus> markPlayerFinished(
+    String matchId, {
+    bool forfeit = false,
+  }) =>
+      _sessions.markPlayerFinished(matchId, forfeit: forfeit);
+
+  Future<void> forfeitMatch(String matchId) => _sessions.forfeitMatch(matchId);
+
   Future<Map<String, dynamic>> finishMatch(String matchId) =>
       _sessions.finishMatch(matchId);
 
