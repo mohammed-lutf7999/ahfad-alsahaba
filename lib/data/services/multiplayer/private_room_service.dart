@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/invite_code_normalizer.dart';
 import 'multiplayer_models.dart';
 
 /// Handles creating, joining, cancelling, and listening to 6-digit PIN private rooms.
@@ -21,14 +22,20 @@ class PrivateRoomService {
   Future<PrivateRoomResult> createPrivateRoom() async {
     try {
       final userId = _currentUserId;
-      if (userId == null) return PrivateRoomResult(error: 'User not logged in');
+      if (userId == null) {
+        return PrivateRoomResult(
+          error: 'يلزم تسجيل الدخول بحساب Google لإنشاء غرفة تحدٍ خاصة 🛡️',
+        );
+      }
 
       final response = await _client.rpc('create_private_room', params: {
         'p_host_id': userId,
       });
 
       if (response == null || (response is List && response.isEmpty)) {
-        return PrivateRoomResult(error: 'Failed to create room');
+        return PrivateRoomResult(
+          error: 'تعذر إنشاء الغرفة السحابية، يرجى المحاولة ثانية',
+        );
       }
 
       final data = (response as List).first as Map<String, dynamic>;
@@ -57,19 +64,35 @@ class PrivateRoomService {
     }
   }
 
-  /// Joins an active private room using its 6-digit PIN code.
+  /// Joins an active private room using its 6-digit PIN code (supports Arabic/Persian digits).
   Future<PrivateRoomResult> joinPrivateRoom(String roomCode) async {
     try {
       final userId = _currentUserId;
-      if (userId == null) return PrivateRoomResult(error: 'User not logged in');
+      if (userId == null) {
+        return PrivateRoomResult(
+          error: 'يلزم تسجيل الدخول بحساب Google للانضمام لغرفة تحدٍ خاصة 🛡️',
+        );
+      }
+
+      final cleanCode = InviteCodeNormalizer.extractNumericPin(
+        roomCode,
+        length: 6,
+      );
+      if (cleanCode.length != 6) {
+        return PrivateRoomResult(
+          error: 'يرجى إدخال رمز الغرفة كاملاً (6 أرقام)',
+        );
+      }
 
       final response = await _client.rpc('join_private_room', params: {
-        'p_room_code': roomCode.trim(),
+        'p_room_code': cleanCode,
         'p_guest_id': userId,
       });
 
       if (response == null || (response is List && response.isEmpty)) {
-        return PrivateRoomResult(error: 'Failed to join room');
+        return PrivateRoomResult(
+          error: 'تعذر الانضمام للغرفة. تأكد من صحة الرمز وعدم انتهاء مهلته',
+        );
       }
 
       final data = (response as List).first as Map<String, dynamic>;

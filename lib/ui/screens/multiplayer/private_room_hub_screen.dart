@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/invite_code_normalizer.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
-import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
 import '../../../data/services/multiplayer_service.dart';
 import 'online_game_screen.dart';
@@ -13,7 +13,20 @@ import 'widgets/private_room_hub_cards.dart';
 
 /// شاشة بوابة غرف التحدي الخاصة وتحدي الأصدقاء
 class PrivateRoomHubScreen extends StatefulWidget {
-  const PrivateRoomHubScreen({super.key});
+  const PrivateRoomHubScreen({
+    super.key,
+    this.initialRoomCode,
+    this.createRoomOverride,
+    this.joinRoomOverride,
+  });
+
+  final String? initialRoomCode;
+
+  @visibleForTesting
+  final Future<PrivateRoomResult> Function()? createRoomOverride;
+
+  @visibleForTesting
+  final Future<PrivateRoomResult> Function(String roomCode)? joinRoomOverride;
 
   @override
   State<PrivateRoomHubScreen> createState() => _PrivateRoomHubScreenState();
@@ -22,10 +35,29 @@ class PrivateRoomHubScreen extends StatefulWidget {
 class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
   final TextEditingController _pinController = TextEditingController();
   final FocusNode _pinFocusNode = FocusNode();
+  late final Listenable _controlListenable;
 
   bool _isCreatingRoom = false;
   bool _isJoiningRoom = false;
   String _errorMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final control = AppControlService.instance;
+    _controlListenable = Listenable.merge([
+      control.featureFlagsNotifier,
+      control.playerPermissionsNotifier,
+      control.isAdminNotifier,
+    ]);
+    final initial = widget.initialRoomCode;
+    if (initial != null && initial.isNotEmpty) {
+      _pinController.text = InviteCodeNormalizer.extractNumericPin(
+        initial,
+        length: 6,
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -41,7 +73,9 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
       _errorMessage = '';
     });
 
-    final result = await MultiplayerService.instance.createPrivateRoom();
+    final result = widget.createRoomOverride != null
+        ? await widget.createRoomOverride!()
+        : await MultiplayerService.instance.createPrivateRoom();
     if (!mounted) return;
     setState(() => _isCreatingRoom = false);
 
@@ -59,11 +93,18 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
   }
 
   Future<void> _handleJoinRoom() async {
-    final code = _pinController.text.trim();
+    final code = InviteCodeNormalizer.extractNumericPin(
+      _pinController.text,
+      length: 6,
+    );
     if (code.length != 6) {
       _showError('يرجى إدخال رمز الغرفة كاملاً (6 أرقام)');
       return;
     }
+    if (_pinController.text != code) {
+      _pinController.text = code;
+    }
+    FocusScope.of(context).unfocus();
 
     SoundService().playClick();
     setState(() {
@@ -71,7 +112,9 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
       _errorMessage = '';
     });
 
-    final result = await MultiplayerService.instance.joinPrivateRoom(code);
+    final result = widget.joinRoomOverride != null
+        ? await widget.joinRoomOverride!(code)
+        : await MultiplayerService.instance.joinPrivateRoom(code);
     if (!mounted) return;
     setState(() => _isJoiningRoom = false);
 
@@ -90,7 +133,8 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
             seed: result.seed ?? 1000,
             questionIds: result.questionIds ?? [],
             opponentName: hostData?['display_name'] ?? 'الفارس المضيف',
-            opponentAvatarIndex: hostData?['avatar_index'] ?? 0,
+            opponentAvatarIndex:
+                (hostData?['avatar_index'] as num?)?.toInt() ?? 0,
           ),
         ),
       );
@@ -104,15 +148,30 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
 
   Future<void> _handlePasteCode() async {
     final clipData = await Clipboard.getData('text/plain');
-    final digits = (clipData?.text?.trim() ?? '').replaceAll(RegExp(r'\D'), '');
-    if (digits.length >= 6) {
+    final digits = InviteCodeNormalizer.extractNumericPin(
+      clipData?.text ?? '',
+      length: 6,
+    );
+    if (!mounted) return;
+    if (digits.length == 6) {
       setState(() {
-        _pinController.text = digits.substring(0, 6);
+        _pinController.value = TextEditingValue(
+          text: digits,
+          selection: const TextSelection.collapsed(offset: 6),
+        );
         _errorMessage = '';
       });
+      FocusScope.of(context).unfocus();
       SoundService().playClick();
     } else if (digits.isNotEmpty) {
-      setState(() => _pinController.text = digits);
+      setState(() {
+        _pinController.value = TextEditingValue(
+          text: digits,
+          selection: TextSelection.collapsed(offset: digits.length),
+        );
+      });
+    } else {
+      _showError('لم يتم العثور على رمز رقمي مكوّن من 6 أرقام في الحافظة');
     }
   }
 
@@ -174,11 +233,11 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
                 ),
               ),
               Expanded(
-                child: ValueListenableBuilder<AppFeatureFlags>(
-                  valueListenable:
-                      AppControlService.instance.featureFlagsNotifier,
-                  builder: (context, flags, _) {
-                    if (!flags.privateRooms) {
+                child: ListenableBuilder(
+                  listenable: _controlListenable,
+                  builder: (context, _) {
+                    if (!AppControlService.instance
+                        .isFeatureEnabled('private_rooms')) {
                       return PrivateRoomDisabledCard(
                         onBack: () => Navigator.of(context).pop(),
                       );
@@ -221,7 +280,12 @@ class _PrivateRoomHubScreenState extends State<PrivateRoomHubScreen> {
                             pinController: _pinController,
                             pinFocusNode: _pinFocusNode,
                             isJoining: _isJoiningRoom,
-                            onPinChanged: (_) => setState(() {}),
+                            onPinChanged: (val) {
+                              if (val.length == 6) {
+                                FocusScope.of(context).unfocus();
+                              }
+                              setState(() => _errorMessage = '');
+                            },
                             onPasteCode: _handlePasteCode,
                             onJoin: _handleJoinRoom,
                           ),

@@ -17,11 +17,19 @@ import 'widgets/private_room_matchup_row.dart';
 class PrivateRoomLobbyScreen extends StatefulWidget {
   final PrivateRoomResult roomResult;
   final Stream<Map<String, dynamic>>? roomStream;
+  @visibleForTesting
+  final Future<Map<String, dynamic>?> Function(String matchId)?
+      pollMatchDataOverride;
+  @visibleForTesting
+  final Future<Map<String, dynamic>?> Function(String userId)?
+      fetchOpponentOverride;
 
   const PrivateRoomLobbyScreen({
     super.key,
     required this.roomResult,
     this.roomStream,
+    this.pollMatchDataOverride,
+    this.fetchOpponentOverride,
   });
 
   @override
@@ -34,12 +42,13 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
   late final Animation<double> _pulseAnimation;
 
   Timer? _countdownTimer;
+  Timer? _pollTimer;
   int _secondsLeft = 180;
   StreamSubscription<Map<String, dynamic>>? _roomSubscription;
 
   bool _guestJoined = false;
   Map<String, dynamic>? _guestData;
-  int _startCountdown = 3;
+  int _startCountdown = 1;
   Timer? _startTimer;
 
   @override
@@ -55,6 +64,7 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
 
     _initCountdown();
     _listenToRoomStatus();
+    _startPollingFallback();
   }
 
   void _initCountdown() {
@@ -79,48 +89,90 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
     });
   }
 
+  Future<void> _handleMatchUpdate(Map<String, dynamic> data) async {
+    if (!mounted || _guestJoined) return;
+    final status = data['status'] as String?;
+    final guestId = data['player2_id'] as String?;
+
+    if (status == 'cancelled' || status == 'finished') {
+      _countdownTimer?.cancel();
+      _pollTimer?.cancel();
+      _roomSubscription?.cancel();
+      return;
+    }
+
+    if ((status == 'matched' || status == 'ready' || status == 'playing') &&
+        guestId != null &&
+        guestId.isNotEmpty) {
+      _guestJoined = true;
+      _countdownTimer?.cancel();
+      _pollTimer?.cancel();
+      _roomSubscription?.cancel();
+      unawaited(SoundService().playGameStart());
+
+      final guestInfo = widget.fetchOpponentOverride != null
+          ? await widget.fetchOpponentOverride!(guestId)
+          : await MultiplayerService.instance.fetchOpponentData(guestId);
+      if (!mounted) return;
+      setState(() => _guestData = guestInfo);
+      _startLaunchSequence(guestId, data);
+    }
+  }
+
   void _listenToRoomStatus() {
     final matchId = widget.roomResult.matchId;
     if (matchId == null) return;
     try {
       final stream = widget.roomStream ??
           MultiplayerService.instance.listenToPrivateRoom(matchId);
-      _roomSubscription = stream.listen((data) async {
-        if (!mounted || _guestJoined) return;
-        final status = data['status'] as String?;
-        final guestId = data['player2_id'] as String?;
-
-        if (status == 'matched' && guestId != null) {
-          _guestJoined = true;
-          _countdownTimer?.cancel();
-          unawaited(SoundService().playGameStart());
-
-          final guestInfo =
-              await MultiplayerService.instance.fetchOpponentData(guestId);
-          if (!mounted) return;
-          setState(() => _guestData = guestInfo);
-          _startLaunchSequence(guestId, data);
-        }
-      });
+      _roomSubscription = stream.listen(
+        (data) => unawaited(_handleMatchUpdate(data)),
+        onError: (Object e) => debugPrint('PrivateRoomLobbyScreen stream notice: $e'),
+      );
     } catch (e) {
       debugPrint('PrivateRoomLobbyScreen: Could not attach room stream: $e');
     }
   }
 
+  /// Fallback 2s polling guarantees Host detects Guest join if Realtime drops.
+  void _startPollingFallback() {
+    final matchId = widget.roomResult.matchId;
+    if (matchId == null) return;
+    if (widget.roomStream != null && widget.pollMatchDataOverride == null) {
+      return;
+    }
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      if (!mounted || _guestJoined) {
+        timer.cancel();
+        return;
+      }
+      try {
+        final data = widget.pollMatchDataOverride != null
+            ? await widget.pollMatchDataOverride!(matchId)
+            : await MultiplayerService.instance.getMatchData(matchId);
+        if (data != null) {
+          await _handleMatchUpdate(data);
+        }
+      } catch (e) {
+        debugPrint('PrivateRoomLobbyScreen poll notice: $e');
+      }
+    });
+  }
+
   void _startLaunchSequence(String guestId, Map<String, dynamic> matchData) {
+    _startTimer?.cancel();
     _startTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      setState(() {
-        if (_startCountdown > 1) {
-          _startCountdown--;
-        } else {
-          timer.cancel();
-          _launchGame(guestId, matchData);
-        }
-      });
+      if (_startCountdown > 1) {
+        setState(() => _startCountdown--);
+      } else {
+        timer.cancel();
+        _launchGame(guestId, matchData);
+      }
     });
   }
 
@@ -140,7 +192,8 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
           seed: seed,
           questionIds: questionIds,
           opponentName: _guestData?['display_name'] ?? 'الفارس الضيف',
-          opponentAvatarIndex: _guestData?['avatar_index'] ?? 0,
+          opponentAvatarIndex:
+              (_guestData?['avatar_index'] as num?)?.toInt() ?? 0,
         ),
       ),
     );
@@ -162,8 +215,11 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
   }
 
   void _cancelAndLeave() {
+    _countdownTimer?.cancel();
+    _pollTimer?.cancel();
+    _roomSubscription?.cancel();
     final matchId = widget.roomResult.matchId;
-    if (matchId != null) {
+    if (!_guestJoined && matchId != null) {
       unawaited(MultiplayerService.instance.cancelPrivateRoom(matchId));
     }
     Navigator.of(context).pop();
@@ -199,6 +255,7 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _pollTimer?.cancel();
     _startTimer?.cancel();
     _roomSubscription?.cancel();
     _pulseController.dispose();
@@ -232,29 +289,18 @@ class _PrivateRoomLobbyScreenState extends State<PrivateRoomLobbyScreen>
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
                         onPressed: _cancelAndLeave,
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white70,
-                        ),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white70),
                         tooltip: 'إلغاء الغرفة',
                       ),
                       const Text(
                         'غرفة التحدي الخاص ⚔️',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Cairo',
-                        ),
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'Cairo'),
                       ),
                       const SizedBox(width: 48),
                     ],

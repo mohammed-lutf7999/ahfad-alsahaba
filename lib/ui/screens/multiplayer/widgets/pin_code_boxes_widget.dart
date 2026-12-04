@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/app_theme.dart';
+import '../../../../core/invite_code_normalizer.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 
 /// Shared 6-digit PIN display card for [PrivateRoomLobbyScreen] with Copy & WhatsApp buttons.
@@ -51,6 +54,7 @@ class PinCodeDisplayCard extends StatelessWidget {
           FittedBox(
             child: Text(
               formattedCode,
+              textDirection: TextDirection.ltr,
               style: const TextStyle(
                 color: AppTheme.accentColor,
                 fontSize: 36,
@@ -124,77 +128,121 @@ class PinCodeDisplayCard extends StatelessWidget {
   }
 }
 
-/// Interactive 6-digit PIN input boxes (overflow-safe on 360dp via Expanded).
+/// Interactive 6-digit PIN input boxes (LTR forced so digits flow 1->6 left-to-right
+/// inside Arabic RTL screens, with Arabic-Indic/Persian digit conversion & 360dp safety).
 class PinCodeInputBoxes extends StatelessWidget {
   const PinCodeInputBoxes({
     super.key,
     required this.controller,
     required this.focusNode,
     required this.onChanged,
+    this.onSubmitted,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onSubmitted;
+
+  void _focusAndShowKeyboard() {
+    focusNode.requestFocus();
+    unawaited(
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show').catchError(
+        (_) {},
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final text = controller.text;
+    final text = InviteCodeNormalizer.extractNumericPin(
+      controller.text,
+      length: 6,
+    );
     return GestureDetector(
-      onTap: () => focusNode.requestFocus(),
-      child: Stack(
-        children: [
-          Opacity(
-            opacity: 0.0,
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: onChanged,
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(6, (index) {
-              final digit = index < text.length ? text[index] : '';
-              final isFocused = index == text.length;
-              return Expanded(
-                child: Container(
-                  height: 50,
-                  margin: EdgeInsets.only(
-                    left: index == 3 ? 8 : 3,
-                    right: index == 2 ? 8 : 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isFocused
-                          ? AppTheme.accentColor
-                          : (digit.isNotEmpty
-                              ? AppTheme.accentColor.withValues(alpha: 0.6)
-                              : Colors.white24),
-                      width: isFocused ? 2.0 : 1.0,
+      behavior: HitTestBehavior.opaque,
+      onTap: _focusAndShowKeyboard,
+      child: SizedBox(
+        height: 54,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.0,
+                  child: TextField(
+                    key: const Key('private_room_pin_hidden_field'),
+                    controller: controller,
+                    focusNode: focusNode,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    maxLength: 6,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      counterText: '',
                     ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      digit,
-                      style: const TextStyle(
-                        color: AppTheme.accentColor,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
+                    inputFormatters: const [
+                      NumericPinInputFormatter(maxLength: 6),
+                    ],
+                    onChanged: onChanged,
+                    onSubmitted: (_) => onSubmitted?.call(),
                   ),
                 ),
-              );
-            }),
-          ),
-        ],
+              ),
+            ),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                key: const Key('private_room_pin_boxes_row'),
+                textDirection: TextDirection.ltr,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(6, (index) {
+                  final digit = index < text.length ? text[index] : '';
+                  final isFocused = index == text.length ||
+                      (text.length == 6 && index == 5 && focusNode.hasFocus);
+                  return Expanded(
+                    child: Container(
+                      key: Key('private_room_pin_box_$index'),
+                      height: 50,
+                      margin: EdgeInsets.only(
+                        left: index == 3 ? 10 : 3,
+                        right: index == 2 ? 10 : 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isFocused
+                              ? AppTheme.accentColor
+                              : (digit.isNotEmpty
+                                  ? AppTheme.accentColor.withValues(alpha: 0.6)
+                                  : Colors.white24),
+                          width: isFocused ? 2.0 : 1.0,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          digit,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            color: AppTheme.accentColor,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

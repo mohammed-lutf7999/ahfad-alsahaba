@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/app_theme.dart';
+import '../../../../core/invite_code_normalizer.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
 
@@ -42,22 +44,61 @@ class ArenaPinEntryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            key: const Key('student_arena_pin_input'),
-            controller: pinController,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'Cairo',
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 6,
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TextField(
+              key: const Key('student_arena_pin_input'),
+              controller: pinController,
+              textDirection: TextDirection.ltr,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 5,
+              inputFormatters: const [
+                NumericPinInputFormatter(maxLength: 5),
+              ],
+              onSubmitted: (_) => onJoin(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 6,
+              ),
+              decoration: const InputDecoration(
+                hintText: '12345',
+                hintStyle: TextStyle(color: Colors.white24),
+                counterText: '',
+              ),
             ),
-            decoration: const InputDecoration(
-              hintText: '12345',
-              hintStyle: TextStyle(color: Colors.white24),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final data = await Clipboard.getData('text/plain');
+                final pin = InviteCodeNormalizer.extractNumericPin(
+                  data?.text ?? '',
+                  length: 5,
+                );
+                if (pin.isNotEmpty) {
+                  pinController.value = TextEditingValue(
+                    text: pin,
+                    selection: TextSelection.collapsed(offset: pin.length),
+                  );
+                }
+              },
+              icon: Icon(Icons.paste_rounded, size: 15, color: accent),
+              label: Text(
+                'لصق رمز البطولة',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  color: accent,
+                  fontSize: 12,
+                ),
+              ),
             ),
           ),
           if (error != null) ...[

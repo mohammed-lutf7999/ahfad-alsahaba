@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/invite_code_normalizer.dart';
 import '../models/live_session_model.dart';
 import 'app_control_service.dart';
 import 'profile_service.dart';
@@ -19,6 +20,7 @@ class LiveTournamentService extends ChangeNotifier {
   LiveSessionModel? _activeSession;
   final List<LiveParticipantModel> _participants = [];
   RealtimeChannel? _channel;
+  bool _channelSubscribed = false;
   StreamController<LiveArenaBroadcastEvent>? _eventController;
   bool _isBusy = false;
 
@@ -77,6 +79,7 @@ class LiveTournamentService extends ChangeNotifier {
     _activeSession = null;
     _participants.clear();
     _channel = null;
+    _channelSubscribed = false;
     _isBusy = false;
     _eventController?.close();
     _eventController = null;
@@ -152,7 +155,7 @@ class LiveTournamentService extends ChangeNotifier {
     if (!isAuthenticated) {
       throw Exception('يلزم تسجيل الدخول بحساب Google للانضمام للبطولة');
     }
-    final cleanPin = pinCode.trim();
+    final cleanPin = InviteCodeNormalizer.extractNumericPin(pinCode, length: 5);
     if (cleanPin.length < 5) {
       throw Exception('أدخل رمز الغرفة المكون من 5 أرقام');
     }
@@ -313,15 +316,19 @@ class LiveTournamentService extends ChangeNotifier {
     if (_channel != null) {
       unawaited(client.removeChannel(_channel!));
       _channel = null;
+      _channelSubscribed = false;
     }
 
     final ch = client.channel('live_arena_$sessionId');
+    _channelSubscribed = false;
     ch
         .onBroadcast(
           event: 'arena_event',
           callback: (payload) => handleIncomingPayload(payload),
         )
-        .subscribe();
+        .subscribe((status, [error]) {
+          _channelSubscribed = status == RealtimeSubscribeStatus.subscribed;
+        });
     _channel = ch;
   }
 
@@ -413,13 +420,22 @@ class LiveTournamentService extends ChangeNotifier {
   Future<void> _sendBroadcast(String type, Map<String, dynamic> data) async {
     final ch = _channel;
     if (ch == null) return;
+    final body = {'type': type, ...data};
     try {
-      await ch
-          .sendBroadcastMessage(
-            event: 'arena_event',
-            payload: {'type': type, ...data},
-          )
-          .timeout(const Duration(seconds: 4));
+      if (_channelSubscribed) {
+        await ch
+            .sendBroadcastMessage(
+              event: 'arena_event',
+              payload: body,
+            )
+            .timeout(const Duration(seconds: 4));
+      } else {
+        await ch.httpSend(
+          event: 'arena_event',
+          payload: body,
+          timeout: const Duration(seconds: 4),
+        );
+      }
     } catch (e) {
       debugPrint('LiveTournamentService broadcast notice: $e');
     }
@@ -438,6 +454,7 @@ class LiveTournamentService extends ChangeNotifier {
   Future<void> leaveSession() async {
     final ch = _channel;
     _channel = null;
+    _channelSubscribed = false;
     _activeSession = null;
     _participants.clear();
     if (ch != null) {

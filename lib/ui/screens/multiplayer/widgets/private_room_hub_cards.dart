@@ -129,6 +129,7 @@ class PrivateRoomJoinCard extends StatelessWidget {
             controller: pinController,
             focusNode: pinFocusNode,
             onChanged: onPinChanged,
+            onSubmitted: onJoin,
           ),
           const SizedBox(height: 12),
           Align(

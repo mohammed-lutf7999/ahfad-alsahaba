@@ -469,6 +469,9 @@ class ChatService extends ChangeNotifier {
       inviteRoomCode: room.roomCode,
     );
     if (err != null) {
+      if (room.matchId != null) {
+        unawaited(MultiplayerService.instance.cancelPrivateRoom(room.matchId!));
+      }
       return PrivateRoomResult(error: err);
     }
     return room;

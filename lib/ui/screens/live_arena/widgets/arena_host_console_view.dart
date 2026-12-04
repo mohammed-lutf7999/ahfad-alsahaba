@@ -122,6 +122,7 @@ class ArenaHostConsoleView extends StatelessWidget {
                       child: Text(
                         session.pinCode,
                         key: const Key('host_arena_pin_text'),
+                        textDirection: TextDirection.ltr,
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           color: accent,
@@ -137,6 +138,17 @@ class ArenaHostConsoleView extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: session.pinCode));
+                      SoundService().playClick();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'تم نسخ رمز البطولة (${session.pinCode}) 📋',
+                            style: const TextStyle(fontFamily: 'Cairo'),
+                            textAlign: TextAlign.center,
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
                     },
                     icon: Icon(Icons.copy_rounded, color: accent),
                   ),

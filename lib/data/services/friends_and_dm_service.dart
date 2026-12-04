@@ -547,7 +547,12 @@ class FriendsAndDmService extends ChangeNotifier {
       messageKind: 'challenge_invite',
       metadata: {'room_code': room.roomCode},
     );
-    if (err != null) return PrivateRoomResult(error: err);
+    if (err != null) {
+      if (room.matchId != null) {
+        unawaited(MultiplayerService.instance.cancelPrivateRoom(room.matchId!));
+      }
+      return PrivateRoomResult(error: err);
+    }
     return room;
   }
 

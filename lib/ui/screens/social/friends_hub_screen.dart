@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/app_theme.dart';
 import '../../../core/haptic_service.dart';
+import '../../../core/invite_code_normalizer.dart';
 import '../../../core/sound_service.dart';
 import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/services/app_control_service.dart';
@@ -54,8 +55,9 @@ class _FriendsHubScreenState extends State<FriendsHubScreen>
   }
 
   Future<void> _sendByCode() async {
-    final code = _codeCtrl.text.trim().toUpperCase();
+    final code = InviteCodeNormalizer.normalizePlayerCode(_codeCtrl.text);
     if (code.length < 4 || _sendingReq) return;
+    if (_codeCtrl.text != code) _codeCtrl.text = code;
     unawaited(HapticService.instance.tap());
     setState(() => _sendingReq = true);
     try {
@@ -308,6 +310,7 @@ class _FriendsHubScreenState extends State<FriendsHubScreen>
                 ),
                 child: Text(
                   '$myCode 📋',
+                  textDirection: TextDirection.ltr,
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     color: accent,
@@ -330,7 +333,11 @@ class _FriendsHubScreenState extends State<FriendsHubScreen>
           Expanded(
             child: TextField(
               controller: _codeCtrl,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.right,
               textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
               style: const TextStyle(
                 fontFamily: 'Cairo',
                 color: Colors.white,
