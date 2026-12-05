@@ -88,8 +88,8 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
     ),
     (
       key: 'puzzle_oasis',
-      title: 'واحة الألغاز والكلمات الإسلامية 🌴',
-      subtitle: 'فتح أو إغلاق قسم واحة الألغاز والكلمات ولغز اليوم الذهبي',
+      title: 'واحة الألغاز والمعرفة 🌴',
+      subtitle: 'فتح أو إغلاق قسم واحة الألغاز والمعرفة ولغز اليوم الذهبي',
     ),
     (
       key: 'multi_mode_puzzles',

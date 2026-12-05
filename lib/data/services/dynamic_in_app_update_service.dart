@@ -103,7 +103,12 @@ class DynamicInAppUpdateService {
 
     PlayStoreUpdateProbe result;
     if (playStoreProbeOverride != null) {
-      result = await playStoreProbeOverride!();
+      try {
+        result = await playStoreProbeOverride!();
+      } catch (e) {
+        debugPrint('DynamicInAppUpdateService probe override exception: $e');
+        result = const PlayStoreUpdateProbe.unavailable();
+      }
     } else if (_isRunningUnderFlutterTest() ||
         kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android) {

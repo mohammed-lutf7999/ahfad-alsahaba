@@ -92,6 +92,60 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('1b. WordWheelCanvas tracks repeated letters by nodeIndex & renders live connected Arabic preview', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      PuzzleOutcome? outcome;
+      final q = Question(
+        id: 'test_ww_repeat',
+        categoryId: 'seerah',
+        levelNumber: 1,
+        questionText: 'أول مؤذن في الإسلام',
+        options: const [],
+        correctAnswerIndex: 0,
+        questionType: QuestionType.wordWheel,
+        puzzlePayload: const WordWheelPayload(
+          targetWord: 'بلال',
+          wheelLetters: ['ب', 'ل', 'ا', 'ل', 'م', 'س'],
+        ).toJson(),
+      );
+
+      await tester.pumpWidget(
+        _wrap360Rtl(
+          PuzzleStageDispatcher(
+            question: q,
+            isLocked: false,
+            onPuzzleCompleted: (o) => outcome = o,
+            mcqFallbackBuilder: (_) => const Text('MCQ_FALLBACK'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Select first 3 nodes: index 0 ('ب'), index 1 ('ل'), index 2 ('ا')
+      await tester.tap(find.byKey(const ValueKey('word_wheel_node_0')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('word_wheel_node_1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('word_wheel_node_2')));
+      await tester.pump();
+
+      // Live connected Arabic preview pill shows 'بلا' before final repeated 'ل'
+      expect(find.byKey(const ValueKey('word_wheel_live_preview')), findsOneWidget);
+      expect(find.text('بلا'), findsOneWidget);
+
+      // Select second distinct 'ل' at node index 3 -> completes 'بلال'!
+      await tester.tap(find.byKey(const ValueKey('word_wheel_node_3')));
+      await tester.pumpAndSettle();
+
+      expect(outcome, isNotNull);
+      expect(outcome!.isCorrect, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('2. MiniCrosswordGrid fills intersecting Arabic entries without system keyboard', (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;

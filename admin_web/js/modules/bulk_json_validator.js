@@ -25,6 +25,123 @@ const VALID_QUESTION_TYPES = new Set([
   'true_false_swipe',
 ]);
 
+function normalizeArabicPuzzleChar(text) {
+  return String(text || '')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىئ]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/\s+/g, '');
+}
+
+function splitArabicLetters(word) {
+  return Array.from(
+    String(word || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/g, ''),
+  );
+}
+
+function isWordFormableFromPool(word, pool) {
+  const counts = new Map();
+  for (const ch of pool) {
+    const k = normalizeArabicPuzzleChar(ch);
+    if (!k) continue;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  for (const ch of Array.from(normalizeArabicPuzzleChar(word))) {
+    const left = counts.get(ch) || 0;
+    if (left <= 0) return false;
+    counts.set(ch, left - 1);
+  }
+  return true;
+}
+
+export function validatePuzzlePayload(rawId, qType, payload, errors) {
+  if (qType === 'word_wheel' || qType === 'letter_tiles') {
+    const target = String(payload.targetWord ?? payload.target_word ?? '').trim();
+    const poolRaw = qType === 'word_wheel'
+      ? (payload.wheelLetters ?? payload.wheel_letters)
+      : payload.tiles;
+    const pool = Array.isArray(poolRaw) ? poolRaw.map((c) => String(c ?? '').trim()).filter(Boolean) : [];
+    if (!target || pool.length < 3 || !isWordFormableFromPool(target, pool)) {
+      errors.push(`اللغز ${rawId} (${qType}): الكلمة المطلوبة "${target}" لا يمكن تكوينها من الحروف المتاحة.`);
+      return false;
+    }
+    return true;
+  }
+
+  if (qType === 'mini_crossword') {
+    const rows = Number(payload.rows);
+    const cols = Number(payload.cols);
+    const entries = Array.isArray(payload.entries) ? payload.entries : [];
+    if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 3 || cols < 3 || rows > 7 || cols > 7) {
+      errors.push(`المتقاطعة ${rawId}: أبعاد الشبكة (${rows}×${cols}) غير صالحة (المسموح 3..7).`);
+      return false;
+    }
+    if (entries.length === 0) {
+      errors.push(`المتقاطعة ${rawId}: مصفوفة الكلمات entries فارغة.`);
+      return false;
+    }
+    const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    for (const entry of entries) {
+      const word = String(entry?.word ?? '').trim();
+      const chars = splitArabicLetters(word);
+      const r0 = Number(entry?.row);
+      const c0 = Number(entry?.col);
+      const isAcross = entry?.isAcross ?? entry?.is_across ?? true;
+      if (chars.length < 2 || !Number.isInteger(r0) || !Number.isInteger(c0)) {
+        errors.push(`المتقاطعة ${rawId}: كلمة غير صالحة "${word}".`);
+        return false;
+      }
+      for (let i = 0; i < chars.length; i++) {
+        const r = isAcross ? r0 : r0 + i;
+        const c = isAcross ? c0 + i : c0;
+        if (r < 0 || r >= rows || c < 0 || c >= cols) {
+          errors.push(`المتقاطعة ${rawId}: الكلمة "${word}" تخرج عن حدود الشبكة عند (${r},${c}).`);
+          return false;
+        }
+        const existing = grid[r][c];
+        if (existing !== null) {
+          if (normalizeArabicPuzzleChar(existing) !== normalizeArabicPuzzleChar(chars[i])) {
+            errors.push(`تعارض تقاطع في المتقاطعة ${rawId} عند الخانة (${r},${c}): الحرف "${existing}" لا يطابق "${chars[i]}" في "${word}".`);
+            return false;
+          }
+        } else {
+          grid[r][c] = chars[i];
+        }
+      }
+    }
+    return true;
+  }
+
+  if (qType === 'sequence_order') {
+    const segs = Array.isArray(payload.segments) ? payload.segments.filter((s) => String(s ?? '').trim()) : [];
+    if (segs.length < 3) {
+      errors.push(`لغز الترتيب ${rawId}: يتطلب 3 مقاطع غير فارغة على الأقل.`);
+      return false;
+    }
+    return true;
+  }
+
+  if (qType === 'match_pairs') {
+    const pairs = Array.isArray(payload.pairs) ? payload.pairs : [];
+    if (pairs.length < 3 || pairs.some((p) => !String(p?.left ?? '').trim() || !String(p?.right ?? '').trim())) {
+      errors.push(`لغز التوصيل ${rawId}: يتطلب 3 أزواج صالحة غير فارغة على الأقل.`);
+      return false;
+    }
+    return true;
+  }
+
+  if (qType === 'true_false_swipe') {
+    if (!String(payload.statement ?? '').trim()) {
+      errors.push(`لغز صح/خطأ ${rawId}: العبارة statement فارغة.`);
+      return false;
+    }
+    return true;
+  }
+  return true;
+}
+
 export function validateAndNormalizeJson(rawData) {
   const errors = [];
   const warnings = [];
@@ -76,6 +193,9 @@ export function validateAndNormalizeJson(rawData) {
       }
       if (![0, 2, 4].includes(cleanOptions.length)) {
         errors.push(`السؤال التفاعلي ${rawId} يجب أن يحمل 0 أو 2 أو 4 خيارات احتياطية.`);
+        return;
+      }
+      if (!validatePuzzlePayload(rawId, qType, puzzlePayload, errors)) {
         return;
       }
     }

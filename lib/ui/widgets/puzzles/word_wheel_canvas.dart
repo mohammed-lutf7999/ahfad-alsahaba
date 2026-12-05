@@ -277,21 +277,12 @@ class _WordWheelCanvasState extends State<WordWheelCanvas> {
           wrongFlash: _wrongFlash,
         ),
         const SizedBox(height: 8),
-        if (_statusMessage != null)
-          Text(
-            _statusMessage!,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _solved
-                  ? const Color(0xFF4ADE80)
-                  : _wrongFlash
-                      ? const Color(0xFFFCA5A5)
-                      : theme.textMuted,
-            ),
-          ),
+        WordWheelLivePreviewPill(
+          activeWord: _selectedIndices.map((i) => _wheelLetters[i]).join(),
+          statusMessage: _statusMessage,
+          solved: _solved,
+          wrongFlash: _wrongFlash,
+        ),
         const SizedBox(height: 10),
         Center(
           child: GestureDetector(

@@ -144,15 +144,21 @@ void main() {
   });
 
   group('M41 — Islamic Word Oasis Pack, Anti-Inflation Economy & Monotonic Merge', () {
-    test('oasis_core_pack.json loads 18 stages / 60 validated puzzles across all 6 modes', () async {
+    test('oasis_core_pack.json loads 18 multi-domain stages / 60 validated puzzles across all 6 modes', () async {
       await PuzzleOasisService.instance.init(forceReload: true);
       final stages = PuzzleOasisService.instance.stages;
       expect(stages.length, 18);
 
       var totalPuzzles = 0;
       final modes = <QuestionType>{};
+      final allText = StringBuffer();
       for (final stage in stages) {
         modes.add(stage.primaryMode);
+        allText
+          ..write(stage.title)
+          ..write(' ')
+          ..write(stage.subtitle)
+          ..write(' ');
         expect(stage.questions, isNotEmpty);
         for (final q in stage.questions) {
           totalPuzzles++;
@@ -161,6 +167,11 @@ void main() {
       }
       expect(totalPuzzles, 60);
       expect(modes.length, 6);
+      final joined = allText.toString();
+      expect(joined, contains('العلوم والفضاء'));
+      expect(joined, contains('الجغرافيا'));
+      expect(joined, contains('اللغة'));
+      expect(joined, contains('إسلاميات'));
     });
 
     test('Anti-inflation economy: first clear + daily bonus once, 3★ upgrade bonus once, 0 on 3★ replay', () async {
@@ -254,7 +265,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('واحة الألغاز والكلمات'), findsOneWidget);
+      expect(find.text('واحة الألغاز والمعرفة'), findsOneWidget);
       expect(find.byKey(const ValueKey('oasis_daily_play_btn')), findsOneWidget);
 
       // Filter by Mini Crossword -> scroll chip into view and tap

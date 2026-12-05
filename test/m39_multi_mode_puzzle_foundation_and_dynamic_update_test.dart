@@ -345,6 +345,22 @@ void main() {
         currentVersionCode: 28,
       );
       expect(fallbackDecision.shouldPrompt, isTrue);
+
+      // Play Core throws PlatformException on direct/sideloaded APK -> silent fallback to app_release_config
+      DynamicInAppUpdateService.instance.resetForTesting();
+      DynamicInAppUpdateService.instance.playStoreProbeOverride = () async {
+        throw Exception('ERROR_APP_NOT_OWNED: sideloaded APK');
+      };
+      final exceptionFallback =
+          await DynamicInAppUpdateService.instance.resolveOptionalUpdate(
+        remoteConfig: const AppReleaseConfig(
+          minVersionCode: 1,
+          latestVersionCode: 29,
+        ),
+        currentVersionCode: 28,
+      );
+      expect(exceptionFallback.shouldPrompt, isTrue);
+      expect(exceptionFallback.suppressedPrematureRemote, isFalse);
     });
   });
 }

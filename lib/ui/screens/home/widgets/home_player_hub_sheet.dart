@@ -57,8 +57,8 @@ Future<void> showHomePlayerHubSheet(
                   tileColor: customTheme.deepBackground.withValues(alpha: 0.45),
                   icon: Icons.extension_rounded,
                   iconColor: const Color(0xFFF59E0B),
-                  title: 'واحة الألغاز والكلمات 🌴',
-                  subtitle: 'عجلة الحروف والكلمات المتقاطعة ولغز اليوم',
+                  title: 'واحة الألغاز والمعرفة 🌴',
+                  subtitle: 'عجلة الحروف والمتقاطعة في العلوم والجغرافيا واللغة والتاريخ',
                   trailing: const Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 15,

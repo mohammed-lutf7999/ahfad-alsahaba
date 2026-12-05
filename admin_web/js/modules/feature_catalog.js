@@ -5,7 +5,7 @@ export const GLOBAL_FEATURE_FLAGS = [
   // Core gameplay & content flags (18)
   { id: 'flag-online-multiplayer', key: 'online_multiplayer', group: 'core', playerTier: 'primary', title: 'المباريات الأونلاين السريعة ⚔️', desc: 'تشغيل أو إيقاف الميدان المباشر وزر الأونلاين السريع' },
   { id: 'flag-conquest-map', key: 'conquest_map', group: 'core', playerTier: 'primary', title: 'خريطة الفتوحات 2.5D 🗺️', desc: 'فتح أو قفل طور حملة الفتوحات التاريخية' },
-  { id: 'flag-puzzle-oasis', key: 'puzzle_oasis', group: 'core', playerTier: 'primary', title: 'واحة الألغاز والكلمات الإسلامية 🌴', desc: 'فتح أو قفل قسم واحة الألغاز والكلمات ولغز اليوم الذهبي' },
+  { id: 'flag-puzzle-oasis', key: 'puzzle_oasis', group: 'core', playerTier: 'primary', title: 'واحة الألغاز والمعرفة 🌴', desc: 'فتح أو قفل قسم واحة الألغاز والمعرفة ولغز اليوم الذهبي' },
   { id: 'flag-multi-mode-puzzles', key: 'multi_mode_puzzles', group: 'core', playerTier: 'primary', title: 'محرك الأنماط التفاعلية المتعددة ✨', desc: 'تفعيل عجلة الحروف والكلمات المتقاطعة والتوصيل داخل الخريطة والمسابقات (عند الإيقاف تعود للخيارات المتعددة فوراً)' },
   { id: 'flag-daily-challenges', key: 'daily_challenges', group: 'core', playerTier: 'primary', title: 'تحدي اليوم ومهام الأسبوع 📅', desc: 'إظهار أو إخفاء تحدي اليوم الموحّد ومهام الأسبوع' },
   { id: 'flag-knights-store', key: 'knights_store', group: 'core', playerTier: 'primary', title: 'سوق الفرسان 🛍️', desc: 'قفل أو فتح المتجر الملكي والألقاب والثيمات' },

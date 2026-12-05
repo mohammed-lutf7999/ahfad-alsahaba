@@ -224,8 +224,8 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
           const SizedBox(height: 16),
           ChallengeModeCard(
             icon: Icons.extension_rounded,
-            title: 'واحة الألغاز والكلمات 🌴',
-            subtitle: 'عجلة الحروف، الكلمات المتقاطعة، التوصيل ولغز اليوم',
+            title: 'واحة الألغاز والمعرفة 🌴',
+            subtitle: 'عجلة الحروف، المتقاطعة، العلوم، الجغرافيا ولغز اليوم',
             color: const Color(0xFFF59E0B),
             onTap: () => Navigator.pushNamed(context, AppRoutes.puzzleOasis),
           ),

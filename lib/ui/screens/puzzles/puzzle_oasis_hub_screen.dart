@@ -13,7 +13,7 @@ import '../../widgets/royal_coin_icon.dart';
 import 'puzzle_play_screen.dart';
 import 'widgets/oasis_hub_cards.dart';
 
-/// Hub screen for «واحة الألغاز والكلمات الإسلامية» (Plan 22 / M41).
+/// Hub screen for «واحة الألغاز والمعرفة» (Plan 22 / M41).
 class PuzzleOasisHubScreen extends StatefulWidget {
   const PuzzleOasisHubScreen({super.key});
 
@@ -150,7 +150,7 @@ class _PuzzleOasisHubScreenState extends State<PuzzleOasisHubScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'واحة الألغاز والكلمات',
+                  'واحة الألغاز والمعرفة',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -161,7 +161,7 @@ class _PuzzleOasisHubScreenState extends State<PuzzleOasisHubScreen> {
                   ),
                 ),
                 Text(
-                  '6 أنماط تفاعلية للتدبر والذكاء',
+                  'إسلاميات • علوم وفضاء • جغرافيا • لغة وذكاء',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
