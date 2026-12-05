@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
--- Source: supabase/migrations/001..027 (34 migrations)
+-- Source: supabase/migrations/001..027 (35 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 3 tables | 5 RLS policies | 2 indexes | 2 triggers | 7 functions
 -- ============================================================================
@@ -447,6 +447,8 @@ $$;
 --   [009_glory_and_store.sql] GRANT EXECUTE ON FUNCTION public.purchase_store_item(UUID, TEXT) TO authenticated, service_role;
 --   [016_dynamic_cms_store_and_hardening.sql] REVOKE ALL ON FUNCTION public.purchase_store_item(UUID, TEXT) FROM PUBLIC;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.purchase_store_item(UUID, TEXT) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.purchase_store_item(uuid, text) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.purchase_store_item(uuid, text) TO authenticated, service_role;
 
 -- Function: public.record_conquest_stage_result | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.record_conquest_stage_result(
@@ -741,3 +743,5 @@ BEGIN
     RETURN OLD;
 END;
 $$;
+-- Effective permission history for public.trg_fn_guard_store_item_delete:
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.trg_fn_guard_store_item_delete() FROM PUBLIC, anon, authenticated;

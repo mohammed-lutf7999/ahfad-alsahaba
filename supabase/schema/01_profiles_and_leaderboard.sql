@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 01_profiles_and_leaderboard.sql (ملفات اللاعبين، لوحة الشرف، ودليل اللاعبين)
--- Source: supabase/migrations/001..027 (34 migrations)
+-- Source: supabase/migrations/001..027 (35 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 3 tables | 8 RLS policies | 9 indexes | 2 triggers | 4 functions
 -- ============================================================================
@@ -448,6 +448,8 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- Effective permission history for public.trg_fn_sync_leaderboard_glory:
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.trg_fn_sync_leaderboard_glory() FROM PUBLIC, anon, authenticated;
 
 -- Function: public.trg_fn_sync_user_progress_level | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.trg_fn_sync_user_progress_level()
@@ -484,3 +486,5 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- Effective permission history for public.trg_fn_sync_user_progress_level:
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.trg_fn_sync_user_progress_level() FROM PUBLIC, anon, authenticated;

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 05_dynamic_cms_library_and_quiz.sql (المحتوى الديناميكي CMS، المكتبة، بنك الأسئلة، وحزم Gzip CDN)
--- Source: supabase/migrations/001..027 (34 migrations)
+-- Source: supabase/migrations/001..027 (35 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 5 tables | 5 RLS policies | 5 indexes | 5 triggers | 30 functions
 -- ============================================================================
@@ -3138,6 +3138,8 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+-- Effective permission history for public.trg_fn_cms_auto_revision:
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.trg_fn_cms_auto_revision() FROM PUBLIC, anon, authenticated;
 
 -- Function: public.trg_fn_quiz_questions_touch_updated_at | latest: 024c_level_question_management_hardening.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.trg_fn_quiz_questions_touch_updated_at()

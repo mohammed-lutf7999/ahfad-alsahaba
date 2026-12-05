@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 06_diwan_guilds_and_live_arenas.sql (ديوان الأحفاد، فلتر الأخلاق، الكتائب، والبطولات الجماعية الحية)
--- Source: supabase/migrations/001..027 (34 migrations)
+-- Source: supabase/migrations/001..027 (35 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 12 tables | 12 RLS policies | 25 indexes | 0 triggers | 31 functions
 -- ============================================================================
@@ -729,6 +729,8 @@ $$;
 -- Effective permission history for public.contribute_guild_score:
 --   [019_guilds_and_live_arenas.sql] REVOKE ALL ON FUNCTION public.contribute_guild_score(INTEGER) FROM PUBLIC;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.contribute_guild_score(INTEGER) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.contribute_guild_score(integer) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.contribute_guild_score(integer) TO authenticated, service_role;
 
 -- Function: public.create_guild | latest: 021_admin_moderation_permissions_and_guards.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.create_guild(
@@ -786,6 +788,8 @@ $$;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.create_guild(TEXT, TEXT, INTEGER, TEXT, INTEGER) TO authenticated, service_role;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.create_guild(TEXT, TEXT, INTEGER, TEXT, INTEGER) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.create_guild(TEXT, TEXT, INTEGER, TEXT, INTEGER) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.create_guild(text, text, integer, text, integer) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.create_guild(text, text, integer, text, integer) TO authenticated, service_role;
 
 -- Function: public.create_live_quiz_session | latest: 021_admin_moderation_permissions_and_guards.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.create_live_quiz_session(
@@ -842,6 +846,8 @@ $$;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.create_live_quiz_session(TEXT, TEXT, JSONB) TO authenticated, service_role;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.create_live_quiz_session(TEXT, TEXT, JSONB) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.create_live_quiz_session(TEXT, TEXT, JSONB) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.create_live_quiz_session(text, text, jsonb) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.create_live_quiz_session(text, text, jsonb) TO authenticated, service_role;
 
 -- Function: public.delete_own_social_data | latest: 027c_social_cleanup_and_delete_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.delete_own_social_data()
@@ -1304,6 +1310,8 @@ $$;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.join_guild(UUID, TEXT, INTEGER) TO authenticated, service_role;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.join_guild(UUID, TEXT, INTEGER) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.join_guild(UUID, TEXT, INTEGER) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.join_guild(uuid, text, integer) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.join_guild(uuid, text, integer) TO authenticated, service_role;
 
 -- Function: public.join_live_quiz_session | latest: 027d_hotfix_private_rooms_and_invite_codes.sql | redefinitions: 3 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.join_live_quiz_session(
@@ -1468,6 +1476,8 @@ $$;
 -- Effective permission history for public.leave_guild:
 --   [019_guilds_and_live_arenas.sql] REVOKE ALL ON FUNCTION public.leave_guild() FROM PUBLIC;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.leave_guild() TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.leave_guild() FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.leave_guild() TO authenticated, service_role;
 
 -- Function: public.list_friends_and_requests | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.list_friends_and_requests()
@@ -1744,6 +1754,8 @@ $$;
 -- Effective permission history for public.report_diwan_message:
 --   [018_diwan_live_chat.sql] REVOKE ALL ON FUNCTION public.report_diwan_message(UUID, TEXT) FROM PUBLIC;
 --   [018_diwan_live_chat.sql] GRANT EXECUTE ON FUNCTION public.report_diwan_message(UUID, TEXT) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.report_diwan_message(uuid, text) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.report_diwan_message(uuid, text) TO authenticated, service_role;
 
 -- Function: public.report_private_message | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.report_private_message(
@@ -2438,6 +2450,8 @@ $$;
 -- Effective permission history for public.submit_live_quiz_answer:
 --   [019_guilds_and_live_arenas.sql] REVOKE ALL ON FUNCTION public.submit_live_quiz_answer(UUID, INTEGER, BOOLEAN) FROM PUBLIC;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.submit_live_quiz_answer(UUID, INTEGER, BOOLEAN) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.submit_live_quiz_answer(uuid, integer, boolean) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.submit_live_quiz_answer(uuid, integer, boolean) TO authenticated, service_role;
 
 -- Function: public.toggle_diwan_reaction | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.toggle_diwan_reaction(
@@ -2601,3 +2615,5 @@ $$;
 -- Effective permission history for public.update_live_quiz_session_state:
 --   [019_guilds_and_live_arenas.sql] REVOKE ALL ON FUNCTION public.update_live_quiz_session_state(UUID, TEXT, INTEGER) FROM PUBLIC;
 --   [019_guilds_and_live_arenas.sql] GRANT EXECUTE ON FUNCTION public.update_live_quiz_session_state(UUID, TEXT, INTEGER) TO authenticated, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.update_live_quiz_session_state(uuid, text, integer) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.update_live_quiz_session_state(uuid, text, integer) TO authenticated, service_role;

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 03_multiplayer_rooms_and_ghosts.sql (المطابقة التنافسية، المباريات، الغرف الخاصة، وأشباح الصحابة)
--- Source: supabase/migrations/001..027 (34 migrations)
+-- Source: supabase/migrations/001..027 (35 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 7 RLS policies | 9 indexes | 0 triggers | 13 functions
 -- ============================================================================
@@ -281,51 +281,69 @@ $function$;
 --   [027d_hotfix_private_rooms_and_invite_codes.sql] REVOKE ALL ON FUNCTION public.cancel_private_room(uuid, uuid) FROM PUBLIC, anon;
 --   [027d_hotfix_private_rooms_and_invite_codes.sql] GRANT EXECUTE ON FUNCTION public.cancel_private_room(uuid, uuid) TO authenticated, service_role;
 
--- Function: public.confirm_ready | latest: 008_multiplayer_rock_solid_fix.sql | redefinitions: 2 | security_definer: True | search_path: True
+-- Function: public.confirm_ready | latest: 027f_security_hardening_anon_and_ghost_cleanup.sql | redefinitions: 3 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.confirm_ready(
-  p_match_id UUID, 
-  p_user_id UUID
+    p_match_id uuid,
+    p_user_id uuid
 )
-RETURNS TABLE (
-  both_ready BOOLEAN, 
-  match_status TEXT, 
-  start_at TIMESTAMPTZ
-)
+RETURNS TABLE(both_ready boolean, match_status text, start_at timestamp with time zone)
 LANGUAGE plpgsql
 SECURITY DEFINER
-AS $$
+SET search_path TO 'public', 'auth'
+AS $function$
 #variable_conflict use_column
 DECLARE
-  v_ready_count INT;
+  v_ready_count INT := 0;
   v_current_status TEXT;
   v_start_time TIMESTAMPTZ;
 BEGIN
+  IF COALESCE(NULLIF(auth.role(), ''), NULLIF(current_setting('role', TRUE), 'none'), 'postgres')
+       NOT IN ('service_role', 'postgres', 'supabase_admin')
+     AND (auth.uid() IS NULL OR auth.uid() IS DISTINCT FROM p_user_id) THEN
+    RAISE EXCEPTION 'Unauthorized';
+  END IF;
+
+  -- Lock match row atomically so simultaneous readiness taps cannot diverge on started_at
+  SELECT m.status, m.started_at
+  INTO v_current_status, v_start_time
+  FROM public.matches AS m
+  WHERE m.id = p_match_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'المباراة غير موجودة';
+  END IF;
+
+  IF v_current_status = 'cancelled' THEN
+    RAISE EXCEPTION 'تم إلغاء هذه المباراة';
+  END IF;
+
+  IF v_current_status = 'finished' THEN
+    RETURN QUERY SELECT FALSE, 'finished'::TEXT, v_start_time;
+    RETURN;
+  END IF;
+
   -- Guarantee this player is removed from matchmaking_queue so background heartbeats are no-ops
-  DELETE FROM public.matchmaking_queue
-  WHERE user_id = p_user_id;
+  DELETE FROM public.matchmaking_queue AS q
+  WHERE q.user_id = p_user_id;
 
   -- Mark this player ready
-  UPDATE public.match_participants
+  UPDATE public.match_participants AS mp
   SET is_ready = TRUE, ready_at = NOW()
-  WHERE match_id = p_match_id AND user_id = p_user_id;
+  WHERE mp.match_id = p_match_id AND mp.user_id = p_user_id;
 
   -- Count ready participants
   SELECT COUNT(*) INTO v_ready_count
-  FROM public.match_participants
-  WHERE match_id = p_match_id AND is_ready = TRUE;
+  FROM public.match_participants AS mp
+  WHERE mp.match_id = p_match_id AND mp.is_ready = TRUE;
 
-  -- Check match status
-  SELECT status, started_at INTO v_current_status, v_start_time
-  FROM public.matches
-  WHERE id = p_match_id;
-
-  -- When both ready (or if already set to ready)
+  -- When both ready (or already ready), preserve single authoritative started_at
   IF v_ready_count >= 2 THEN
     IF v_current_status IN ('matched', 'waiting') THEN
       v_start_time := NOW() + INTERVAL '3 seconds';
-      UPDATE public.matches
+      UPDATE public.matches AS m
       SET status = 'ready', started_at = v_start_time
-      WHERE id = p_match_id;
+      WHERE m.id = p_match_id;
     END IF;
 
     RETURN QUERY SELECT TRUE, 'ready'::TEXT, v_start_time;
@@ -333,11 +351,13 @@ BEGIN
     RETURN QUERY SELECT FALSE, COALESCE(v_current_status, 'matched'), v_start_time;
   END IF;
 END;
-$$;
+$function$;
 -- Effective ALTER FUNCTION notes for public.confirm_ready:
 --   [021_admin_moderation_permissions_and_guards.sql] ALTER FUNCTION public.confirm_ready SET search_path = public, auth; -- via DO block
 -- Effective permission history for public.confirm_ready:
 --   [008_multiplayer_rock_solid_fix.sql] GRANT EXECUTE ON FUNCTION public.confirm_ready(UUID, UUID) TO authenticated;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.confirm_ready(uuid, uuid) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.confirm_ready(uuid, uuid) TO authenticated, service_role;
 
 -- Function: public.create_instant_rematch | latest: 027e_online_matchmaking_and_completion_barrier.sql | redefinitions: 4 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.create_instant_rematch(
@@ -501,31 +521,33 @@ $$;
 --   [014_ghost_world_class_hardening.sql] GRANT EXECUTE ON FUNCTION public.create_private_room(UUID) TO authenticated, anon;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.create_private_room(UUID) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.create_private_room(UUID) TO authenticated, anon, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.create_private_room(uuid) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.create_private_room(uuid) TO authenticated, service_role;
 
--- Function: public.find_or_create_ghost_match | latest: 021_admin_moderation_permissions_and_guards.sql | redefinitions: 3 | security_definer: True | search_path: True
+-- Function: public.find_or_create_ghost_match | latest: 027f_security_hardening_anon_and_ghost_cleanup.sql | redefinitions: 4 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.find_or_create_ghost_match(
-    p_user_id UUID,
-    p_trophies INT DEFAULT 1000
+    p_user_id uuid,
+    p_trophies integer DEFAULT 1000
 )
 RETURNS TABLE(
-    match_id UUID,
-    ghost_user_id UUID,
-    ghost_name TEXT,
-    ghost_avatar_index INT,
-    ghost_frame TEXT,
-    ghost_level INT,
-    ghost_trophies INT,
-    seed BIGINT,
-    question_ids TEXT[],
-    timeline JSONB,
-    is_friendly BOOLEAN,
-    daily_ghost_count INT,
-    is_human_match BOOLEAN
+    match_id uuid,
+    ghost_user_id uuid,
+    ghost_name text,
+    ghost_avatar_index integer,
+    ghost_frame text,
+    ghost_level integer,
+    ghost_trophies integer,
+    seed bigint,
+    question_ids text[],
+    timeline jsonb,
+    is_friendly boolean,
+    daily_ghost_count integer,
+    is_human_match boolean
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, auth
-AS $$
+SET search_path TO 'public', 'auth'
+AS $function$
 #variable_conflict use_column
 DECLARE
     v_daily_count INT := 0;
@@ -536,7 +558,9 @@ DECLARE
     v_recent_match RECORD;
     v_opp_id UUID;
 BEGIN
-    IF auth.uid() IS NOT NULL AND auth.uid() IS DISTINCT FROM p_user_id THEN
+    IF COALESCE(NULLIF(auth.role(), ''), NULLIF(current_setting('role', TRUE), 'none'), 'postgres')
+         NOT IN ('service_role', 'postgres', 'supabase_admin')
+       AND (auth.uid() IS NULL OR auth.uid() IS DISTINCT FROM p_user_id) THEN
         RAISE EXCEPTION 'Unauthorized';
     END IF;
 
@@ -587,11 +611,13 @@ BEGIN
         1000
     ) INTO v_self_trophies;
 
+    -- Close only truly abandoned (>3 minutes) non-private matches as 'cancelled' (matching 027e)
     UPDATE public.matches AS m
-    SET status = 'finished'
-    WHERE m.player1_id = p_user_id
+    SET status = 'cancelled'
+    WHERE (m.player1_id = p_user_id OR m.player2_id = p_user_id)
       AND m.status NOT IN ('finished', 'cancelled')
-      AND m.is_private = FALSE;
+      AND COALESCE(m.is_private, FALSE) = FALSE
+      AND m.created_at < NOW() - INTERVAL '3 minutes';
 
     SELECT COUNT(DISTINCT m.id)
     INTO v_daily_count
@@ -677,11 +703,13 @@ BEGIN
         v_daily_count,
         FALSE;
 END;
-$$;
+$function$;
 -- Effective permission history for public.find_or_create_ghost_match:
 --   [014_ghost_world_class_hardening.sql] GRANT EXECUTE ON FUNCTION public.find_or_create_ghost_match(UUID, INT) TO authenticated, anon;
 --   [021_admin_moderation_permissions_and_guards.sql] REVOKE ALL ON FUNCTION public.find_or_create_ghost_match(UUID, INT) FROM PUBLIC;
 --   [021_admin_moderation_permissions_and_guards.sql] GRANT EXECUTE ON FUNCTION public.find_or_create_ghost_match(UUID, INT) TO authenticated, anon, service_role;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.find_or_create_ghost_match(uuid, integer) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.find_or_create_ghost_match(uuid, integer) TO authenticated, service_role;
 
 -- Function: public.find_or_create_match | latest: 027e_online_matchmaking_and_completion_barrier.sql | redefinitions: 9 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.find_or_create_match(
@@ -1519,6 +1547,8 @@ $$;
 --   [021_admin_moderation_permissions_and_guards.sql] ALTER FUNCTION public.save_ghost_timeline SET search_path = public, auth; -- via DO block
 -- Effective permission history for public.save_ghost_timeline:
 --   [014_ghost_world_class_hardening.sql] GRANT EXECUTE ON FUNCTION public.save_ghost_timeline(UUID, UUID, JSONB) TO authenticated, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.save_ghost_timeline(uuid, uuid, jsonb) FROM PUBLIC, anon;
+--   [027f_security_hardening_anon_and_ghost_cleanup.sql] GRANT EXECUTE ON FUNCTION public.save_ghost_timeline(uuid, uuid, jsonb) TO authenticated, service_role;
 
 -- Function: public.submit_answer | latest: 027e_online_matchmaking_and_completion_barrier.sql | redefinitions: 4 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.submit_answer(
