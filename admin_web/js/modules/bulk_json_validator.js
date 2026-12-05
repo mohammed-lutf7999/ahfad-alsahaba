@@ -191,16 +191,23 @@ export function validateAndNormalizeJson(rawData) {
         errors.push(`السؤال التفاعلي ${rawId} (${qType}) يتطلب كائن puzzlePayload صالح.`);
         return;
       }
-      if (![0, 2, 4].includes(cleanOptions.length)) {
-        errors.push(`السؤال التفاعلي ${rawId} يجب أن يحمل 0 أو 2 أو 4 خيارات احتياطية.`);
+      const isOasisCat = (meta?.categoryId || '').toLowerCase() === 'puzzle_oasis';
+      if (!isOasisCat) {
+        if (cleanOptions.length !== 4 || cleanOptions.some((o) => o.length === 0)) {
+          errors.push(`السؤال التفاعلي ${rawId} يجب أن يحتوي على 4 خيارات MCQ احتياطية غير فارغة (لحماية النسخ القديمة).`);
+          return;
+        }
+      } else if (![0, 2, 4].includes(cleanOptions.length)) {
+        errors.push(`السؤال التفاعلي ${rawId} في واحة الألغاز يجب أن يحمل 0 أو 2 أو 4 خيارات احتياطية.`);
         return;
       }
       if (!validatePuzzlePayload(rawId, qType, puzzlePayload, errors)) {
         return;
       }
     }
-    if (!Number.isInteger(correct) || correct < 0 || correct > 3) {
-      errors.push(`فهرس الإجابة الصحيحة (${correct}) غير صالح للسؤال ${rawId} (المسموح 0..3).`);
+    const maxCorrectIdx = cleanOptions.length > 0 ? cleanOptions.length - 1 : 0;
+    if (!Number.isInteger(correct) || correct < 0 || correct > maxCorrectIdx) {
+      errors.push(`فهرس الإجابة الصحيحة (${correct}) غير صالح للسؤال ${rawId} (المسموح 0..${maxCorrectIdx}).`);
       return;
     }
     if (!explanation) {
@@ -220,7 +227,7 @@ export function validateAndNormalizeJson(rawData) {
       question_type: qType,
       puzzle_payload: puzzlePayload && typeof puzzlePayload === 'object' ? puzzlePayload : {},
       min_version_code: Number.isFinite(minVersionCode) ? Math.max(1, Math.trunc(minVersionCode)) : 1,
-      sync_scope: rawSyncScope === 'all_with_fallback' ? 'all_with_fallback' : 'solo_only',
+      sync_scope: qType !== 'mcq' ? 'solo_only' : (rawSyncScope === 'all_with_fallback' ? 'all_with_fallback' : 'solo_only'),
       sort_order: Number.isFinite(sortOrder) ? Math.trunc(sortOrder) : 100,
       is_visible: rawIsVisible !== false,
     });

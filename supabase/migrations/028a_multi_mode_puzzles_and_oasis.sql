@@ -53,7 +53,8 @@ BEGIN
     END IF;
 END $$;
 
--- Relax options check cleanly for non-MCQ puzzles while keeping MCQ strictly 4 options
+-- Require 4 non-empty MCQ fallback options for ALL categories except isolated `puzzle_oasis`
+-- (protects legacy v1.3.1–v1.4.2 clients and `multi_mode_puzzles = false` from RangeError)
 ALTER TABLE public.quiz_questions
     DROP CONSTRAINT IF EXISTS quiz_questions_options_check;
 
@@ -63,7 +64,8 @@ ALTER TABLE public.quiz_questions
         jsonb_typeof(options) = 'array'
         AND (
             (question_type = 'mcq' AND jsonb_array_length(options) = 4)
-            OR (question_type <> 'mcq' AND jsonb_array_length(options) IN (0, 2, 4))
+            OR (question_type <> 'mcq' AND category_id <> 'puzzle_oasis' AND jsonb_array_length(options) = 4)
+            OR (question_type <> 'mcq' AND category_id = 'puzzle_oasis' AND jsonb_array_length(options) IN (0, 2, 4))
         )
     );
 
@@ -87,12 +89,19 @@ CREATE TABLE IF NOT EXISTS public.puzzle_oasis_progress (
 
 ALTER TABLE public.puzzle_oasis_progress ENABLE ROW LEVEL SECURITY;
 
+-- Single unified SELECT policy for `authenticated` (prevents `multiple_permissive_policies`
+-- and wraps both auth.uid() and check_is_admin() in SELECT InitPlan subqueries)
 DROP POLICY IF EXISTS "Users select own puzzle oasis progress" ON public.puzzle_oasis_progress;
-CREATE POLICY "Users select own puzzle oasis progress"
+DROP POLICY IF EXISTS "Admins read puzzle oasis progress" ON public.puzzle_oasis_progress;
+DROP POLICY IF EXISTS "Users and admins select puzzle oasis progress" ON public.puzzle_oasis_progress;
+CREATE POLICY "Users and admins select puzzle oasis progress"
     ON public.puzzle_oasis_progress
     FOR SELECT
     TO authenticated
-    USING ((SELECT auth.uid()) = user_id);
+    USING (
+        (SELECT auth.uid()) = user_id
+        OR (SELECT public.check_is_admin())
+    );
 
 DROP POLICY IF EXISTS "Users insert own puzzle oasis progress" ON public.puzzle_oasis_progress;
 CREATE POLICY "Users insert own puzzle oasis progress"
@@ -116,13 +125,6 @@ CREATE POLICY "Users delete own puzzle oasis progress"
     TO authenticated
     USING ((SELECT auth.uid()) = user_id);
 
-DROP POLICY IF EXISTS "Admins read puzzle oasis progress" ON public.puzzle_oasis_progress;
-CREATE POLICY "Admins read puzzle oasis progress"
-    ON public.puzzle_oasis_progress
-    FOR SELECT
-    TO authenticated
-    USING (public.check_is_admin());
-
 -- ----------------------------------------------------------------------------
 -- 3. Monotonic GREATEST Sync, Fetch & Account-Deletion RPCs (Zero Data Loss)
 -- ----------------------------------------------------------------------------
@@ -145,7 +147,6 @@ DECLARE
     v_stage INTEGER := GREATEST(1, LEAST(500, COALESCE(p_highest_unlocked_stage, 1)));
     v_solved INTEGER := GREATEST(0, COALESCE(p_total_puzzles_solved, 0));
     v_streak INTEGER := GREATEST(0, COALESCE(p_daily_puzzle_streak, 0));
-    v_stars INTEGER := GREATEST(0, COALESCE(p_total_stars, 0));
     v_incoming JSONB := CASE
         WHEN p_completed_stages IS NOT NULL AND jsonb_typeof(p_completed_stages) = 'object'
             THEN p_completed_stages
@@ -153,6 +154,9 @@ DECLARE
     END;
     v_existing public.puzzle_oasis_progress%ROWTYPE;
     v_merged_stages JSONB := '{}'::jsonb;
+    v_computed_stars INTEGER := 0;
+    v_next_streak INTEGER := 0;
+    v_next_daily_date DATE := NULL;
     v_row public.puzzle_oasis_progress%ROWTYPE;
 BEGIN
     IF v_uid IS NULL THEN
@@ -164,85 +168,80 @@ BEGIN
         RAISE EXCEPTION 'Completed stages payload exceeds maximum size';
     END IF;
 
+    -- Atomic first-sync initialization eliminates 23505 duplicate key race under concurrent syncs
+    INSERT INTO public.puzzle_oasis_progress (user_id)
+    VALUES (v_uid)
+    ON CONFLICT (user_id) DO NOTHING;
+
     SELECT p.* INTO v_existing
     FROM public.puzzle_oasis_progress p
     WHERE p.user_id = v_uid
     FOR UPDATE;
 
-    IF FOUND THEN
-        -- Merge stage map taking GREATEST stars per stage key
-        SELECT COALESCE(
-            jsonb_object_agg(
-                k,
-                jsonb_build_object(
-                    'stars', GREATEST(
-                        COALESCE((v_existing.completed_stages -> k ->> 'stars')::INTEGER, 0),
-                        COALESCE((v_incoming -> k ->> 'stars')::INTEGER, 0)
-                    ),
-                    'best_ms', CASE
-                        WHEN LEAST(
-                            COALESCE(NULLIF((v_existing.completed_stages -> k ->> 'best_ms')::INTEGER, 0), 999999),
-                            COALESCE(NULLIF((v_incoming -> k ->> 'best_ms')::INTEGER, 0), 999999)
-                        ) >= 999999 THEN 0
-                        ELSE LEAST(
-                            COALESCE(NULLIF((v_existing.completed_stages -> k ->> 'best_ms')::INTEGER, 0), 999999),
-                            COALESCE(NULLIF((v_incoming -> k ->> 'best_ms')::INTEGER, 0), 999999)
-                        )
-                    END
-                )
-            ),
-            '{}'::jsonb
-        )
-        INTO v_merged_stages
-        FROM (
-            SELECT key AS k FROM jsonb_object_keys(v_existing.completed_stages) AS key
-            UNION
-            SELECT key AS k FROM jsonb_object_keys(v_incoming) AS key
-        ) all_keys;
+    -- Merge stage map clamping every stage's stars strictly to 0..3 and taking MIN positive best_ms
+    SELECT COALESCE(
+        jsonb_object_agg(
+            k,
+            jsonb_build_object(
+                'stars', LEAST(
+                    3,
+                    GREATEST(
+                        0,
+                        LEAST(3, GREATEST(0, COALESCE((v_existing.completed_stages -> k ->> 'stars')::INTEGER, 0))),
+                        LEAST(3, GREATEST(0, COALESCE((v_incoming -> k ->> 'stars')::INTEGER, 0)))
+                    )
+                ),
+                'best_ms', CASE
+                    WHEN LEAST(
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_existing.completed_stages -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647),
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_incoming -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647)
+                    ) >= 2147483647 THEN 0
+                    ELSE LEAST(
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_existing.completed_stages -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647),
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_incoming -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647)
+                    )
+                END
+            )
+        ),
+        '{}'::jsonb
+    )
+    INTO v_merged_stages
+    FROM (
+        SELECT key AS k FROM jsonb_object_keys(v_existing.completed_stages) AS key
+        UNION
+        SELECT key AS k FROM jsonb_object_keys(v_incoming) AS key
+    ) all_keys;
 
-        UPDATE public.puzzle_oasis_progress p
-        SET highest_unlocked_stage = GREATEST(p.highest_unlocked_stage, v_stage),
-            completed_stages = v_merged_stages,
-            total_puzzles_solved = GREATEST(p.total_puzzles_solved, v_solved),
-            daily_puzzle_streak = GREATEST(p.daily_puzzle_streak, v_streak),
-            last_daily_puzzle_date = GREATEST(
-                COALESCE(p.last_daily_puzzle_date, DATE '1970-01-01'),
-                COALESCE(p_last_daily_puzzle_date, DATE '1970-01-01')
-            ),
-            total_stars = GREATEST(p.total_stars, v_stars),
-            updated_at = NOW()
-        WHERE p.user_id = v_uid
-        RETURNING * INTO v_row;
+    -- Recompute total_stars directly from v_merged_stages so multi-device merges never drift
+    SELECT COALESCE(SUM(LEAST(3, GREATEST(0, COALESCE((stage_val ->> 'stars')::INTEGER, 0)))), 0)
+    INTO v_computed_stars
+    FROM jsonb_each(v_merged_stages) AS stage_entry(stage_key, stage_val);
 
-        IF v_row.last_daily_puzzle_date = DATE '1970-01-01' THEN
-            UPDATE public.puzzle_oasis_progress p
-            SET last_daily_puzzle_date = NULL
-            WHERE p.user_id = v_uid
-            RETURNING * INTO v_row;
-        END IF;
+    -- Date-aware daily_puzzle_streak merge (allows streak reset on a newer date after missed days)
+    IF p_last_daily_puzzle_date IS NOT NULL
+       AND (v_existing.last_daily_puzzle_date IS NULL OR p_last_daily_puzzle_date > v_existing.last_daily_puzzle_date) THEN
+        v_next_daily_date := p_last_daily_puzzle_date;
+        v_next_streak := v_streak;
+    ELSIF p_last_daily_puzzle_date IS NOT NULL
+       AND v_existing.last_daily_puzzle_date IS NOT NULL
+       AND p_last_daily_puzzle_date = v_existing.last_daily_puzzle_date THEN
+        v_next_daily_date := v_existing.last_daily_puzzle_date;
+        v_next_streak := GREATEST(v_existing.daily_puzzle_streak, v_streak);
     ELSE
-        INSERT INTO public.puzzle_oasis_progress (
-            user_id,
-            highest_unlocked_stage,
-            completed_stages,
-            total_puzzles_solved,
-            daily_puzzle_streak,
-            last_daily_puzzle_date,
-            total_stars,
-            updated_at
-        )
-        VALUES (
-            v_uid,
-            v_stage,
-            v_incoming,
-            v_solved,
-            v_streak,
-            p_last_daily_puzzle_date,
-            v_stars,
-            NOW()
-        )
-        RETURNING * INTO v_row;
+        v_next_daily_date := v_existing.last_daily_puzzle_date;
+        v_next_streak := v_existing.daily_puzzle_streak;
     END IF;
+
+    UPDATE public.puzzle_oasis_progress p
+    SET highest_unlocked_stage = GREATEST(p.highest_unlocked_stage, v_stage),
+        completed_stages = v_merged_stages,
+        total_puzzles_solved = GREATEST(p.total_puzzles_solved, v_solved),
+        daily_puzzle_streak = v_next_streak,
+        last_daily_puzzle_date = v_next_daily_date,
+        total_stars = v_computed_stars,
+        updated_at = NOW()
+    WHERE p.user_id = v_uid
+    RETURNING * INTO v_row;
 
     RETURN to_jsonb(v_row);
 END;
@@ -407,11 +406,32 @@ BEGIN
             RAISE EXCEPTION 'Interactive puzzle (%) requires non-empty puzzle_payload', v_qtype;
         END IF;
         v_scope := 'solo_only';
-        IF v_options IS NULL OR jsonb_typeof(v_options) <> 'array'
-           OR jsonb_array_length(v_options) NOT IN (0, 2, 4) THEN
-            v_options := '[]'::jsonb;
+        IF v_cat <> 'puzzle_oasis' THEN
+            -- Require 4 non-empty MCQ fallback options so legacy v1.3.1–v1.4.2 clients
+            -- and `multi_mode_puzzles = false` never hit RangeError
+            IF v_options IS NULL OR jsonb_typeof(v_options) <> 'array' OR jsonb_array_length(v_options) <> 4 THEN
+                RAISE EXCEPTION 'Interactive question in category (%) must provide 4 non-empty fallback MCQ options', v_cat;
+            END IF;
+            IF EXISTS (
+                SELECT 1 FROM jsonb_array_elements_text(v_options) AS opt(val)
+                WHERE LENGTH(BTRIM(COALESCE(opt.val, ''))) = 0
+            ) THEN
+                RAISE EXCEPTION 'All 4 fallback options must be non-empty for interactive question in category (%)', v_cat;
+            END IF;
+            IF v_correct NOT BETWEEN 0 AND 3 THEN
+                RAISE EXCEPTION 'correct_index must be between 0 and 3';
+            END IF;
+        ELSE
+            IF v_options IS NULL OR jsonb_typeof(v_options) <> 'array'
+               OR jsonb_array_length(v_options) NOT IN (0, 2, 4) THEN
+                RAISE EXCEPTION 'Interactive question in puzzle_oasis must have 0, 2, or 4 options';
+            END IF;
+            IF jsonb_array_length(v_options) = 0 THEN
+                v_correct := 0;
+            ELSIF v_correct < 0 OR v_correct >= jsonb_array_length(v_options) THEN
+                RAISE EXCEPTION 'correct_index (%) out of bounds for options length (%)', v_correct, jsonb_array_length(v_options);
+            END IF;
         END IF;
-        v_correct := GREATEST(0, LEAST(3, v_correct));
         v_min_ver := GREATEST(29, v_min_ver);
     END IF;
 
@@ -577,9 +597,13 @@ BEGIN
         IF jsonb_typeof(v_payload) <> 'object' THEN
             v_payload := '{}'::jsonb;
         END IF;
-        v_min_ver := GREATEST(1, COALESCE((v_item->>'min_version_code')::INTEGER, (v_item->>'minVersionCode')::INTEGER, CASE WHEN v_qtype = 'mcq' THEN 1 ELSE 29 END));
+        v_min_ver := GREATEST(
+            CASE WHEN v_qtype = 'mcq' THEN 1 ELSE 29 END,
+            COALESCE((v_item->>'min_version_code')::INTEGER, (v_item->>'minVersionCode')::INTEGER, CASE WHEN v_qtype = 'mcq' THEN 1 ELSE 29 END)
+        );
 
         v_opts := COALESCE(v_item->'options', '[]'::jsonb);
+        v_correct := COALESCE((v_item->>'correct_index')::INTEGER, 0);
         IF v_qtype = 'mcq' THEN
             IF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) <> 4 THEN
                 RAISE EXCEPTION 'Question % must have exactly 4 options', v_id;
@@ -590,17 +614,43 @@ BEGIN
                     RAISE EXCEPTION 'Question % option % must be a non-empty string', v_id, v_opt_idx;
                 END IF;
             END LOOP;
-        ELSIF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) NOT IN (0, 2, 4) THEN
-            RAISE EXCEPTION 'Interactive question % must have 0, 2, or 4 fallback options', v_id;
-        END IF;
-
-        v_correct := COALESCE((v_item->>'correct_index')::INTEGER, 0);
-        IF v_correct < 0 OR v_correct > 3 THEN
-            RAISE EXCEPTION 'Invalid correct_index (%) for question %', v_correct, v_id;
+            IF v_correct < 0 OR v_correct > 3 THEN
+                RAISE EXCEPTION 'Invalid correct_index (%) for question %', v_correct, v_id;
+            END IF;
+        ELSE
+            IF v_payload = '{}'::jsonb THEN
+                RAISE EXCEPTION 'Interactive question % (%) requires non-empty puzzle_payload', v_id, v_qtype;
+            END IF;
+            IF v_cat <> 'puzzle_oasis' THEN
+                IF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) <> 4 THEN
+                    RAISE EXCEPTION 'Interactive question % in category (%) must provide 4 non-empty fallback MCQ options', v_id, v_cat;
+                END IF;
+                FOR v_opt_idx IN 0..3 LOOP
+                    IF jsonb_typeof(v_opts->v_opt_idx) <> 'string'
+                       OR BTRIM(COALESCE(v_opts->>v_opt_idx, '')) = '' THEN
+                        RAISE EXCEPTION 'Interactive question % fallback option % must be a non-empty string', v_id, v_opt_idx;
+                    END IF;
+                END LOOP;
+                IF v_correct < 0 OR v_correct > 3 THEN
+                    RAISE EXCEPTION 'Invalid correct_index (%) for interactive question %', v_correct, v_id;
+                END IF;
+            ELSE
+                IF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) NOT IN (0, 2, 4) THEN
+                    RAISE EXCEPTION 'Interactive question % in puzzle_oasis must have 0, 2, or 4 options', v_id;
+                END IF;
+                IF jsonb_array_length(v_opts) = 0 THEN
+                    v_correct := 0;
+                ELSIF v_correct < 0 OR v_correct >= jsonb_array_length(v_opts) THEN
+                    RAISE EXCEPTION 'Invalid correct_index (%) for question % (options length %)', v_correct, v_id, jsonb_array_length(v_opts);
+                END IF;
+            END IF;
         END IF;
 
         v_expl := BTRIM(COALESCE(v_item->>'explanation', ''));
-        v_scope := LOWER(BTRIM(COALESCE(v_item->>'sync_scope', 'solo_only')));
+        v_scope := CASE
+            WHEN v_qtype <> 'mcq' THEN 'solo_only'
+            ELSE LOWER(BTRIM(COALESCE(v_item->>'sync_scope', 'solo_only')))
+        END;
         IF v_scope NOT IN ('solo_only', 'all_with_fallback') THEN
             v_scope := 'solo_only';
         END IF;
@@ -786,3 +836,24 @@ SET feature_flags = COALESCE(feature_flags, '{}'::jsonb)
     END,
     updated_at = NOW()
 WHERE platform = 'android';
+
+-- ----------------------------------------------------------------------------
+-- 6. Instant Post-Migration Verification Summary (0 Overloads & 0 anon leaks)
+-- ----------------------------------------------------------------------------
+SELECT
+    p.proname AS func_name,
+    COUNT(*) - 1 AS overload_count,
+    BOOL_OR(has_function_privilege('anon', p.oid, 'EXECUTE')) AS anon_can_exec
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+  AND p.proname IN (
+      'sync_puzzle_oasis_progress',
+      'get_my_puzzle_oasis_progress',
+      'delete_own_puzzle_oasis_progress',
+      'admin_upsert_quiz_question',
+      'admin_bulk_upsert_quiz_questions',
+      'admin_export_category_pack_payload'
+  )
+GROUP BY p.proname
+ORDER BY p.proname;

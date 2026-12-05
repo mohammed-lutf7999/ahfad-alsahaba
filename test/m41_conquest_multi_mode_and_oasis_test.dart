@@ -250,6 +250,20 @@ void main() {
       expect(merged.dailyStreak, 5);
       expect(merged.lastDailyDate, '2026-12-05');
       expect(merged.totalSolved, 20);
+      expect(merged.totalStars, 7);
+
+      // Newer date after missed days resets streak truthfully (1 instead of frozen 5)
+      const afterGap = OasisProfileState(
+        stages: {'oasis_wheel_1': OasisStageProgress(stars: 2, bestMs: 14000)},
+        dailyStreak: 1,
+        lastDailyDate: '2026-12-10',
+        totalSolved: 21,
+      );
+      final resetMerged = merged.mergeMonotonic(afterGap);
+      expect(resetMerged.lastDailyDate, '2026-12-10');
+      expect(resetMerged.dailyStreak, 1);
+      expect(resetMerged.starsForStage('oasis_wheel_1'), 3);
+      expect(resetMerged.totalStars, 7);
     });
   });
 

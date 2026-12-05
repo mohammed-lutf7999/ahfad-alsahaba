@@ -183,16 +183,20 @@ class OasisProfileState {
           : localEntry.mergeMonotonic(remoteEntry);
     });
     String? bestDate = lastDailyDate;
-    if (remote.lastDailyDate != null &&
-        (bestDate == null ||
-            remote.lastDailyDate!.compareTo(bestDate) > 0)) {
-      bestDate = remote.lastDailyDate;
+    int nextStreak = dailyStreak;
+    if (remote.lastDailyDate != null) {
+      if (bestDate == null || remote.lastDailyDate!.compareTo(bestDate) > 0) {
+        bestDate = remote.lastDailyDate;
+        nextStreak = remote.dailyStreak;
+      } else if (remote.lastDailyDate == bestDate) {
+        nextStreak = dailyStreak >= remote.dailyStreak
+            ? dailyStreak
+            : remote.dailyStreak;
+      }
     }
     return OasisProfileState(
       stages: merged,
-      dailyStreak: dailyStreak >= remote.dailyStreak
-          ? dailyStreak
-          : remote.dailyStreak,
+      dailyStreak: nextStreak,
       lastDailyDate: bestDate,
       totalSolved: totalSolved >= remote.totalSolved
           ? totalSolved
