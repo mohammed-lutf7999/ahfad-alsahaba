@@ -82,7 +82,7 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
   @override
   void initState() {
     super.initState();
-    NotificationService.configureNavigation(_navigatorKey);
+    NotificationService.configureNavigation(_navigatorKey, deferUntilReady: true);
     WidgetsBinding.instance.addObserver(this);
     _activeThemeId = _themeSignature();
     ProgressionService.instance.addListener(_onThemeCheck);
@@ -111,6 +111,7 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
       AppControlService.instance.startLivePingIfEnabled();
       unawaited(AppControlService.instance.syncControlState());
       unawaited(FloatingZikrService.instance.ensureSystemOverlayArmed());
+      unawaited(NotificationService.scheduleDailyNotifications());
       if (!AppControlCoordinator.instance.isAppReadyForGates) return;
       final navContext = _navigatorKey.currentState?.overlay?.context;
       if (navContext != null && navContext.mounted) {

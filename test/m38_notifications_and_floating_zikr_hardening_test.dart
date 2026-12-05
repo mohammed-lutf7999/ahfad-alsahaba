@@ -45,6 +45,49 @@ void main() {
       final keepXml = File('android/app/src/main/res/raw/keep.xml');
       expect(keepXml.existsSync(), isTrue);
       expect(keepXml.readAsStringSync(), contains('@drawable/ic_stat_notification'));
+
+      // Critical R8 Full-Mode Gson TypeToken rules required by flutter_local_notifications
+      final proguard = File('android/app/proguard-rules.pro').readAsStringSync();
+      expect(proguard, contains('com.google.gson.reflect.TypeToken'));
+      expect(proguard, contains('extends com.google.gson.reflect.TypeToken'));
+      expect(proguard, contains('implements com.google.gson.TypeAdapterFactory'));
+      expect(proguard, contains('@com.google.gson.annotations.SerializedName'));
+    });
+
+    testWidgets('Cold-start notification tap defers until HomeScreen calls markNavigationReady()', (tester) async {
+      NotificationService.resetNavigationForTesting();
+      final navKey = GlobalKey<NavigatorState>();
+      String? pushedRoute;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navKey,
+          onGenerateRoute: (settings) {
+            pushedRoute = settings.name;
+            return MaterialPageRoute<void>(
+              builder: (_) => Scaffold(body: Text('Route: ${settings.name}')),
+            );
+          },
+          home: const Scaffold(body: Text('Splash Placeholder')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      NotificationService.configureNavigation(navKey, deferUntilReady: true);
+      NotificationService.handleNotificationPayload('/library');
+      await tester.pumpAndSettle();
+
+      // Must NOT push over SplashScreen yet!
+      expect(pushedRoute, isNull);
+      expect(NotificationService.pendingRouteForTesting, equals('/library'));
+
+      // Once HomeScreen marks navigation ready, route flushes immediately
+      NotificationService.markNavigationReady();
+      await tester.pumpAndSettle();
+
+      expect(pushedRoute, equals('/library'));
+      expect(NotificationService.pendingRouteForTesting, isNull);
+      NotificationService.resetNavigationForTesting();
     });
 
     test('AndroidManifest includes QUICKBOOT_POWERON for both notification and overlay receivers with zero banned permissions', () {

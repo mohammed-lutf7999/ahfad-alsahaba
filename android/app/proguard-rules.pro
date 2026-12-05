@@ -1,5 +1,18 @@
-# Flutter Local Notifications
+# Flutter Local Notifications + Gson R8 Full-Mode Rules (CRITICAL!)
+# Without TypeToken keep rules, R8 Full Mode strips generic Signature from
+# `new TypeToken<NotificationDetails>() {}` and `new TypeToken<ArrayList<NotificationDetails>>() {}`,
+# causing `RuntimeException: Missing type parameter.` in Release builds when scheduled alarms fire!
 -keep class com.dexterous.** { *; }
+-dontwarn sun.misc.**
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keep class * extends com.google.gson.TypeAdapter
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}
 
 # Google Sign-In - CRITICAL for Release builds
 -keep class com.google.android.gms.** { *; }

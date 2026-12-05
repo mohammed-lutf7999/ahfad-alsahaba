@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen>
       unawaited(RoyalInboxService.instance.initFromCache());
       unawaited(AchievementService.instance.reconcileAchievements());
       AppControlCoordinator.instance.markAppReadyForGates();
-      NotificationService.flushPendingNavigation();
+      NotificationService.markNavigationReady();
       ViralGrowthService.instance.attachHomeDeepLinkHandler(context);
       AppControlService.instance.refreshTimedVisualState();
       unawaited(AppControlService.instance.syncPlayerDirectory());

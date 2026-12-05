@@ -16,6 +16,7 @@ class NotificationService {
   static Future<void>? _initFuture;
   static GlobalKey<NavigatorState>? _navigatorKey;
   static String? _pendingRoute;
+  static bool _isNavigationReady = true;
 
   static const Set<String> _allowedTapRoutes = {
     AppRoutes.royalInbox,
@@ -229,8 +230,21 @@ class NotificationService {
     await ensurePermissionsGranted();
   }
 
-  static void configureNavigation(GlobalKey<NavigatorState> navigatorKey) {
+  static void configureNavigation(
+    GlobalKey<NavigatorState> navigatorKey, {
+    bool deferUntilReady = false,
+  }) {
     _navigatorKey = navigatorKey;
+    _isNavigationReady = !deferUntilReady;
+    if (_isNavigationReady) {
+      flushPendingNavigation();
+    }
+  }
+
+  /// Marks the primary HomeShell mounted so any cold-start notification tap
+  /// payload is pushed cleanly on top of HomeScreen (never racing SplashScreen).
+  static void markNavigationReady() {
+    _isNavigationReady = true;
     flushPendingNavigation();
   }
 
@@ -241,6 +255,7 @@ class NotificationService {
   static void resetNavigationForTesting() {
     _navigatorKey = null;
     _pendingRoute = null;
+    _isNavigationReady = true;
   }
 
   /// Parses an incoming notification payload (`/inbox`, `route:/inbox`, or JSON `{"route":"/inbox"}`)
@@ -275,6 +290,7 @@ class NotificationService {
   }
 
   static void flushPendingNavigation() {
+    if (!_isNavigationReady) return;
     final route = _pendingRoute;
     final nav = _navigatorKey?.currentState;
     if (route == null || nav == null) return;
@@ -293,6 +309,10 @@ class NotificationService {
     String payload = AppRoutes.royalInbox,
   }) async {
     try {
+      if (!_isInitialized) {
+        await _initInternal(runSchedule: false);
+        if (!_isInitialized) return;
+      }
       await _notifications.show(
         777,
         title,
