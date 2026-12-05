@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/haptic_service.dart';
 import '../../core/theme/app_custom_theme.dart';
 import '../../core/app_routes.dart';
+import '../../data/services/app_control_service.dart';
 import '../../data/services/cms_cache_service.dart';
 import '../../logic/game_controller.dart';
 import '../../core/sound_service.dart';
@@ -119,6 +120,50 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                       ),
                     ),
                     const SizedBox(width: 8),
+                    if (AppControlService.instance
+                        .isFeatureEnabled('puzzle_oasis')) ...[
+                      GestureDetector(
+                        key: const ValueKey('categories_oasis_pill'),
+                        onTap: () {
+                          SoundService().playClick();
+                          Navigator.pushNamed(context, AppRoutes.puzzleOasis);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: customTheme.sovereignAccent.withAlpha(45),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: customTheme.sovereignAccent.withAlpha(140),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.extension_rounded,
+                                color: customTheme.sovereignAccent,
+                                size: 17,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'الألغاز',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: customTheme.sovereignAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
 
                     // Back button (Left - End in RTL)
                     GestureDetector(

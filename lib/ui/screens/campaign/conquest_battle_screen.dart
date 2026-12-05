@@ -8,6 +8,7 @@ import '../../../core/theme/app_custom_theme.dart';
 import '../../../data/models/conquest/conquest_models.dart';
 import '../../../data/models/question_model.dart';
 import '../../../data/services/conquest/conquest_campaign_service.dart';
+import '../../widgets/puzzles/puzzle_contracts.dart';
 import 'widgets/conquest_battle_question_card.dart';
 import 'widgets/conquest_battle_result_sheet.dart';
 
@@ -110,34 +111,49 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
     });
   }
 
-  Future<void> _handleSelectOption(int index) async {
-    if (_isAnswered ||
-        _outcome != null ||
-        _isFinishing ||
-        _currentIndex >= _questions.length) {
-      return;
+  Future<void> _handleSelectOption(int index) {
+    if (_isAnswered || _outcome != null || _isFinishing || _currentIndex >= _questions.length) {
+      return Future<void>.value();
     }
-
     final question = _questions[_currentIndex];
     final isCorrect = index == question.correctAnswerIndex;
+    return _recordBattleResolution(isCorrect: isCorrect, selectedIndex: index);
+  }
 
+  Future<void> _handlePuzzleOutcome(PuzzleOutcome outcome) {
+    return _recordBattleResolution(
+      isCorrect: outcome.isCorrect,
+      fallbackNote: outcome.summaryNote,
+    );
+  }
+
+  Future<void> _recordBattleResolution({
+    required bool isCorrect,
+    int? selectedIndex,
+    String? fallbackNote,
+  }) async {
+    if (_isAnswered || _outcome != null || _isFinishing || _currentIndex >= _questions.length) {
+      return;
+    }
+    final question = _questions[_currentIndex];
     _autoAdvanceTimer?.cancel();
 
     setState(() {
-      _selectedOptionIndex = index;
+      _selectedOptionIndex = selectedIndex;
       _isAnswered = true;
       if (isCorrect) {
         _correctCount++;
         _score += widget.stage.isBoss ? 150 : 100;
         _activeQuickCorrection = null;
       } else {
-        _activeQuickCorrection = (question.explanation != null &&
-                question.explanation!.trim().isNotEmpty)
-            ? question.explanation!.trim()
-            : 'الإجابة الصحيحة هي: ${question.options[question.correctAnswerIndex]}';
-        if (widget.stage.isBoss && _remainingShields > 0) {
-          _remainingShields--;
-        }
+        final exp = question.explanation?.trim() ?? '';
+        final safeOption = question.options.isNotEmpty
+            ? question.options[question.correctAnswerIndex.clamp(0, question.options.length - 1)]
+            : '';
+        _activeQuickCorrection = exp.isNotEmpty
+            ? exp
+            : (fallbackNote?.isNotEmpty == true ? fallbackNote! : 'الإجابة الصحيحة هي: $safeOption');
+        if (widget.stage.isBoss && _remainingShields > 0) _remainingShields--;
       }
     });
 
@@ -148,10 +164,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
         if (mounted) _advanceOrFinish();
       });
     } else {
-      final sfx = widget.stage.isBoss
-          ? SoundService().playShieldBreak()
-          : SoundService().playWrong();
-      unawaited(sfx);
+      unawaited(widget.stage.isBoss ? SoundService().playShieldBreak() : SoundService().playWrong());
       unawaited(widget.stage.isBoss ? HapticService.instance.shieldBreak() : HapticService.instance.wrong());
       if (widget.stage.isBoss && _remainingShields <= 0) {
         _bossShieldsDepleted = true;
@@ -324,50 +337,9 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
     }
 
     if (_questions.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                _loadFailed ? Icons.cloud_off_rounded : Icons.hourglass_top_rounded,
-                color: customTheme.sovereignAccent,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _loadFailed
-                    ? 'تعذر تحميل أسئلة هذه المرحلة — يرجى إعادة المحاولة'
-                    : 'قريباً ⏳ — حزمة أسئلة هذا الفصل تُجهّز للنشر عبر السحابة',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFFFF8E1),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  key: const ValueKey('battle_empty_action_btn'),
-                  onPressed: _loadFailed ? _loadQuestions : () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: customTheme.sovereignAccent,
-                    foregroundColor: customTheme.onAccent,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  ),
-                  child: Text(
-                    _loadFailed ? 'إعادة المحاولة' : 'العودة للخريطة',
-                    style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      return ConquestBattleEmptyState(
+        loadFailed: _loadFailed,
+        onAction: _loadFailed ? _loadQuestions : () => Navigator.pop(context),
       );
     }
 
@@ -392,6 +364,7 @@ class _ConquestBattleScreenState extends State<ConquestBattleScreen> {
       isAnswered: _isAnswered,
       activeQuickCorrection: _activeQuickCorrection,
       onSelectOption: _handleSelectOption,
+      onPuzzleCompleted: _handlePuzzleOutcome,
       onNextQuestion: _advanceOrFinish,
     );
   }

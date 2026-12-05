@@ -240,6 +240,8 @@ class SharedPrefsService {
   static const String _keySeenAnnouncementIds = 'seen_announcement_ids';
   static const String _keyOptionalUpdateLastPromptMs =
       'optional_update_last_prompt_ms';
+  static const String _keyPlayUpdateLastProbeMs =
+      'play_update_last_probe_ms';
   static const String _keyLastDirectorySyncMs = 'last_directory_sync_ms';
   static const String _keyCachedCmsVersion = 'cached_cms_version';
   static const String _keyCachedCmsBundleJson = 'cached_cms_bundle_json';
@@ -316,6 +318,15 @@ class SharedPrefsService {
   static Future<void> setOptionalUpdateLastPromptMs(int ms) async {
     final prefs = await _instance;
     await prefs.setInt(_keyOptionalUpdateLastPromptMs, ms);
+  }
+
+  static int getPlayUpdateLastProbeMs() {
+    return _prefs?.getInt(_keyPlayUpdateLastProbeMs) ?? 0;
+  }
+
+  static Future<void> setPlayUpdateLastProbeMs(int ms) async {
+    final prefs = await _instance;
+    await prefs.setInt(_keyPlayUpdateLastProbeMs, ms);
   }
 
   static int getLastDirectorySyncMs() {

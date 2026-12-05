@@ -15,6 +15,16 @@ export function stripUtf8Bom(rawText) {
   return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
 }
 
+const VALID_QUESTION_TYPES = new Set([
+  'mcq',
+  'word_wheel',
+  'mini_crossword',
+  'letter_tiles',
+  'sequence_order',
+  'match_pairs',
+  'true_false_swipe',
+]);
+
 export function validateAndNormalizeJson(rawData) {
   const errors = [];
   const warnings = [];
@@ -29,9 +39,12 @@ export function validateAndNormalizeJson(rawData) {
     const rawId = String(item.id || '').trim();
     const levelNum = Number(item.levelNumber ?? item.level_number ?? fallbackLevel);
     const qText = String(item.question ?? item.question_text ?? '').trim();
+    const qType = String(item.questionType ?? item.question_type ?? 'mcq').trim().toLowerCase();
+    const puzzlePayload = item.puzzlePayload ?? item.puzzle_payload ?? {};
+    const minVersionCode = Number(item.minVersionCode ?? item.min_version_code ?? (qType === 'mcq' ? 1 : 29));
     const rawOptions = Array.isArray(item.options) ? item.options : [];
     const cleanOptions = rawOptions.map((o) => String(o ?? '').trim());
-    const correct = Number(item.correct ?? item.correct_index ?? -1);
+    const correct = Number(item.correct ?? item.correct_index ?? (qType === 'mcq' ? -1 : 0));
     const explanation = String(item.explanation ?? '').trim();
     const sortOrder = Number(item.sortOrder ?? item.sort_order ?? 100 + indexInLevel);
 
@@ -47,9 +60,24 @@ export function validateAndNormalizeJson(rawData) {
       errors.push(`نص السؤال قصير جداً للمعرّف ${rawId}.`);
       return;
     }
-    if (cleanOptions.length !== 4 || cleanOptions.some((o) => o.length === 0)) {
-      errors.push(`السؤال ${rawId} يجب أن يحتوي على 4 خيارات غير فارغة تماماً.`);
+    if (!VALID_QUESTION_TYPES.has(qType)) {
+      errors.push(`نوع السؤال "${qType}" غير مدعوم للمعرّف ${rawId}.`);
       return;
+    }
+    if (qType === 'mcq') {
+      if (cleanOptions.length !== 4 || cleanOptions.some((o) => o.length === 0)) {
+        errors.push(`السؤال ${rawId} يجب أن يحتوي على 4 خيارات غير فارغة تماماً.`);
+        return;
+      }
+    } else {
+      if (!puzzlePayload || typeof puzzlePayload !== 'object' || Array.isArray(puzzlePayload)) {
+        errors.push(`السؤال التفاعلي ${rawId} (${qType}) يتطلب كائن puzzlePayload صالح.`);
+        return;
+      }
+      if (![0, 2, 4].includes(cleanOptions.length)) {
+        errors.push(`السؤال التفاعلي ${rawId} يجب أن يحمل 0 أو 2 أو 4 خيارات احتياطية.`);
+        return;
+      }
     }
     if (!Number.isInteger(correct) || correct < 0 || correct > 3) {
       errors.push(`فهرس الإجابة الصحيحة (${correct}) غير صالح للسؤال ${rawId} (المسموح 0..3).`);
@@ -69,6 +97,9 @@ export function validateAndNormalizeJson(rawData) {
       options: cleanOptions,
       correct_index: correct,
       explanation,
+      question_type: qType,
+      puzzle_payload: puzzlePayload && typeof puzzlePayload === 'object' ? puzzlePayload : {},
+      min_version_code: Number.isFinite(minVersionCode) ? Math.max(1, Math.trunc(minVersionCode)) : 1,
       sync_scope: rawSyncScope === 'all_with_fallback' ? 'all_with_fallback' : 'solo_only',
       sort_order: Number.isFinite(sortOrder) ? Math.trunc(sortOrder) : 100,
       is_visible: rawIsVisible !== false,

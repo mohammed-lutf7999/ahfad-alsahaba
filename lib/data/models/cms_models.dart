@@ -384,6 +384,9 @@ class DynamicQuizQuestionData {
   final int sortOrder;
   final bool isVisible;
   final int cmsRevision;
+  final String questionType;
+  final Map<String, dynamic> puzzlePayload;
+  final int minVersionCode;
 
   const DynamicQuizQuestionData({
     required this.id,
@@ -397,6 +400,9 @@ class DynamicQuizQuestionData {
     this.sortOrder = 100,
     this.isVisible = true,
     this.cmsRevision = 1,
+    this.questionType = 'mcq',
+    this.puzzlePayload = const <String, dynamic>{},
+    this.minVersionCode = 1,
   });
 
   factory DynamicQuizQuestionData.fromJson(Map<String, dynamic> json) {
@@ -411,6 +417,17 @@ class DynamicQuizQuestionData {
     final opts = rawOpts is List
         ? rawOpts.map((e) => e.toString()).toList()
         : const <String>[];
+    dynamic rawPayload = json['puzzle_payload'] ?? json['puzzlePayload'];
+    if (rawPayload is String && rawPayload.trim().isNotEmpty) {
+      try {
+        rawPayload = jsonDecode(rawPayload);
+      } catch (_) {
+        rawPayload = const <String, dynamic>{};
+      }
+    }
+    final payloadMap = rawPayload is Map
+        ? Map<String, dynamic>.from(rawPayload)
+        : const <String, dynamic>{};
     return DynamicQuizQuestionData(
       id: (json['id'] ?? '').toString().trim(),
       categoryId:
@@ -438,6 +455,12 @@ class DynamicQuizQuestionData {
       cmsRevision: (json['cms_revision'] as num?)?.toInt() ??
           (json['cmsRevision'] as num?)?.toInt() ??
           1,
+      questionType:
+          (json['question_type'] ?? json['questionType'] ?? 'mcq').toString(),
+      puzzlePayload: payloadMap,
+      minVersionCode: (json['min_version_code'] as num?)?.toInt() ??
+          (json['minVersionCode'] as num?)?.toInt() ??
+          1,
     );
   }
 
@@ -453,6 +476,9 @@ class DynamicQuizQuestionData {
         'sort_order': sortOrder,
         'is_visible': isVisible,
         'cms_revision': cmsRevision,
+        if (questionType != 'mcq') 'question_type': questionType,
+        if (puzzlePayload.isNotEmpty) 'puzzle_payload': puzzlePayload,
+        if (minVersionCode > 1) 'min_version_code': minVersionCode,
       };
 }
 

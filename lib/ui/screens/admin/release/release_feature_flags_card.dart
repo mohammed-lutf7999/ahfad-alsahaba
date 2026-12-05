@@ -4,7 +4,7 @@ import '../../../../core/sound_service.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../widgets/admin_ui_kit.dart';
 
-/// All 24 Sovereign Global Feature Flags managed from Mobile & Web Admin.
+/// All 26 Sovereign Global Feature Flags managed from Mobile & Web Admin.
 class ReleaseFeatureFlagsCard extends StatelessWidget {
   final Map<String, bool> flags;
   final void Function(String key, bool value) onFlagChanged;
@@ -87,6 +87,16 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
       subtitle: 'فتح أو إغلاق حملة الفتوحات والصولات والمخطوطات',
     ),
     (
+      key: 'puzzle_oasis',
+      title: 'واحة الألغاز والكلمات الإسلامية 🌴',
+      subtitle: 'فتح أو إغلاق قسم واحة الألغاز والكلمات ولغز اليوم الذهبي',
+    ),
+    (
+      key: 'multi_mode_puzzles',
+      title: 'محرك الأنماط التفاعلية المتعددة ✨',
+      subtitle: 'تفعيل عجلة الحروف والكلمات المتقاطعة والتوصيل (عند الإيقاف يعود للخيارات المتعددة فوراً)',
+    ),
+    (
       key: 'islamic_library',
       title: 'المكتبة الإسلامية والأذكار والقصص 📚',
       subtitle: 'فتح أو إغلاق تبويب المكتبة ومحتوياتها',
@@ -142,7 +152,7 @@ class ReleaseFeatureFlagsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = AppCustomTheme.of(context).sovereignAccent;
     return AdminSectionCard(
-      title: 'أعلام التحكم السيادي الفوري (24 ميزة)',
+      title: 'أعلام التحكم السيادي الفوري (26 ميزة)',
       icon: Icons.tune_rounded,
       child: Column(
         children: [

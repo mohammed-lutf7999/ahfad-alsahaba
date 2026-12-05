@@ -1,0 +1,1957 @@
+{
+  "packId": "oasis_core_v1",
+  "packTitle": "واحة الألغاز والكلمات الإسلامية",
+  "version": 1,
+  "stages": [
+    {
+      "id": "oasis_wheel_1",
+      "index": 1,
+      "title": "عجلة الصحابة الكرام",
+      "subtitle": "صِل حروف أعظم فرسان السيرة النبوية",
+      "primaryMode": "word_wheel",
+      "rewardDinars": 25,
+      "icon": "donut_large",
+      "questions": [
+        {
+          "id": "ow1_q1",
+          "question": "سيف الله المسلول الذي لم يُهزم في معركة في جاهلية ولا إسلام:",
+          "options": [
+            "خالد",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "خالد بن الوليد رضي الله عنه لقّبه النبي ﷺ بسيف الله المسلول في غزوة مؤتة.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "خالد",
+            "wheelLetters": [
+              "ا",
+              "د",
+              "م",
+              "خ",
+              "ل",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "خالد"
+            ],
+            "bonusWords": [
+              "خال"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow1_q2",
+          "question": "لقب أبي بكر رضي الله عنه لسبقه إلى تصديق النبي ﷺ:",
+          "options": [
+            "صديق",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "لُقّب أبو بكر بالصديق لتصديقه النبي ﷺ في الإسراء والمعراج وكل ما جاء به.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "صديق",
+            "wheelLetters": [
+              "د",
+              "ق",
+              "ر",
+              "ص",
+              "ي",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "صديق",
+              "الصديق"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow1_q3",
+          "question": "لقب عمر بن الخطاب الذي فرّق الله به بين الحق والباطل:",
+          "options": [
+            "فاروق",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "كان إسلام عمر بن الخطاب عزاً للمسلمين فلقّب بالفاروق رضي الله عنه.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "فاروق",
+            "wheelLetters": [
+              "ا",
+              "و",
+              "ن",
+              "ف",
+              "ر",
+              "ق",
+              "س"
+            ],
+            "acceptedAnswers": [
+              "فاروق",
+              "الفاروق"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow1_q4",
+          "question": "أول مؤذن في الإسلام وصاحب الصوت الندي في المسجد النبوي:",
+          "options": [
+            "بلال",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "بلال بن رباح رضي الله عنه صدح بأول أذان في المدينة ثم فوق الكعبة ثم في القدس.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "بلال",
+            "wheelLetters": [
+              "ل",
+              "ل",
+              "ر",
+              "ب",
+              "ا",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "بلال"
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_wheel_2",
+      "index": 2,
+      "title": "عجلة السور القرآنية",
+      "subtitle": "اكتشف أسماء السور المباركة من حروفها",
+      "primaryMode": "word_wheel",
+      "rewardDinars": 25,
+      "icon": "menu_book",
+      "questions": [
+        {
+          "id": "ow2_q1",
+          "question": "سورة تعدل ثلث القرآن الكريم في الثواب والأجر:",
+          "options": [
+            "اخلاص",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "صحّ في البخاري أن سورة الإخلاص ﴿قُلْ هُوَ اللَّهُ أَحَدٌ﴾ تعدل ثلث القرآن.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "اخلاص",
+            "wheelLetters": [
+              "خ",
+              "ا",
+              "م",
+              "ا",
+              "ل",
+              "ص",
+              "ر"
+            ],
+            "acceptedAnswers": [
+              "اخلاص",
+              "إخلاص",
+              "الاخلاص"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow2_q2",
+          "question": "سورة تُقرأ يوم الجمعة فتضيء للمؤمن نوراً ما بين الجمعتين:",
+          "options": [
+            "كهف",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "صحّ الترغيب في قراءة سورة الكهف يوم الجمعة لما فيها من عصمة من فتنة الدجال.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "كهف",
+            "wheelLetters": [
+              "ه",
+              "م",
+              "ك",
+              "ف",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "كهف",
+              "الكهف"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow2_q3",
+          "question": "أطول سورة في القرآن الكريم وفيها أعظم آية (آية الكرسي):",
+          "options": [
+            "بقرة",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "سورة البقرة هي سنام القرآن وفيها آية الكرسي وأطول آية وهي آية الدَّين.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "بقرة",
+            "wheelLetters": [
+              "ق",
+              "ة",
+              "س",
+              "ب",
+              "ر",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "بقرة",
+              "البقرة"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow2_q4",
+          "question": "السورة المنجية التي تشفع لصاحبها من عذاب القبر:",
+          "options": [
+            "ملك",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "سورة تبارك (الملك) ثلاثون آية تشفع لصاحبها حتى يُغفر له كما صحّ في السنن.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "ملك",
+            "wheelLetters": [
+              "ل",
+              "س",
+              "م",
+              "ك",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "ملك",
+              "الملك"
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_wheel_3",
+      "index": 3,
+      "title": "عجلة المعالم والغزوات",
+      "subtitle": "معالم مقدسة ومحطات مضيئة في تاريخ الإسلام",
+      "primaryMode": "word_wheel",
+      "rewardDinars": 30,
+      "icon": "mosque",
+      "questions": [
+        {
+          "id": "ow3_q1",
+          "question": "أول مسجد أُسس على التقوى وبناه النبي ﷺ عند قدومه للمدينة:",
+          "options": [
+            "قباء",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "من تطهر في بيته ثم أتى مسجد قباء فصلى فيه صلاة كان له كأجر عمرة.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "قباء",
+            "wheelLetters": [
+              "ب",
+              "ء",
+              "ن",
+              "ق",
+              "ا",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "قباء"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow3_q2",
+          "question": "الغزوة الكبرى في 17 رمضان سنة 2 هـ التي سماها الله يوم الفرقان:",
+          "options": [
+            "بدر",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "انتصر المسلمون يوم بدر على قلتهم بتأييد الله وثباتهم.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "بدر",
+            "wheelLetters": [
+              "د",
+              "م",
+              "س",
+              "ب",
+              "ر",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "بدر"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow3_q3",
+          "question": "الجبل الذي قال عنه النبي ﷺ: «جبل يحبنا ونحبه»:",
+          "options": [
+            "أحد",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "جبل أحد يقع شمال المدينة المنورة وعنده دارت غزوة أحد في شوال سنة 3 هـ.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "أحد",
+            "wheelLetters": [
+              "ح",
+              "م",
+              "س",
+              "أ",
+              "د",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "احد",
+              "أحد"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ow3_q4",
+          "question": "المسجد الذي أُسري بالنبي ﷺ إليه ومنه عُرج به إلى السماوات:",
+          "options": [
+            "أقصى",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "المسجد الأقصى أولى القبلتين وثالث الحرمين الشريفين.",
+          "questionType": "word_wheel",
+          "puzzlePayload": {
+            "targetWord": "أقصى",
+            "wheelLetters": [
+              "ق",
+              "ى",
+              "ر",
+              "أ",
+              "ص",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "اقصى",
+              "أقصى",
+              "الأقصى"
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_cw_1",
+      "index": 4,
+      "title": "تقاطع الخلفاء والأنبياء",
+      "subtitle": "شبكتان متقاطعتان من أعظم أعلام الهداية",
+      "primaryMode": "mini_crossword",
+      "rewardDinars": 35,
+      "icon": "grid_on",
+      "questions": [
+        {
+          "id": "ocw1_q1",
+          "question": "أكمل شبكة تقاطع الخلفاء والبيعة المباركة:",
+          "options": [
+            "اكتمل التقاطع",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الخلفاء الراشدون رضي الله عنهم هم قدوة الأمة في العدل والرحمة والقيادة.",
+          "questionType": "mini_crossword",
+          "puzzlePayload": {
+            "rows": 5,
+            "cols": 5,
+            "entries": [
+              {
+                "id": "e1",
+                "word": "عمر",
+                "clue": "ثاني الخلفاء الراشدين الملقب بالفاروق",
+                "row": 0,
+                "col": 2,
+                "isAcross": true
+              },
+              {
+                "id": "e2",
+                "word": "رضوان",
+                "clue": "بيعة الـ... تحت الشجرة يوم الحديبية",
+                "row": 0,
+                "col": 4,
+                "isAcross": false
+              },
+              {
+                "id": "e3",
+                "word": "عثمان",
+                "clue": "ثالث الخلفاء الراشدين وذو النورين",
+                "row": 4,
+                "col": 0,
+                "isAcross": true
+              }
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ocw1_q2",
+          "question": "أكمل شبكة تقاطع أولي العزم من الرسل عليهم السلام:",
+          "options": [
+            "اكتمل التقاطع",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أولو العزم من الرسل خمسة: محمد ونوح وإبراهيم وموسى وعيسى عليهم الصلاة والسلام.",
+          "questionType": "mini_crossword",
+          "puzzlePayload": {
+            "rows": 5,
+            "cols": 5,
+            "entries": [
+              {
+                "id": "e1",
+                "word": "نوح",
+                "clue": "أول رسول إلى أهل الأرض وصاحب السفينة",
+                "row": 1,
+                "col": 2,
+                "isAcross": true
+              },
+              {
+                "id": "e2",
+                "word": "موسى",
+                "clue": "كليم الله الذي فلق الله له البحر",
+                "row": 0,
+                "col": 3,
+                "isAcross": false
+              },
+              {
+                "id": "e3",
+                "word": "عيسى",
+                "clue": "رسول الله إلى بني إسرائيل وكلمته",
+                "row": 3,
+                "col": 0,
+                "isAcross": true
+              }
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_cw_2",
+      "index": 5,
+      "title": "تقاطع العبادات والمقدسات",
+      "subtitle": "اربط أركان الإسلام بالبقاع الطاهرة",
+      "primaryMode": "mini_crossword",
+      "rewardDinars": 35,
+      "icon": "grid_view",
+      "questions": [
+        {
+          "id": "ocw2_q1",
+          "question": "أكمل شبكة تقاطع العبادات والشعائر:",
+          "options": [
+            "اكتمل التقاطع",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "بُني الإسلام على خمس: الشهادتان والصلاة والزكاة وصوم رمضان وحج البيت.",
+          "questionType": "mini_crossword",
+          "puzzlePayload": {
+            "rows": 5,
+            "cols": 5,
+            "entries": [
+              {
+                "id": "e1",
+                "word": "صلاة",
+                "clue": "عمود الدين وأول ما يُحاسب عليه العبد",
+                "row": 0,
+                "col": 0,
+                "isAcross": true
+              },
+              {
+                "id": "e2",
+                "word": "صيام",
+                "clue": "الركن الرابع في شهر رمضان المبارك",
+                "row": 0,
+                "col": 0,
+                "isAcross": false
+              },
+              {
+                "id": "e3",
+                "word": "اذان",
+                "clue": "النداء الشرعي لدخول وقت الصلاة",
+                "row": 2,
+                "col": 0,
+                "isAcross": true
+              }
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ocw2_q2",
+          "question": "أكمل شبكة تقاطع البقاع المقدسة:",
+          "options": [
+            "اكتمل التقاطع",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "مكة المكرمة والمدينة المنورة هما أعظم بقاع الأرض وأحبّها إلى الله ورسوله ﷺ.",
+          "questionType": "mini_crossword",
+          "puzzlePayload": {
+            "rows": 5,
+            "cols": 5,
+            "entries": [
+              {
+                "id": "e1",
+                "word": "مكة",
+                "clue": "أم القرى ومولد النبي ﷺ",
+                "row": 0,
+                "col": 0,
+                "isAcross": true
+              },
+              {
+                "id": "e2",
+                "word": "كعبة",
+                "clue": "أول بيت وُضع للناس للعبادة",
+                "row": 0,
+                "col": 1,
+                "isAcross": false
+              },
+              {
+                "id": "e3",
+                "word": "بقيع",
+                "clue": "مقبرة الصحابة بجوار المسجد النبوي",
+                "row": 2,
+                "col": 1,
+                "isAcross": true
+              }
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_cw_3",
+      "index": 6,
+      "title": "تقاطع السور وحواضر الإسلام",
+      "subtitle": "تحدٍ متقاطع في القرآن والعواصم التاريخية",
+      "primaryMode": "mini_crossword",
+      "rewardDinars": 35,
+      "icon": "auto_awesome_mosaic",
+      "questions": [
+        {
+          "id": "ocw3_q1",
+          "question": "أكمل شبكة تقاطع سور القرآن الكريم:",
+          "options": [
+            "اكتمل التقاطع",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "لكل سورة من سور القرآن مقاصد عظيمة وهداية نورانية للمؤمنين.",
+          "questionType": "mini_crossword",
+          "puzzlePayload": {
+            "rows": 5,
+            "cols": 5,
+            "entries": [
+              {
+                "id": "e1",
+                "word": "كوثر",
+                "clue": "أقصر سورة في القرآن الكريم",
+                "row": 2,
+                "col": 0,
+                "isAcross": true
+              },
+              {
+                "id": "e2",
+                "word": "بقرة",
+                "clue": "أطول سورة في القرآن الكريم",
+                "row": 0,
+                "col": 3,
+                "isAcross": false
+              },
+              {
+                "id": "e3",
+                "word": "ملك",
+                "clue": "السورة المنجية من عذاب القبر",
+                "row": 0,
+                "col": 0,
+                "isAcross": false
+              }
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ocw3_q2",
+          "question": "أكمل شبكة تقاطع الحواضر الإسلامية الكبرى:",
+          "options": [
+            "اكتمل التقاطع",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "بغداد ودمشق والقدس من أعرق منارات العلم والحضارة في التاريخ الإسلامي.",
+          "questionType": "mini_crossword",
+          "puzzlePayload": {
+            "rows": 5,
+            "cols": 5,
+            "entries": [
+              {
+                "id": "e1",
+                "word": "بغداد",
+                "clue": "حاضرة العباسيين وموطن بيت الحكمة",
+                "row": 1,
+                "col": 0,
+                "isAcross": true
+              },
+              {
+                "id": "e2",
+                "word": "دمشق",
+                "clue": "حاضرة الأمويين وأقدم عاصمة مأهولة",
+                "row": 1,
+                "col": 2,
+                "isAcross": false
+              },
+              {
+                "id": "e3",
+                "word": "قدس",
+                "clue": "أولى القبلتين ومسرى النبي ﷺ",
+                "row": 4,
+                "col": 2,
+                "isAcross": true
+              }
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_tiles_1",
+      "index": 7,
+      "title": "بلاطات أمهات المؤمنين",
+      "subtitle": "رتّب الحروف لاكتشاف نساء خالدات في الإسلام",
+      "primaryMode": "letter_tiles",
+      "rewardDinars": 25,
+      "icon": "view_module",
+      "questions": [
+        {
+          "id": "ot1_q1",
+          "question": "أول من آمن بالنبي ﷺ من النساء وأم أبنائه إلا إبراهيم:",
+          "options": [
+            "خديجة",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أم المؤمنين خديجة بنت خويلد رضي الله عنها بشّرها جبريل ببيت في الجنة من قصب.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "خديجة",
+            "tiles": [
+              "م",
+              "ة",
+              "ج",
+              "ي",
+              "د",
+              "خ",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "خديجة"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot1_q2",
+          "question": "أم المؤمنين الصديقة بنت الصديق وأكثر النساء رواية للحديث:",
+          "options": [
+            "عائشة",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "روت السيدة عائشة رضي الله عنها أكثر من ألفي حديث وكانت مرجعاً للصحابة في الفقه.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "عائشة",
+            "tiles": [
+              "م",
+              "ة",
+              "ش",
+              "ئ",
+              "ا",
+              "ع",
+              "ر"
+            ],
+            "acceptedAnswers": [
+              "عائشة"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot1_q3",
+          "question": "ابنة عمر بن الخطاب التي حُفظ عندها المصحف المجموع الأول:",
+          "options": [
+            "حفصة",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أُودعت صحف القرآن التي جمعها أبو بكر عند أم المؤمنين حفصة بنت عمر رضي الله عنهما.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "حفصة",
+            "tiles": [
+              "ن",
+              "ة",
+              "ص",
+              "ف",
+              "ح",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "حفصة"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot1_q4",
+          "question": "ذات النطاقين التي كانت تحمل الزاد في طريق الهجرة النبوية:",
+          "options": [
+            "أسماء",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أسماء بنت أبي بكر الصديق رضي الله عنهما شقّت نطاقها لربط الزاد والقربة.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "أسماء",
+            "tiles": [
+              "ن",
+              "ء",
+              "ا",
+              "م",
+              "س",
+              "أ",
+              "ل"
+            ],
+            "acceptedAnswers": [
+              "اسماء",
+              "أسماء"
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_tiles_2",
+      "index": 8,
+      "title": "بلاطات أئمة الحديث والفقه",
+      "subtitle": "ركّب أسماء كبار علماء الأمة الثقات",
+      "primaryMode": "letter_tiles",
+      "rewardDinars": 25,
+      "icon": "school",
+      "questions": [
+        {
+          "id": "ot2_q1",
+          "question": "أمير المؤمنين في الحديث وصاحب أصح كتاب بعد كتاب الله:",
+          "options": [
+            "بخاري",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الإمام محمد بن إسماعيل البخاري رحمه الله صاحب الجامع الصحيح.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "بخاري",
+            "tiles": [
+              "ن",
+              "ي",
+              "ر",
+              "ا",
+              "خ",
+              "ب",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "بخاري",
+              "البخاري"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot2_q2",
+          "question": "صاحب الصحيح الثاني الذي رتّب الأحاديث بحسن سياق وجمع للطرق:",
+          "options": [
+            "مسلم",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الإمام مسلم بن الحجاج النيسابوري رحمه الله صاحب صحيح مسلم.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "مسلم",
+            "tiles": [
+              "ن",
+              "م",
+              "ل",
+              "س",
+              "م",
+              "ر"
+            ],
+            "acceptedAnswers": [
+              "مسلم"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot2_q3",
+          "question": "إمام دار الهجرة وصاحب كتاب «الموطأ» في المدينة المنورة:",
+          "options": [
+            "مالك",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الإمام مالك بن أنس رحمه الله أحد الأئمة الأربعة وإمام أهل المدينة.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "مالك",
+            "tiles": [
+              "ر",
+              "ك",
+              "ل",
+              "ا",
+              "م",
+              "س"
+            ],
+            "acceptedAnswers": [
+              "مالك"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot2_q4",
+          "question": "الإمام العالم الذي أسس علم أصول الفقه في كتابه «الرسالة»:",
+          "options": [
+            "شافعي",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الإمام محمد بن إدريس الشافعي رحمه الله ناصر السنة وواضع علم أصول الفقه.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "شافعي",
+            "tiles": [
+              "م",
+              "ي",
+              "ع",
+              "ف",
+              "ا",
+              "ش",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "شافعي",
+              "الشافعي"
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_tiles_3",
+      "index": 9,
+      "title": "بلاطات علماء الحضارة",
+      "subtitle": "مبتكرون مسلمون أضاءوا تاريخ العلوم",
+      "primaryMode": "letter_tiles",
+      "rewardDinars": 30,
+      "icon": "biotech",
+      "questions": [
+        {
+          "id": "ot3_q1",
+          "question": "عالم البصريات الذي صحّح نظرية الإبصار وأسس المنهج التجريبي (الحسن بن الـ...):",
+          "options": [
+            "هيثم",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الحسن بن الهيثم مؤلف «المناظر» ورائد علم البصريات والمنهج العلمي التجريبي.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "هيثم",
+            "tiles": [
+              "ر",
+              "م",
+              "ث",
+              "ي",
+              "ه",
+              "ن"
+            ],
+            "acceptedAnswers": [
+              "هيثم",
+              "الهيثم"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot3_q2",
+          "question": "مؤسس علم الجبر الذي أُخذت من اسمه كلمة «الخوارزميات»:",
+          "options": [
+            "خوارزمي",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "محمد بن موسى الخوارزمي مؤلف «المختصر في حساب الجبر والمقابلة».",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "خوارزمي",
+            "tiles": [
+              "ن",
+              "ي",
+              "م",
+              "ز",
+              "ر",
+              "ا",
+              "و",
+              "خ",
+              "ب"
+            ],
+            "acceptedAnswers": [
+              "خوارزمي",
+              "الخوارزمي"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot3_q3",
+          "question": "الطبيب الأندلسي الملقب بأبي الجراحة الحديثة ومصمم 200 أداة جراحية:",
+          "options": [
+            "زهراوي",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أبو القاسم الزهراوي القرطبي صاحب موسوعة «التصريف».",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "زهراوي",
+            "tiles": [
+              "ن",
+              "ي",
+              "و",
+              "ا",
+              "ر",
+              "ه",
+              "ز",
+              "م"
+            ],
+            "acceptedAnswers": [
+              "زهراوي",
+              "الزهراوي"
+            ]
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "ot3_q4",
+          "question": "المؤرخ المغاربي مؤسس علم الاجتماع وصاحب «المقدمة» (ابن ...):",
+          "options": [
+            "خلدون",
+            "خيار بديل 1",
+            "خيار بديل 2",
+            "خيار بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "عبد الرحمن بن خلدون صاحب المقدمة الشهيرة في العمران البشري والتاريخ.",
+          "questionType": "letter_tiles",
+          "puzzlePayload": {
+            "targetWord": "خلدون",
+            "tiles": [
+              "ر",
+              "ن",
+              "و",
+              "د",
+              "ل",
+              "خ",
+              "س"
+            ],
+            "acceptedAnswers": [
+              "خلدون"
+            ]
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_seq_1",
+      "index": 10,
+      "title": "رتّب الآيات المباركات",
+      "subtitle": "أعد ترتيب مقاطع الآيات الكريمة بتدبر",
+      "primaryMode": "sequence_order",
+      "rewardDinars": 30,
+      "icon": "format_list_numbered_rtl",
+      "questions": [
+        {
+          "id": "os1_q1",
+          "question": "رتّب مقاطع أول ما نزل من القرآن الكريم:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "كانت هذه الآيات أول نور نزل على قلب النبي ﷺ في غار حراء معلناً شرف العلم.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "اقْرَأْ بِاسْمِ رَبِّكَ",
+              "الَّذِي خَلَقَ",
+              "خَلَقَ الْإِنسَانَ",
+              "مِنْ عَلَقٍ"
+            ],
+            "reference": "سورة العلق: 1-2"
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "os1_q2",
+          "question": "رتّب مقاطع سورة العصر التي قال الشافعي لو ما أنزل الله حجة غيرها لكفتهم:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "تجمع سورة العصر أسباب النجاة الأربعة: الإيمان والعمل الصالح والتواصي بالحق والصبر.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "وَالْعَصْرِ",
+              "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
+              "إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ",
+              "وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ"
+            ],
+            "reference": "سورة العصر: 1-3"
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "os1_q3",
+          "question": "رتّب مقاطع آية البشارة والتيسير في سورة الشرح:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "قال العلماء: لن يغلب عسرٌ يسرين؛ لأن العسر معرّف واليسر منكّر فتعدد اليسر.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "فَإِنَّ مَعَ الْعُسْرِ",
+              "يُسْرًا",
+              "إِنَّ مَعَ الْعُسْرِ",
+              "يُسْرًا"
+            ],
+            "reference": "سورة الشرح: 5-6"
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_seq_2",
+      "index": 11,
+      "title": "رتّب جوامع الكلم النبوية",
+      "subtitle": "أحاديث نبوية صحيحة من الصحيحين",
+      "primaryMode": "sequence_order",
+      "rewardDinars": 30,
+      "icon": "auto_stories",
+      "questions": [
+        {
+          "id": "os2_q1",
+          "question": "رتّب مقاطع الحديث الأول في صحيح البخاري:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "حديث النية أصل عظيم من أصول الإسلام ومدار قبول الأعمال الصالحة.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "إِنَّمَا الْأَعْمَالُ",
+              "بِالنِّيَّاتِ",
+              "وَإِنَّمَا لِكُلِّ امْرِئٍ",
+              "مَا نَوَى"
+            ],
+            "reference": "متفق عليه (البخاري ومسلم)"
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "os2_q2",
+          "question": "رتّب مقاطع الحديث النبوي في فضل تعلم القرآن:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أعظم الخيرية في الأمة لأهل القرآن تعلماً وعملاً وتعليماً.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "خَيْرُكُمْ",
+              "مَنْ تَعَلَّمَ",
+              "الْقُرْآنَ",
+              "وَعَلَّمَهُ"
+            ],
+            "reference": "رواه البخاري عن عثمان رضي الله عنه"
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "os2_q3",
+          "question": "رتّب مقاطع الحديث النبوي في أخوة الإيمان:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "تمام الإيمان يثمر سلامة الصدر ومحبة الخير للمسلمين جميعاً.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "لَا يُؤْمِنُ أَحَدُكُمْ",
+              "حَتَّى يُحِبَّ",
+              "لِأَخِيهِ",
+              "مَا يُحِبُّ لِنَفْسِهِ"
+            ],
+            "reference": "متفق عليه عن أنس بن مالك رضي الله عنه"
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_seq_3",
+      "index": 12,
+      "title": "رتّب المحطات الزمنية",
+      "subtitle": "تسلسل أركان التاريخ الإسلامي الراشد",
+      "primaryMode": "sequence_order",
+      "rewardDinars": 30,
+      "icon": "timeline",
+      "questions": [
+        {
+          "id": "os3_q1",
+          "question": "رتّب الخلفاء الراشدين الأربعة بحسب توليهم الخلافة:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "دامت الخلافة الراشدة ثلاثين عاماً كما أخبر النبي ﷺ في الحديث الصحيح.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "أبو بكر الصديق رضي الله عنه",
+              "عمر بن الخطاب رضي الله عنه",
+              "عثمان بن عفان رضي الله عنه",
+              "علي بن أبي طالب رضي الله عنه"
+            ],
+            "reference": "الخلافة الراشدة (11–40 هـ)"
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "os3_q2",
+          "question": "رتّب الغزوات النبوية الكبرى من الأقدم إلى الأحدث:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "يُظهر التسلسل الزمني تدرج بناء الدولة الإسلامية حتى الفتح الأعظم.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "غزوة بدر الكبرى (2 هـ)",
+              "غزوة أحد (3 هـ)",
+              "غزوة الأحزاب / الخندق (5 هـ)",
+              "فتح مكة الأعظم (8 هـ)"
+            ],
+            "reference": "تسلسل السيرة المدنية"
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "os3_q3",
+          "question": "رتّب الفتوحات الكبرى في الخلافة الراشدة زمنياً:",
+          "options": [
+            "الترتيب الصحيح",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "شهدت عقود الخلافة الراشدة اتساعاً حضارياً وعمرانياً مذهلاً.",
+          "questionType": "sequence_order",
+          "puzzlePayload": {
+            "segments": [
+              "معركة اليرموك والقادسية (15 هـ)",
+              "فتح بيت المقدس سلماً (16 هـ)",
+              "فتح مصر وتأسيس الفسطاط (19–21 هـ)",
+              "معركة ذات الصواري البحرية (34 هـ)"
+            ],
+            "reference": "خط زمني للفتوحات الراشدة"
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_pairs_1",
+      "index": 13,
+      "title": "وصل الصحابي بلقبه",
+      "subtitle": "ألقاب شرف منحها النبي ﷺ لأصحابه",
+      "primaryMode": "match_pairs",
+      "rewardDinars": 25,
+      "icon": "compare_arrows",
+      "questions": [
+        {
+          "id": "op1_q1",
+          "question": "صِل كل صحابي جليل بلقبه النبوي الشهير:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "نال هؤلاء الصحابة أوسمة شرف خالدة بشهادة النبي ﷺ.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "أبو عبيدة بن الجراح",
+                "right": "أمين هذه الأمة"
+              },
+              {
+                "id": "p2",
+                "left": "حمزة بن عبد المطلب",
+                "right": "أسد الله وسيد الشهداء"
+              },
+              {
+                "id": "p3",
+                "left": "الزبير بن العوام",
+                "right": "حواري رسول الله ﷺ"
+              },
+              {
+                "id": "p4",
+                "left": "خالد بن الوليد",
+                "right": "سيف الله المسلول"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "op1_q2",
+          "question": "صِل كل صحابي جليل بصفة تميّز بها:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "كان لكل صحابي دور مبارك في خدمة الرسالة ونقل العلم.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "عثمان بن عفان",
+                "right": "ذو النورين"
+              },
+              {
+                "id": "p2",
+                "left": "جعفر بن أبي طالب",
+                "right": "ذو الجناحين"
+              },
+              {
+                "id": "p3",
+                "left": "حذيفة بن اليمان",
+                "right": "صاحب سرّ النبي ﷺ"
+              },
+              {
+                "id": "p4",
+                "left": "أنس بن مالك",
+                "right": "خادم رسول الله عشر سنين"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "op1_q3",
+          "question": "صِل كل صحابي بدوره العلمي والقيادي:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "توزّعت التخصصات العلمية بين الصحابة بتوجيه نبوي حكيم.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "زيد بن ثابت",
+                "right": "كاتب الوحي ورئيس لجنة جمع القرآن"
+              },
+              {
+                "id": "p2",
+                "left": "معاذ بن جبل",
+                "right": "أعلم الأمة بالحلال والحرام"
+              },
+              {
+                "id": "p3",
+                "left": "أبيّ بن كعب",
+                "right": "أقرأ الأمة لكتاب الله"
+              },
+              {
+                "id": "p4",
+                "left": "عبد الله بن عباس",
+                "right": "حبر الأمة وترجمان القرآن"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_pairs_2",
+      "index": 14,
+      "title": "وصل النبي بمعجزته",
+      "subtitle": "آيات الله البينات التي أيّد بها رسله الكرام",
+      "primaryMode": "match_pairs",
+      "rewardDinars": 25,
+      "icon": "auto_fix_high",
+      "questions": [
+        {
+          "id": "op2_q1",
+          "question": "صِل كل نبي كريم بالآية التي أيّده الله بها:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "أيّد الله أنبياءه بالآيات البينات إقامةً للحجة على أقوامهم.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "موسى عليه السلام",
+                "right": "العصا وفلق البحر"
+              },
+              {
+                "id": "p2",
+                "left": "صالح عليه السلام",
+                "right": "الناقة آيةً لقوم ثمود"
+              },
+              {
+                "id": "p3",
+                "left": "إبراهيم عليه السلام",
+                "right": "برد النار وسلامها عليه"
+              },
+              {
+                "id": "p4",
+                "left": "سليمان عليه السلام",
+                "right": "تسخير الريح ومنطق الطير"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "op2_q2",
+          "question": "صِل كل نبي كريم بالوصف القرآني له:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "قصص الأنبياء في القرآن مدرسة للثبات والإيمان وحسن التوكل.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "إبراهيم عليه السلام",
+                "right": "خليل الرحمن"
+              },
+              {
+                "id": "p2",
+                "left": "موسى عليه السلام",
+                "right": "كليم الله"
+              },
+              {
+                "id": "p3",
+                "left": "يوسف عليه السلام",
+                "right": "الصديق العفيف الأمين"
+              },
+              {
+                "id": "p4",
+                "left": "أيوب عليه السلام",
+                "right": "ضرب المثل في الصبر الجميل"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "op2_q3",
+          "question": "صِل كل كتاب سماوي بالنبي الذي أُنزل عليه:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "الإيمان بالكتب السماوية المنزلة من أركان الإيمان الستة.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "القرآن الكريم",
+                "right": "محمد ﷺ خاتم النبيين"
+              },
+              {
+                "id": "p2",
+                "left": "التوراة",
+                "right": "موسى عليه السلام"
+              },
+              {
+                "id": "p3",
+                "left": "الإنجيل",
+                "right": "عيسى عليه السلام"
+              },
+              {
+                "id": "p4",
+                "left": "الزبور",
+                "right": "داود عليه السلام"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_pairs_3",
+      "index": 15,
+      "title": "وصل الحاضرة بمؤسسها",
+      "subtitle": "مدن إسلامية عريقة بناها الفاتحون",
+      "primaryMode": "match_pairs",
+      "rewardDinars": 30,
+      "icon": "location_city",
+      "questions": [
+        {
+          "id": "op3_q1",
+          "question": "صِل كل مدينة إسلامية تاريخية بمؤسسها:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "لم يكن الفتح الإسلامي مجرد نصر عسكري بل بناء مدن ومساجد وجامعات.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "الفسطاط (مصر)",
+                "right": "عمرو بن العاص"
+              },
+              {
+                "id": "p2",
+                "left": "القيروان (تونس)",
+                "right": "عقبة بن نافع"
+              },
+              {
+                "id": "p3",
+                "left": "الكوفة (العراق)",
+                "right": "سعد بن أبي وقاص"
+              },
+              {
+                "id": "p4",
+                "left": "البصرة (العراق)",
+                "right": "عتبة بن غزوان"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "op3_q2",
+          "question": "صِل كل صرح معماري بمدينته التاريخية:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "تشهد العمارة الإسلامية على التناغم البديع بين الجمال والوظيفة والهوية.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "جامع قرطبة الكبير",
+                "right": "قرطبة بالأندلس"
+              },
+              {
+                "id": "p2",
+                "left": "جامع الزيتونة المعمور",
+                "right": "تونس"
+              },
+              {
+                "id": "p3",
+                "left": "الجامع الأموي الكبير",
+                "right": "دمشق"
+              },
+              {
+                "id": "p4",
+                "left": "قصر الحمراء",
+                "right": "غرناطة بالأندلس"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "op3_q3",
+          "question": "صِل كل عالم جليل بمؤلفه الخالد:",
+          "options": [
+            "جميع الأزواج متطابقة",
+            "بديل 1",
+            "بديل 2",
+            "بديل 3"
+          ],
+          "correct": 0,
+          "explanation": "ترك علماء الأمة مكتبة إنسانية ثرية جمعت بين الوحي والعقل.",
+          "questionType": "match_pairs",
+          "puzzlePayload": {
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "الإمام ابن كثير",
+                "right": "البداية والنهاية وتفسير القرآن العظيم"
+              },
+              {
+                "id": "p2",
+                "left": "الإمام النووي",
+                "right": "رياض الصالحين والأربعون النووية"
+              },
+              {
+                "id": "p3",
+                "left": "الإمام الشاطبي",
+                "right": "الموافقات في مقاصد الشريعة"
+              },
+              {
+                "id": "p4",
+                "left": "الشريف الإدريسي",
+                "right": "نزهة المشتاق في اختراق الآفاق"
+              }
+            ],
+            "timeLimitSeconds": 35
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_tf_1",
+      "index": 16,
+      "title": "صح أم خطأ: حقائق قرآنية",
+      "subtitle": "اختبر سرعتك ودقتك في علوم القرآن",
+      "primaryMode": "true_false_swipe",
+      "rewardDinars": 20,
+      "icon": "swipe",
+      "questions": [
+        {
+          "id": "otf1_q1",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ تبدأ بالفاتحة وتنتهي بسورة الناس، وعدد أجزائه ثلاثون جزءاً.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "عدد سور القرآن الكريم مائة وأربع عشرة (114) سورة.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ تبدأ بالفاتحة وتنتهي بسورة الناس، وعدد أجزائه ثلاثون جزءاً."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf1_q2",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 1,
+          "explanation": "خطأ؛ بل سورة التوبة لا تبدأ بالبسملة، بينما وردت البسملة مرتين في سورة النمل.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "سورة التوبة هي السورة الوحيدة التي تبدأ بالبسملة مرتين.",
+            "isTrue": false,
+            "correctionNote": "خطأ؛ بل سورة التوبة لا تبدأ بالبسملة، بينما وردت البسملة مرتين في سورة النمل."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf1_q3",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ وهي الآية رقم 282 من سورة البقرة وفيها توثيق الحقوق والعدل المالي.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "أطول آية في القرآن الكريم هي آية الدَّين في سورة البقرة.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ وهي الآية رقم 282 من سورة البقرة وفيها توثيق الحقوق والعدل المالي."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf1_q4",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 1,
+          "explanation": "خطأ؛ بل ورد هذا الوصف في سورة يس، أما سورة الإخلاص فتعدل ثلث القرآن.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "تُلقّب سورة الإخلاص بـ «قلب القرآن» في المصادر الشرعية.",
+            "isTrue": false,
+            "correctionNote": "خطأ؛ بل ورد هذا الوصف في سورة يس، أما سورة الإخلاص فتعدل ثلث القرآن."
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_tf_2",
+      "index": 17,
+      "title": "صح أم خطأ: السيرة والصحابة",
+      "subtitle": "ميّز الحقيقة الثابتة من المعلومة المغلوطة",
+      "primaryMode": "true_false_swipe",
+      "rewardDinars": 20,
+      "icon": "fact_check",
+      "questions": [
+        {
+          "id": "otf2_q1",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ وُلد ﷺ يوم الاثنين من شهر ربيع الأول في عام الفيل.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "وُلد النبي محمد ﷺ في عام الفيل بمكة المكرمة.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ وُلد ﷺ يوم الاثنين من شهر ربيع الأول في عام الفيل."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf2_q2",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ مكث في مكة ثلاث عشرة سنة بعد البعثة وعشر سنوات في المدينة المنورة.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "استمرت إقامة النبي ﷺ في المدينة المنورة بعد الهجرة عشر سنوات.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ مكث في مكة ثلاث عشرة سنة بعد البعثة وعشر سنوات في المدينة المنورة."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf2_q3",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 1,
+          "explanation": "خطأ؛ بل كانوا خمسين رامياً وضعهم النبي ﷺ فوق جبل الرماة لحماية ظهر الجيش.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "كان عدد الرماة الذين أمّر عليهم النبي ﷺ عبد الله بن جبير في أحد مائتي رامٍ.",
+            "isTrue": false,
+            "correctionNote": "خطأ؛ بل كانوا خمسين رامياً وضعهم النبي ﷺ فوق جبل الرماة لحماية ظهر الجيش."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf2_q4",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ أرسله النبي ﷺ بعد بيعة العقبة الأولى ليعلم الأنصار القرآن والإسلام.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "أول سفير في الإسلام أرسله النبي ﷺ إلى المدينة هو مصعب بن عمير رضي الله عنه.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ أرسله النبي ﷺ بعد بيعة العقبة الأولى ليعلم الأنصار القرآن والإسلام."
+          },
+          "minVersionCode": 29
+        }
+      ]
+    },
+    {
+      "id": "oasis_tf_3",
+      "index": 18,
+      "title": "صح أم خطأ: تصحيح الشائعات التاريخية",
+      "subtitle": "كشف الحقائق التاريخية الموثقة بالأدلة",
+      "primaryMode": "true_false_swipe",
+      "rewardDinars": 25,
+      "icon": "verified",
+      "questions": [
+        {
+          "id": "otf3_q1",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ فنقلوا صناعة الورق عالي الجودة لأوروبا فأسهمت في نهضة الكتب والطباعة.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "أسس المسلمون في شاطبة الأندلسية أولى مصانع الورق في أوروبا.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ فنقلوا صناعة الورق عالي الجودة لأوروبا فأسهمت في نهضة الكتب والطباعة."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf3_q2",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 1,
+          "explanation": "خطأ شائع باطل تاريخياً؛ فقد اندثرت المكتبة قبل الإسلام بقرون ولم تذكر المصادر المعاصرة هذه القصة.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "أحرق المسلمون مكتبة الإسكندرية عند فتح مصر سنة 21 هـ.",
+            "isTrue": false,
+            "correctionNote": "خطأ شائع باطل تاريخياً؛ فقد اندثرت المكتبة قبل الإسلام بقرون ولم تذكر المصادر المعاصرة هذه القصة."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf3_q3",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ أُسست سنة 245 هـ (859 م) وتخرج منها كبار العلماء شرقاً وغرباً.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "تُعد جامعة القرويين بفاس التي أسستها فاطمة الفهرية أقدم جامعة مستمرة في العالم.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ أُسست سنة 245 هـ (859 م) وتخرج منها كبار العلماء شرقاً وغرباً."
+          },
+          "minVersionCode": 29
+        },
+        {
+          "id": "otf3_q4",
+          "question": "تحقّق من صحة المعلومة التالية:",
+          "options": [
+            "صحيح",
+            "خطأ",
+            "غير مؤكد",
+            "لا شيء"
+          ],
+          "correct": 0,
+          "explanation": "صحيح؛ وقعت في خلافة عثمان بن عفان بقيادة عبد الله بن سعد بن أبي السرح.",
+          "questionType": "true_false_swipe",
+          "puzzlePayload": {
+            "statement": "كانت معركة ذات الصواري أول انتصار بحري كبير للمسلمين في البحر المتوسط سنة 34 هـ.",
+            "isTrue": true,
+            "correctionNote": "صحيح؛ وقعت في خلافة عثمان بن عفان بقيادة عبد الله بن سعد بن أبي السرح."
+          },
+          "minVersionCode": 29
+        }
+      ]
+    }
+  ]
+}

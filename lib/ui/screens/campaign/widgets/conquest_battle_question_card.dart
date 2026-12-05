@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
+import '../../../../data/services/puzzle_oasis_service.dart';
+import '../../../widgets/puzzles/puzzle_stage_dispatcher.dart';
 
-/// Renders the active battle progress bar, historical question card, 4 answer
-/// tiles, and the 1-line Quick Correction Card with «السؤال التالي ←» CTA.
+/// Renders the active battle progress bar, historical question card, polymorphic
+/// interactive puzzle OR 4-option MCQ tiles, and the 1-line Quick Correction Card.
 class ConquestBattleQuestionCard extends StatelessWidget {
   final Question question;
   final int currentIndex;
@@ -13,6 +15,7 @@ class ConquestBattleQuestionCard extends StatelessWidget {
   final bool isAnswered;
   final String? activeQuickCorrection;
   final ValueChanged<int> onSelectOption;
+  final PuzzleCompletedCallback? onPuzzleCompleted;
   final VoidCallback onNextQuestion;
 
   const ConquestBattleQuestionCard({
@@ -24,6 +27,7 @@ class ConquestBattleQuestionCard extends StatelessWidget {
     required this.isAnswered,
     required this.activeQuickCorrection,
     required this.onSelectOption,
+    this.onPuzzleCompleted,
     required this.onNextQuestion,
   });
 
@@ -48,35 +52,72 @@ class ConquestBattleQuestionCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: customTheme.surfaceCard.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: customTheme.sovereignAccent.withValues(alpha: 0.55),
+          const SizedBox(height: 12),
+          if (PuzzleStageDispatcher.canRenderInteractive(question))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: customTheme.sovereignAccent.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: customTheme.sovereignAccent.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: Text(
+                    '✨ نمط تفاعلي: ${question.questionType.arabicLabel}',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: customTheme.sovereignAccent,
+                    ),
+                  ),
+                ),
               ),
             ),
-            child: Text(
-              question.questionText,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                height: 1.55,
-                color: Color(0xFFFFF8E1),
+          if (question.questionType != QuestionType.trueFalseSwipe ||
+              !PuzzleStageDispatcher.canRenderInteractive(question)) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: customTheme.surfaceCard.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: customTheme.sovereignAccent.withValues(alpha: 0.55),
+                ),
               ),
+              child: Text(
+                question.questionText,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  height: 1.5,
+                  color: Color(0xFFFFF8E1),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          PuzzleStageDispatcher(
+            question: question,
+            isLocked: isAnswered,
+            onPuzzleCompleted: (outcome) => onPuzzleCompleted?.call(outcome),
+            onPurchaseHint: (cost, _) =>
+                PuzzleOasisService.instance.purchaseHint(cost: cost),
+            mcqFallbackBuilder: (_) => Column(
+              children: List.generate(question.options.length, (i) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _buildOptionTile(i, customTheme),
+                );
+              }),
             ),
           ),
-          const SizedBox(height: 16),
-          ...List.generate(question.options.length, (i) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _buildOptionTile(i, customTheme),
-            );
-          }),
           if (isAnswered && activeQuickCorrection != null) ...[
             const SizedBox(height: 6),
             Container(
@@ -197,6 +238,74 @@ class ConquestBattleQuestionCard extends StatelessWidget {
               const Icon(Icons.check_circle_rounded, color: Color(0xFF4ADE80))
             else if (isAnswered && isSelected)
               const Icon(Icons.cancel_rounded, color: Color(0xFFF87171)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// شاشة الحالة الفارغة أو خطأ تحميل أسئلة مرحلة الغزوة
+class ConquestBattleEmptyState extends StatelessWidget {
+  final bool loadFailed;
+  final VoidCallback onAction;
+
+  const ConquestBattleEmptyState({
+    super.key,
+    required this.loadFailed,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final customTheme = AppCustomTheme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              loadFailed ? Icons.cloud_off_rounded : Icons.hourglass_top_rounded,
+              color: customTheme.sovereignAccent,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              loadFailed
+                  ? 'تعذر تحميل أسئلة هذه المرحلة — يرجى إعادة المحاولة'
+                  : 'قريباً ⏳ — حزمة أسئلة هذا الفصل تُجهّز للنشر عبر السحابة',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFFFFF8E1),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                key: const ValueKey('battle_empty_action_btn'),
+                onPressed: onAction,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: customTheme.sovereignAccent,
+                  foregroundColor: customTheme.onAccent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                ),
+                child: Text(
+                  loadFailed ? 'إعادة المحاولة' : 'العودة للخريطة',
+                  style: const TextStyle(
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

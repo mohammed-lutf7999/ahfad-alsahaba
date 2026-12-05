@@ -19,6 +19,7 @@ Future<void> showHomePlayerHubSheet(
   final inboxEnabled = control.isFeatureEnabled('royal_inbox');
   final diwanEnabled = control.isFeatureEnabled('diwan_chat');
   final guildsEnabled = control.isFeatureEnabled('guilds_arenas');
+  final oasisEnabled = control.isFeatureEnabled('puzzle_oasis');
   final friendsEnabled = control.isFeatureEnabled('friendships') ||
       control.isFeatureEnabled('private_chat');
 
@@ -49,6 +50,29 @@ Future<void> showHomePlayerHubSheet(
                 ),
               ),
               const SizedBox(height: 14),
+              if (oasisEnabled) ...[
+                _HubTile(
+                  tileKey: const Key('player_menu_oasis_tile'),
+                  borderColor: const Color(0xFFF59E0B).withValues(alpha: 0.55),
+                  tileColor: customTheme.deepBackground.withValues(alpha: 0.45),
+                  icon: Icons.extension_rounded,
+                  iconColor: const Color(0xFFF59E0B),
+                  title: 'واحة الألغاز والكلمات 🌴',
+                  subtitle: 'عجلة الحروف والكلمات المتقاطعة ولغز اليوم',
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 15,
+                    color: Colors.white54,
+                  ),
+                  onTap: () async {
+                    Navigator.pop(sheetCtx);
+                    SoundService().playClick();
+                    await Navigator.pushNamed(context, AppRoutes.puzzleOasis);
+                    if (context.mounted) onRefresh();
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
               _HubTile(
                 tileKey: const Key('player_menu_inbox_tile'),
                 borderColor: customTheme.sovereignAccent.withValues(alpha: 0.4),

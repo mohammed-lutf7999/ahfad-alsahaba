@@ -1,3 +1,7 @@
+import 'puzzle_payload_models.dart';
+
+export 'puzzle_payload_models.dart';
+
 class Question {
   final String id;
   final String categoryId;
@@ -8,6 +12,9 @@ class Question {
   final String? explanation;
   final String syncScope;
   final bool isVisible;
+  final QuestionType questionType;
+  final Map<String, dynamic> puzzlePayload;
+  final int minVersionCode;
 
   Question({
     required this.id,
@@ -19,7 +26,63 @@ class Question {
     this.explanation,
     this.syncScope = 'solo_only',
     this.isVisible = true,
+    this.questionType = QuestionType.mcq,
+    this.puzzlePayload = const <String, dynamic>{},
+    this.minVersionCode = 1,
   });
+
+  /// True when this item uses one of the Plan 22 interactive puzzle modes
+  /// and carries a non-empty typed payload.
+  bool get isInteractivePuzzle =>
+      questionType != QuestionType.mcq && puzzlePayload.isNotEmpty;
+
+  WordWheelPayload? get wordWheelPayload {
+    if (questionType != QuestionType.wordWheel || puzzlePayload.isEmpty) {
+      return null;
+    }
+    final parsed = WordWheelPayload.fromJson(puzzlePayload);
+    return parsed.isValid ? parsed : null;
+  }
+
+  MiniCrosswordPayload? get miniCrosswordPayload {
+    if (questionType != QuestionType.miniCrossword || puzzlePayload.isEmpty) {
+      return null;
+    }
+    final parsed = MiniCrosswordPayload.fromJson(puzzlePayload);
+    return parsed.isValid ? parsed : null;
+  }
+
+  LetterTilesPayload? get letterTilesPayload {
+    if (questionType != QuestionType.letterTiles || puzzlePayload.isEmpty) {
+      return null;
+    }
+    final parsed = LetterTilesPayload.fromJson(puzzlePayload);
+    return parsed.isValid ? parsed : null;
+  }
+
+  SequenceOrderPayload? get sequenceOrderPayload {
+    if (questionType != QuestionType.sequenceOrder || puzzlePayload.isEmpty) {
+      return null;
+    }
+    final parsed = SequenceOrderPayload.fromJson(puzzlePayload);
+    return parsed.isValid ? parsed : null;
+  }
+
+  MatchPairsPayload? get matchPairsPayload {
+    if (questionType != QuestionType.matchPairs || puzzlePayload.isEmpty) {
+      return null;
+    }
+    final parsed = MatchPairsPayload.fromJson(puzzlePayload);
+    return parsed.isValid ? parsed : null;
+  }
+
+  TrueFalseSwipePayload? get trueFalseSwipePayload {
+    if (questionType != QuestionType.trueFalseSwipe || puzzlePayload.isEmpty) {
+      return null;
+    }
+    final parsed = TrueFalseSwipePayload.fromJson(puzzlePayload);
+    return parsed.isValid ? parsed : null;
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -32,20 +95,38 @@ class Question {
       'explanation': explanation,
       'syncScope': syncScope,
       'isVisible': isVisible,
+      if (questionType != QuestionType.mcq)
+        'questionType': questionType.wireName,
+      if (puzzlePayload.isNotEmpty) 'puzzlePayload': puzzlePayload,
+      if (minVersionCode > 1) 'minVersionCode': minVersionCode,
     };
   }
 
   factory Question.fromJson(Map<String, dynamic> json) {
+    final rawPayload = json['puzzlePayload'] ?? json['puzzle_payload'];
+    final payloadMap = rawPayload is Map
+        ? Map<String, dynamic>.from(rawPayload)
+        : const <String, dynamic>{};
+    final rawOptions = json['options'];
     return Question(
-      id: json['id'],
-      categoryId: json['categoryId'],
-      levelNumber: json['levelNumber'],
-      questionText: json['questionText'],
-      options: List<String>.from(json['options']),
-      correctAnswerIndex: json['correctAnswerIndex'],
-      explanation: json['explanation'],
-      syncScope: json['syncScope'] ?? 'solo_only',
-      isVisible: json['isVisible'] ?? true,
+      id: (json['id'] ?? '').toString(),
+      categoryId: (json['categoryId'] ?? json['category_id'] ?? '').toString(),
+      levelNumber: ((json['levelNumber'] ?? json['level_number']) as num?)?.toInt() ?? 1,
+      questionText: (json['questionText'] ?? json['question_text'] ?? '').toString(),
+      options: rawOptions is List
+          ? rawOptions.map((e) => e.toString()).toList()
+          : const <String>[],
+      correctAnswerIndex:
+          ((json['correctAnswerIndex'] ?? json['correct_index']) as num?)?.toInt() ?? 0,
+      explanation: json['explanation']?.toString(),
+      syncScope: (json['syncScope'] ?? json['sync_scope'] ?? 'solo_only').toString(),
+      isVisible: json['isVisible'] as bool? ?? json['is_visible'] as bool? ?? true,
+      questionType: QuestionType.fromWire(
+        (json['questionType'] ?? json['question_type'])?.toString(),
+      ),
+      puzzlePayload: payloadMap,
+      minVersionCode:
+          ((json['minVersionCode'] ?? json['min_version_code']) as num?)?.toInt() ?? 1,
     );
   }
 
@@ -59,6 +140,9 @@ class Question {
     String? explanation,
     String? syncScope,
     bool? isVisible,
+    QuestionType? questionType,
+    Map<String, dynamic>? puzzlePayload,
+    int? minVersionCode,
   }) {
     return Question(
       id: id ?? this.id,
@@ -70,6 +154,9 @@ class Question {
       explanation: explanation ?? this.explanation,
       syncScope: syncScope ?? this.syncScope,
       isVisible: isVisible ?? this.isVisible,
+      questionType: questionType ?? this.questionType,
+      puzzlePayload: puzzlePayload ?? this.puzzlePayload,
+      minVersionCode: minVersionCode ?? this.minVersionCode,
     );
   }
 }

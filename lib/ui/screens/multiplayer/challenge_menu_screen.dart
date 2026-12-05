@@ -147,6 +147,7 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
     final dailyAllowed = control.isFeatureEnabled('daily_challenges');
     final diwanAllowed = control.isFeatureEnabled('diwan_chat');
     final guildsAllowed = control.isFeatureEnabled('guilds_arenas');
+    final oasisAllowed = control.isFeatureEnabled('puzzle_oasis');
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -217,6 +218,16 @@ class _ChallengeMenuScreenState extends State<ChallengeMenuScreen>
             subtitle: 'جولة يومية متجددة عبر السحابة والمواسم',
             color: const Color(0xFF10B981),
             onTap: _launchDailyChallenge,
+          ),
+        ],
+        if (oasisAllowed) ...[
+          const SizedBox(height: 16),
+          ChallengeModeCard(
+            icon: Icons.extension_rounded,
+            title: 'واحة الألغاز والكلمات 🌴',
+            subtitle: 'عجلة الحروف، الكلمات المتقاطعة، التوصيل ولغز اليوم',
+            color: const Color(0xFFF59E0B),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.puzzleOasis),
           ),
         ],
         const SizedBox(height: 16),

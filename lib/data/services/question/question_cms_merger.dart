@@ -24,6 +24,9 @@ class QuestionCmsMerger {
         explanation: question.explanation,
         syncScope: question.syncScope,
         isVisible: question.isVisible,
+        questionType: question.questionType,
+        puzzlePayload: question.puzzlePayload,
+        minVersionCode: question.minVersionCode,
       );
     }
 
@@ -46,6 +49,9 @@ class QuestionCmsMerger {
       explanation: question.explanation,
       syncScope: question.syncScope,
       isVisible: question.isVisible,
+      questionType: question.questionType,
+      puzzlePayload: question.puzzlePayload,
+      minVersionCode: question.minVersionCode,
     );
   }
 
@@ -60,16 +66,28 @@ class QuestionCmsMerger {
         (q['correctIndex'] as num?)?.toInt() ??
         (q['correct_index'] as num?)?.toInt() ??
         0;
+    final rawPayload = q['puzzlePayload'] ?? q['puzzle_payload'];
+    final payloadMap = rawPayload is Map
+        ? Map<String, dynamic>.from(rawPayload)
+        : const <String, dynamic>{};
     final baseQuestion = Question(
       id: (q['id'] ?? '').toString(),
       categoryId: categoryId,
       levelNumber: levelNumber,
-      questionText: (q['question'] ?? '').toString(),
+      questionText: (q['question'] ?? q['questionText'] ?? '').toString(),
       options: originalOptions,
       correctAnswerIndex: originalCorrectIndex,
       explanation: q['explanation']?.toString(),
-      syncScope: 'all_with_fallback',
+      syncScope: (q['syncScope'] ?? q['sync_scope'] ?? 'all_with_fallback')
+          .toString(),
       isVisible: true,
+      questionType: QuestionType.fromWire(
+        (q['questionType'] ?? q['question_type'])?.toString(),
+      ),
+      puzzlePayload: payloadMap,
+      minVersionCode:
+          ((q['minVersionCode'] ?? q['min_version_code']) as num?)?.toInt() ??
+              1,
     );
     return withOptionRandom(baseQuestion, optionRandom);
   }
@@ -128,6 +146,9 @@ class QuestionCmsMerger {
       explanation: q.explanation,
       syncScope: q.syncScope,
       isVisible: q.isVisible,
+      questionType: QuestionType.fromWire(q.questionType),
+      puzzlePayload: q.puzzlePayload,
+      minVersionCode: q.minVersionCode,
     );
     return withOptionRandom(base, optionRandom);
   }

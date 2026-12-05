@@ -86,6 +86,10 @@ class AppFeatureFlags {
   final bool privateChat;
   final bool privateChatFreeText;
 
+  // 2 new Plan 22 flags (Multi-Mode Puzzle Engine & Islamic Word Oasis):
+  final bool puzzleOasis;
+  final bool multiModePuzzles;
+
   final Map<String, bool> rawFlags;
 
   const AppFeatureFlags({
@@ -113,6 +117,8 @@ class AppFeatureFlags {
     this.guildChat = true,
     this.privateChat = true,
     this.privateChatFreeText = true,
+    this.puzzleOasis = true,
+    this.multiModePuzzles = true,
     this.rawFlags = const {
       'online_multiplayer': true,
       'ghost_matches': true,
@@ -138,6 +144,8 @@ class AppFeatureFlags {
       'guild_chat': true,
       'private_chat': true,
       'private_chat_free_text': true,
+      'puzzle_oasis': true,
+      'multi_mode_puzzles': true,
     },
   });
 
@@ -181,6 +189,8 @@ class AppFeatureFlags {
       guildChat: mergedRaw['guild_chat'] ?? true,
       privateChat: mergedRaw['private_chat'] ?? true,
       privateChatFreeText: mergedRaw['private_chat_free_text'] ?? true,
+      puzzleOasis: mergedRaw['puzzle_oasis'] ?? true,
+      multiModePuzzles: mergedRaw['multi_mode_puzzles'] ?? true,
       rawFlags: mergedRaw,
     );
   }
@@ -235,6 +245,10 @@ class AppFeatureFlags {
         return privateChat;
       case 'private_chat_free_text':
         return privateChatFreeText;
+      case 'puzzle_oasis':
+        return puzzleOasis;
+      case 'multi_mode_puzzles':
+        return multiModePuzzles;
       default:
         return rawFlags[key] ?? defaultValue;
     }
@@ -266,5 +280,7 @@ class AppFeatureFlags {
         'guild_chat': guildChat,
         'private_chat': privateChat,
         'private_chat_free_text': privateChatFreeText,
+        'puzzle_oasis': puzzleOasis,
+        'multi_mode_puzzles': multiModePuzzles,
       };
 }

@@ -445,7 +445,27 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Move to next question
+  /// Records completion of a Plan 22 interactive puzzle inside solo [QuizScreen].
+  void answerInteractivePuzzle(bool isCorrect) {
+    if (_isAnswered) return;
+    _isAnswered = true;
+    final q = currentQuestion;
+    if (q != null) {
+      _selectedAnswerIndex = isCorrect ? q.correctAnswerIndex : -1;
+      if (isCorrect) {
+        _correctAnswers++;
+        _score += AppConstants.correctAnswerPoints;
+      } else {
+        _lives--;
+      }
+      _userAnswers.add({
+        'question': q,
+        'selectedOptionIndex': _selectedAnswerIndex,
+        'isCorrect': isCorrect,
+      });
+    }
+    notifyListeners();
+  }
   bool nextQuestion() {
     if (_currentQuestionIndex < _currentQuestions.length - 1) {
       _currentQuestionIndex++;

@@ -63,9 +63,16 @@ ALWAYS structure Library content hierarchically using `sub_sections` so players 
   `castle_rounded`, `emoji_events_rounded`.
 - **Limits:** `title >= 2` chars, `content >= 3` chars, max `500` total items per file, zero duplicate IDs.
 
-## 2. Quiz Question JSON Packs (`Migration 023/024`)
+## 2. Quiz & Interactive Multi-Mode Puzzle JSON Packs (`Migration 023/024/028a`)
 - Format: `{ "categoryId", "categoryName", "description", "colorHex", "iconName", "totalLevels", "questionsPerLevel", "levelDrawMode": "fixed"|"rotating_pool", "levels": { "1": [ ... ] } }`.
-- Question fields: `id` (`^[a-zA-Z0-9_-]{3,80}$`), `question` (`>=3`), `options` (`4` non-empty strings), `correct` (`0..3`), `explanation` (non-empty).
+- Base MCQ Question fields: `id` (`^[a-zA-Z0-9_-]{3,80}$`), `question` (`>=3`), `options` (`4` non-empty strings — ALWAYS retain as safe remote fallback!), `correct` (`0..3`), `explanation` (non-empty).
+- **Optional Interactive Puzzle Extension (`v1.5.0+29` / `028a`):** Add `questionType`, `puzzlePayload`, and `minVersionCode: 29` to turn any solo or Conquest Map question into an interactive puzzle:
+  1. `word_wheel`: `{"targetWord": "حراء", "wheelLetters": ["ح","ر","ا","ء","ن","م"], "acceptedAnswers": ["حراء"], "bonusWords": ["حر"]}` — target MUST be formable from `wheelLetters`.
+  2. `mini_crossword`: `{"rows": 5, "cols": 5, "entries": [{"id": "e1", "word": "بدر", "clue": "...", "row": 0, "col": 0, "isAcross": true}]}` — every intersection `(r, c)` MUST match after Arabic normalization.
+  3. `letter_tiles`: `{"targetWord": "بلال", "tiles": ["ل","م","ب","ا","ل","س"], "acceptedAnswers": ["بلال"]}` — target MUST be formable from `tiles`.
+  4. `sequence_order`: `{"segments": ["مقطع 1", "مقطع 2", "مقطع 3", "مقطع 4"], "reference": "سورة / مصدر"}` — `>= 3` segments in exact correct order (UI shuffles automatically).
+  5. `match_pairs`: `{"pairs": [{"id": "p1", "left": "العنصر", "right": "المقابل"}], "timeLimitSeconds": 30}` — `>= 3` pairs.
+  6. `true_false_swipe`: `{"statement": "العبارة...", "isTrue": true, "correctionNote": "التصحيح..."}`.
 
 ## 3. Scholarship & Content Quality Standards
 - Rely strictly on authentic Islamic & historical sources (البخاري، مسلم، السنن الصحيحة، السيرة النبوية لابن هشام، البداية والنهاية، سير أعلام النبلاء، الرحيق المختوم).

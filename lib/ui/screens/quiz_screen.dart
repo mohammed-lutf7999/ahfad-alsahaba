@@ -13,6 +13,7 @@ import '../../logic/game_controller.dart';
 import '../../logic/timer_controller.dart';
 import '../dialogs/app_dialogs.dart';
 import '../widgets/historical_insight_sheet.dart';
+import '../widgets/puzzles/puzzle_contracts.dart';
 import 'quiz/widgets/quiz_dialogs_and_states.dart';
 import 'quiz/widgets/quiz_header.dart';
 import 'quiz/widgets/quiz_lifelines_dock.dart';
@@ -111,17 +112,26 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
   }
 
   void _handleAnswer(int selectedIndex) {
+    final isCorrect =
+        selectedIndex == _gameController.currentQuestion?.correctAnswerIndex;
+    _commitResolution(isCorrect: isCorrect, selectedIndex: selectedIndex);
+  }
+
+  void _handlePuzzleOutcome(PuzzleOutcome outcome) {
+    _commitResolution(isCorrect: outcome.isCorrect, isInteractivePuzzle: true);
+  }
+
+  void _commitResolution({
+    required bool isCorrect,
+    int? selectedIndex,
+    bool isInteractivePuzzle = false,
+  }) {
     if (_gameController.isAnswered) return;
     _timerController.stopTimer();
     SoundService().stopTimerTick();
 
-    final isCorrect =
-        selectedIndex == _gameController.currentQuestion?.correctAnswerIndex;
-
     unawaited(
-      isCorrect
-          ? HapticService.instance.correct()
-          : HapticService.instance.wrong(),
+      isCorrect ? HapticService.instance.correct() : HapticService.instance.wrong(),
     );
 
     if (isCorrect) {
@@ -142,7 +152,13 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
     }
 
     final prevLives = _gameController.lives;
-    setState(() => _gameController.answerQuestion(selectedIndex));
+    setState(() {
+      if (isInteractivePuzzle) {
+        _gameController.answerInteractivePuzzle(isCorrect);
+      } else {
+        _gameController.answerQuestion(selectedIndex ?? -1);
+      }
+    });
 
     final answeredQ = _gameController.currentQuestion;
     if (answeredQ != null &&
@@ -357,6 +373,7 @@ class _QuizScreenState extends State<QuizScreen> with TickerProviderStateMixin {
                     fadeAnimation: _fadeAnimation,
                     slideAnimation: _slideAnimation,
                     onSelectOption: _handleAnswer,
+                    onPuzzleCompleted: _handlePuzzleOutcome,
                   ),
                 ),
                 QuizLifelinesDock(

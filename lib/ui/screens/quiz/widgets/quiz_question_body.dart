@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_custom_theme.dart';
 import '../../../../data/models/question_model.dart';
+import '../../../../data/services/puzzle_oasis_service.dart';
 import '../../../widgets/option_button.dart';
+import '../../../widgets/puzzles/puzzle_stage_dispatcher.dart';
 import '../../../widgets/question_card.dart';
 
 class QuizQuestionBody extends StatelessWidget {
@@ -14,6 +16,7 @@ class QuizQuestionBody extends StatelessWidget {
   final Animation<double> fadeAnimation;
   final Animation<Offset> slideAnimation;
   final ValueChanged<int> onSelectOption;
+  final PuzzleCompletedCallback? onPuzzleCompleted;
 
   const QuizQuestionBody({
     super.key,
@@ -26,6 +29,7 @@ class QuizQuestionBody extends StatelessWidget {
     required this.fadeAnimation,
     required this.slideAnimation,
     required this.onSelectOption,
+    this.onPuzzleCompleted,
   });
 
   @override
@@ -86,22 +90,31 @@ class QuizQuestionBody extends StatelessWidget {
                 ),
               if (!(isAnswered && question.explanation != null))
                 const SizedBox(height: 8),
-              ...List.generate(question.options.length, (index) {
-                if (hiddenOptionIndices.contains(index)) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: OptionButton(
-                    text: question.options[index],
-                    index: index,
-                    isSelected: selectedAnswerIndex == index,
-                    isCorrect: index == question.correctAnswerIndex,
-                    isAnswered: isAnswered,
-                    onTap: () => onSelectOption(index),
-                  ),
-                );
-              }),
+              PuzzleStageDispatcher(
+                question: question,
+                isLocked: isAnswered,
+                onPuzzleCompleted: (o) => onPuzzleCompleted?.call(o),
+                onPurchaseHint: (cost, _) =>
+                    PuzzleOasisService.instance.purchaseHint(cost: cost),
+                mcqFallbackBuilder: (_) => Column(
+                  children: List.generate(question.options.length, (index) {
+                    if (hiddenOptionIndices.contains(index)) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: OptionButton(
+                        text: question.options[index],
+                        index: index,
+                        isSelected: selectedAnswerIndex == index,
+                        isCorrect: index == question.correctAnswerIndex,
+                        isAnswered: isAnswered,
+                        onTap: () => onSelectOption(index),
+                      ),
+                    );
+                  }),
+                ),
+              ),
               const SizedBox(height: 20),
             ],
           ),
