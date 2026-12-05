@@ -211,4 +211,23 @@ class FloatingZikrService {
       return false;
     }
   }
+
+  /// Self-heals the native Android AlarmManager trigger if an OEM battery manager
+  /// cleared it, and cancels it cleanly if admin disabled `floating_zikr_capsule`.
+  Future<bool> ensureSystemOverlayArmed() async {
+    if (!isAndroidOverlaySupported) return false;
+    final adminAllowed =
+        AppControlService.instance.isFeatureEnabled('floating_zikr_capsule');
+    try {
+      return await _overlayChannel.invokeMethod<bool>('ensureArmed', {
+            'adminAllowed': adminAllowed,
+          }) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } catch (e) {
+      debugPrint('FloatingZikrService ensureArmed notice: $e');
+      return false;
+    }
+  }
 }

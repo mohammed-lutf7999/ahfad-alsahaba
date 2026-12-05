@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
-
+  
 import '../../core/app_routes.dart';
 import '../local/shared_prefs_service.dart';
 
@@ -31,6 +31,8 @@ class NotificationService {
     AppRoutes.conquestMap,
   };
 
+  static const String androidSmallIcon = 'ic_stat_notification';
+  static const Set<int> expectedScheduledIds = {101, 102, 103, 104, 105};
   static const String _channelId = 'quiz_notifications_v4';
   static const String _channelName = 'أذكار وتحديات أحفاد الصحابة';
   static const String _channelDescription =
@@ -123,7 +125,7 @@ class NotificationService {
         tz.getLocation('UTC');
   }
 
-  static Future<void> _initInternal() async {
+  static Future<void> _initInternal({bool runSchedule = true}) async {
     try {
       tz_data.initializeTimeZones();
       try {
@@ -133,7 +135,7 @@ class NotificationService {
         tz.setLocalLocation(tz.getLocation('UTC'));
       }
 
-      const androidSettings = AndroidInitializationSettings('launcher_icon');
+      const androidSettings = AndroidInitializationSettings(androidSmallIcon);
       const iosSettings = DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,
@@ -144,10 +146,14 @@ class NotificationService {
         iOS: iosSettings,
       );
 
-      await _notifications.initialize(
+      final initialized = await _notifications.initialize(
         initSettings,
         onDidReceiveNotificationResponse: _onNotificationTap,
       );
+      if (initialized == false) {
+        debugPrint('CRITICAL: NotificationService plugin initialize returned false');
+        return;
+      }
 
       final launchDetails =
           await _notifications.getNotificationAppLaunchDetails();
@@ -158,9 +164,12 @@ class NotificationService {
 
       await _createNotificationChannel();
       await _requestPermissions();
-      await scheduleDailyNotifications();
-
       _isInitialized = true;
+
+      if (runSchedule) {
+        await scheduleDailyNotifications();
+      }
+
       debugPrint('NotificationService Initialized Successfully ✅');
     } catch (e) {
       debugPrint('CRITICAL: NotificationService init failed: $e');
@@ -183,28 +192,41 @@ class NotificationService {
         ?.createNotificationChannel(channel);
   }
 
-  static Future<void> _requestPermissions() async {
+  static Future<bool> ensurePermissionsGranted() async {
     try {
       final androidPlugin = _notifications
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
       if (androidPlugin != null) {
-        await androidPlugin.requestNotificationsPermission();
+        final alreadyEnabled =
+            await androidPlugin.areNotificationsEnabled() ?? false;
+        if (alreadyEnabled) return true;
+        final requested =
+            await androidPlugin.requestNotificationsPermission() ?? false;
+        return requested ||
+            (await androidPlugin.areNotificationsEnabled() ?? false);
       }
 
       final iosPlugin = _notifications
           .resolvePlatformSpecificImplementation<
               IOSFlutterLocalNotificationsPlugin>();
       if (iosPlugin != null) {
-        await iosPlugin.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
+        return await iosPlugin.requestPermissions(
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            false;
       }
+      return true;
     } catch (e) {
-      debugPrint('Permission error: $e');
+      debugPrint('Permission check/request error: $e');
+      return false;
     }
+  }
+
+  static Future<void> _requestPermissions() async {
+    await ensurePermissionsGranted();
   }
 
   static void configureNavigation(GlobalKey<NavigatorState> navigatorKey) {
@@ -282,7 +304,7 @@ class NotificationService {
             channelDescription: _channelDescription,
             importance: Importance.max,
             priority: Priority.high,
-            icon: 'launcher_icon',
+            icon: androidSmallIcon,
             styleInformation: BigTextStyleInformation(body),
           ),
           iOS: const DarwinNotificationDetails(),
@@ -294,19 +316,53 @@ class NotificationService {
     }
   }
 
-  static Future<void> scheduleDailyNotifications({bool force = false}) async {
+  static Future<bool> _hasAllExpectedPendingAlarms() async {
+    try {
+      final pending = await _notifications.pendingNotificationRequests();
+      final pendingIds = pending.map((r) => r.id).toSet();
+      return expectedScheduledIds.every(pendingIds.contains);
+    } catch (e) {
+      debugPrint('Pending notifications inspection notice: $e');
+      return false;
+    }
+  }
+
+  static Future<bool> scheduleDailyNotifications({bool force = false}) async {
     if (!SharedPrefsService.getDailyNotificationsEnabled()) {
       await cancelAllNotifications();
-      return;
-    }
-    if (!force && SharedPrefsService.areDailyNotificationsScheduled()) {
-      return;
+      return false;
     }
 
-    await _notifications.cancelAll();
+    if (!_isInitialized) {
+      await _initInternal(runSchedule: false);
+      if (!_isInitialized) return false;
+    }
 
+    final currentTzOffsetMin = DateTime.now().timeZoneOffset.inMinutes;
+    if (!force &&
+        SharedPrefsService.areDailyNotificationsScheduled() &&
+        SharedPrefsService.getNotificationsTzOffsetMinutes() ==
+            currentTzOffsetMin &&
+        await _hasAllExpectedPendingAlarms()) {
+      return true;
+    }
+
+    // Refresh local timezone in case the player travelled or DST shifted
+    try {
+      tz.setLocalLocation(resolveDeviceTimeZoneLocation());
+    } catch (e) {
+      debugPrint('TimeZone refresh notice: $e');
+    }
+
+    try {
+      await _notifications.cancelAll();
+    } catch (e) {
+      debugPrint('Cancel notifications notice: $e');
+    }
+
+    var scheduledCount = 0;
     for (final item in _dailySchedules) {
-      await _scheduleDailySlot(
+      final ok = await _scheduleDailySlot(
         id: int.parse(item['id']!),
         hour: int.parse(item['hour']!),
         minute: int.parse(item['minute']!),
@@ -314,16 +370,32 @@ class NotificationService {
         body: item['body']!,
         payload: item['payload']!,
       );
+      if (ok) scheduledCount++;
     }
 
     // Weekly Friday Guild Battle & Weekly Quests reset reminder (Friday 15:00 local)
-    await _scheduleFridayReminder();
+    if (await _scheduleFridayReminder()) {
+      scheduledCount++;
+    }
 
-    await SharedPrefsService.setDailyNotificationsScheduled(true);
-    debugPrint('Daily & Friday notifications scheduled (local timezone) ✅');
+    final allScheduled = scheduledCount == expectedScheduledIds.length;
+    await SharedPrefsService.setDailyNotificationsScheduled(allScheduled);
+    if (allScheduled) {
+      await SharedPrefsService.setNotificationsTzOffsetMinutes(
+        currentTzOffsetMin,
+      );
+      debugPrint(
+        'Daily & Friday notifications scheduled ($scheduledCount/5, local timezone) ✅',
+      );
+    } else {
+      debugPrint(
+        'WARNING: Only $scheduledCount/${expectedScheduledIds.length} notifications scheduled',
+      );
+    }
+    return allScheduled;
   }
 
-  static Future<void> _scheduleDailySlot({
+  static Future<bool> _scheduleDailySlot({
     required int id,
     required int hour,
     required int minute,
@@ -345,7 +417,7 @@ class NotificationService {
             channelDescription: _channelDescription,
             importance: Importance.max,
             priority: Priority.high,
-            icon: 'launcher_icon',
+            icon: androidSmallIcon,
             enableVibration: true,
             playSound: true,
             styleInformation: BigTextStyleInformation(
@@ -361,12 +433,14 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
       );
+      return true;
     } catch (e) {
-      debugPrint('Schedule daily slot error: $e');
+      debugPrint('Schedule daily slot ($id) error: $e');
+      return false;
     }
   }
 
-  static Future<void> _scheduleFridayReminder() async {
+  static Future<bool> _scheduleFridayReminder() async {
     try {
       var target = _nextInstanceOfTime(15, 0);
       while (target.weekday != DateTime.friday) {
@@ -387,7 +461,7 @@ class NotificationService {
             channelDescription: _channelDescription,
             importance: Importance.max,
             priority: Priority.high,
-            icon: 'launcher_icon',
+            icon: androidSmallIcon,
             enableVibration: true,
             playSound: true,
             styleInformation: BigTextStyleInformation(body, contentTitle: title),
@@ -400,8 +474,10 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
+      return true;
     } catch (e) {
       debugPrint('Schedule Friday reminder error: $e');
+      return false;
     }
   }
 
@@ -426,8 +502,13 @@ class NotificationService {
     await SharedPrefsService.setDailyNotificationsScheduled(false);
   }
 
-  static Future<void> showTestNotification() async {
+  static Future<bool> showTestNotification() async {
     try {
+      if (!_isInitialized) {
+        await _initInternal(runSchedule: false);
+      }
+      final granted = await ensurePermissionsGranted();
+      if (!granted) return false;
       const title = '✨ أذكار وتحدي اليوم — أحفاد الصحابة';
       const body =
           'نظام الإشعارات الذكية يعمل بنجاح بتوقيت جهازك المحلي! ⚔️';
@@ -442,15 +523,17 @@ class NotificationService {
             channelDescription: _channelDescription,
             importance: Importance.max,
             priority: Priority.high,
-            icon: 'launcher_icon',
+            icon: androidSmallIcon,
             styleInformation: BigTextStyleInformation(body, contentTitle: title),
           ),
           iOS: DarwinNotificationDetails(),
         ),
         payload: AppRoutes.dailyChallenge,
       );
+      return true;
     } catch (e) {
       debugPrint('Test notification failed: $e');
+      return false;
     }
   }
 }

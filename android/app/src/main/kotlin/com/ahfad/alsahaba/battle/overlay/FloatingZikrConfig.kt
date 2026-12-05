@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import org.json.JSONArray
 
 data class FloatingZikrItem(
@@ -21,12 +22,14 @@ data class FloatingZikrItem(
 object FloatingZikrConfig {
     const val ACTION_SHOW_FLOATING_ZIKR =
         "com.ahfad.alsahaba.battle.ACTION_SHOW_FLOATING_ZIKR"
+    const val RETRY_LOCKED_SCREEN_MINUTES = 12
 
     private const val PREFS_NAME = "FlutterSharedPreferences"
     private const val KEY_ENABLED = "flutter.floating_zikr_enabled"
     private const val KEY_INTERVAL_MIN = "flutter.floating_zikr_interval_minutes"
     private const val KEY_POOL_JSON = "flutter.floating_zikr_pool_json"
     private const val KEY_CURSOR = "native_floating_zikr_cursor"
+    private const val KEY_NEXT_TRIGGER_AT = "native_floating_zikr_next_trigger_at"
     private const val ALARM_REQUEST_CODE = 42071
 
     private val BUILTIN_ITEMS = listOf(
@@ -137,14 +140,34 @@ object FloatingZikrConfig {
         }
     }
 
-    fun scheduleNext(context: Context) {
+    fun hasPendingAlarm(context: Context): Boolean {
+        val intent = Intent(context, FloatingZikrReceiver::class.java).apply {
+            action = ACTION_SHOW_FLOATING_ZIKR
+        }
+        val existing = PendingIntent.getBroadcast(
+            context,
+            ALARM_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return false
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val nextTriggerAt = prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L)
+        // Treat alarms overdue by more than 5 minutes as stale/dropped so ensureArmed self-heals
+        if (nextTriggerAt <= 0L || System.currentTimeMillis() > nextTriggerAt + 300_000L) {
+            return false
+        }
+        return true
+    }
+
+    fun scheduleNext(context: Context, delayMinutesOverride: Int? = null) {
         if (!isEnabled(context) || !canDrawOverlays(context)) {
             cancelAll(context)
             return
         }
         val alarmManager =
             context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intervalMs = getIntervalMinutes(context) * 60_000L
+        val delayMinutes = (delayMinutesOverride ?: getIntervalMinutes(context)).coerceIn(5, 360)
+        val intervalMs = delayMinutes * 60_000L
         val triggerAt = System.currentTimeMillis() + intervalMs
         val pending = buildAlarmPendingIntent(context)
         try {
@@ -157,16 +180,36 @@ object FloatingZikrConfig {
             } else {
                 alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pending)
             }
-        } catch (_: Exception) {
-            // Safe fallback if OEM restricts background alarms
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_NEXT_TRIGGER_AT, triggerAt)
+                .apply()
+        } catch (e: Exception) {
+            Log.e("FloatingZikr", "Failed to schedule floating zikr alarm", e)
         }
     }
 
     fun cancelAll(context: Context) {
         try {
-            val alarmManager =
-                context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-            alarmManager.cancel(buildAlarmPendingIntent(context))
+            val intent = Intent(context, FloatingZikrReceiver::class.java).apply {
+                action = ACTION_SHOW_FLOATING_ZIKR
+            }
+            val existing = PendingIntent.getBroadcast(
+                context,
+                ALARM_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (existing != null) {
+                val alarmManager =
+                    context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                alarmManager?.cancel(existing)
+                existing.cancel()
+            }
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_NEXT_TRIGGER_AT)
+                .apply()
         } catch (_: Exception) {
             // Ignore cancel errors cleanly
         }

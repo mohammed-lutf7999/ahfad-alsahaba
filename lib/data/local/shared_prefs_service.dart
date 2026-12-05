@@ -198,9 +198,11 @@ class SharedPrefsService {
   // ============ NOTIFICATIONS ============
 
   static const String _keyDailyNotificationsScheduled =
-      'daily_notifications_scheduled_v4';
+      'daily_notifications_scheduled_v5';
   static const String _keyDailyNotificationsEnabled =
       'daily_notifications_enabled';
+  static const String _keyNotificationsTzOffsetMin =
+      'daily_notifications_tz_offset_min';
 
   static bool areDailyNotificationsScheduled() {
     return _prefs?.getBool(_keyDailyNotificationsScheduled) ?? false;
@@ -209,6 +211,15 @@ class SharedPrefsService {
   static Future<void> setDailyNotificationsScheduled(bool scheduled) async {
     final prefs = await _instance;
     await prefs.setBool(_keyDailyNotificationsScheduled, scheduled);
+  }
+
+  static int? getNotificationsTzOffsetMinutes() {
+    return _prefs?.getInt(_keyNotificationsTzOffsetMin);
+  }
+
+  static Future<void> setNotificationsTzOffsetMinutes(int minutes) async {
+    final prefs = await _instance;
+    await prefs.setInt(_keyNotificationsTzOffsetMin, minutes);
   }
 
   static bool getDailyNotificationsEnabled() {

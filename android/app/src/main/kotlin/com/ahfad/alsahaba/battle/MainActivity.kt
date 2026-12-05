@@ -144,6 +144,20 @@ class MainActivity : FlutterFragmentActivity() {
                         )
                         result.success(shown)
                     }
+                    "ensureArmed" -> {
+                        val adminAllowed = call.argument<Boolean>("adminAllowed") ?: true
+                        val enabled = FloatingZikrConfig.isEnabled(applicationContext)
+                        val canDraw = FloatingZikrConfig.canDrawOverlays(applicationContext)
+                        if (!adminAllowed || !enabled || !canDraw) {
+                            FloatingZikrConfig.cancelAll(applicationContext)
+                            result.success(false)
+                        } else {
+                            if (!FloatingZikrConfig.hasPendingAlarm(applicationContext)) {
+                                FloatingZikrConfig.scheduleNext(applicationContext)
+                            }
+                            result.success(true)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

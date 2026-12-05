@@ -37,6 +37,7 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
     with WidgetsBindingObserver {
   bool _systemOverlayEnabled = false;
   bool _hasOverlayPermission = false;
+  bool _awaitingOverlayPermissionReturn = false;
   int _intervalMinutes = 60;
   bool _inAppCapsuleEnabled = true;
   bool _dailyNotificationsEnabled = true;
@@ -78,13 +79,32 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
   }
 
   Future<void> _refreshOverlayPermissionAfterReturn() async {
+    final wasAwaiting = _awaitingOverlayPermissionReturn;
+    _awaitingOverlayPermissionReturn = false;
     final granted = await FloatingZikrService.instance.canDrawSystemOverlay();
     if (!mounted) return;
+    if (!granted && _systemOverlayEnabled) {
+      await FloatingZikrService.instance.syncSystemOverlaySchedule(
+        enabled: false,
+        intervalMinutes: _intervalMinutes,
+      );
+      if (mounted) {
+        setState(() {
+          _hasOverlayPermission = false;
+          _systemOverlayEnabled = false;
+        });
+      }
+      return;
+    }
     setState(() => _hasOverlayPermission = granted);
-    if (granted && !_systemOverlayEnabled) {
+    // Only auto-enable if the user explicitly initiated the permission flow
+    if (wasAwaiting && granted && !_systemOverlayEnabled) {
       await _syncQuotesIfLoaded();
       final scheduled = await FloatingZikrService.instance
-          .syncSystemOverlaySchedule(enabled: true, intervalMinutes: _intervalMinutes);
+          .syncSystemOverlaySchedule(
+        enabled: true,
+        intervalMinutes: _intervalMinutes,
+      );
       if (mounted) setState(() => _systemOverlayEnabled = scheduled || granted);
     }
   }
@@ -112,6 +132,7 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
       if (!mounted) return;
       final proceed = await showFloatingZikrDisclosureDialog(context);
       if (proceed != true) return;
+      _awaitingOverlayPermissionReturn = true;
       await FloatingZikrService.instance.openSystemOverlaySettings();
       return;
     }
@@ -139,6 +160,27 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
     }
     if (!mounted) return;
     InAppZikrCapsule.show(context);
+  }
+
+  Future<void> _testNotificationNow() async {
+    unawaited(HapticService.instance.tap());
+    final sent = await NotificationService.showTestNotification();
+    if (!mounted) return;
+    _showNotice(
+      sent
+          ? 'تم إرسال إشعار تجريبي إلى شريط الإشعارات ✅'
+          : 'يرجى تفعيل إذن الإشعارات للتطبيق من إعدادات الهاتف 🔔',
+    );
+  }
+
+  void _showNotice(String msg) {
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg, style: const TextStyle(fontFamily: 'Cairo')),
+        ),
+      );
   }
 
   String _intervalLabel(int minutes) {
@@ -272,45 +314,26 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
                       setState(() => _dailyNotificationsEnabled = v);
                       await SharedPrefsService.setDailyNotificationsEnabled(v);
                       if (v) {
+                        await NotificationService.init();
+                        final granted =
+                            await NotificationService.ensurePermissionsGranted();
                         await NotificationService.scheduleDailyNotifications(
                           force: true,
                         );
+                        if (!granted && mounted) {
+                          _showNotice(
+                            'يرجى السماح بإذن الإشعارات للتطبيق من إعدادات أندرويد لتصلك أذكار اليوم 🔔',
+                          );
+                        }
                       } else {
                         await NotificationService.cancelAllNotifications();
                       }
                     },
                   ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      key: const ValueKey('floating_zikr_preview_btn'),
-                      onPressed: _previewNow,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: theme.onAccent,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: const Icon(Icons.visibility_rounded, size: 19),
-                      label: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'معاينة الكبسولة من اليمين الآن 👁️',
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ),
+                  const SizedBox(height: 14),
+                  FloatingZikrActionButtons(
+                    onPreviewCapsule: _previewNow,
+                    onTestNotification: _testNotificationNow,
                   ),
                   if (isAndroid) ...[
                     const SizedBox(height: 10),

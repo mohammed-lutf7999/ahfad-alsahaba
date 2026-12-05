@@ -74,6 +74,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
         <!-- Plan 12: Native Android Home Screen AppWidget («مخطوطة اليوم») -->
@@ -97,6 +99,8 @@
                 <action android:name="com.ahfad.alsahaba.battle.ACTION_SHOW_FLOATING_ZIKR" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
         <!-- Disable un-insetted legacy in-app WebViewActivity (all app links open externally) -->

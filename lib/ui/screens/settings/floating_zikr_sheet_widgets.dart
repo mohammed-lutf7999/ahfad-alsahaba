@@ -135,3 +135,83 @@ class FloatingZikrToggleCard extends StatelessWidget {
     );
   }
 }
+
+/// Primary capsule preview & daily notification test buttons for [FloatingZikrSettingsSheet].
+class FloatingZikrActionButtons extends StatelessWidget {
+  final VoidCallback onPreviewCapsule;
+  final VoidCallback onTestNotification;
+
+  const FloatingZikrActionButtons({
+    super.key,
+    required this.onPreviewCapsule,
+    required this.onTestNotification,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppCustomTheme.of(context);
+    final accent = theme.sovereignAccent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 48,
+          child: ElevatedButton.icon(
+            key: const ValueKey('floating_zikr_preview_btn'),
+            onPressed: onPreviewCapsule,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: theme.onAccent,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.visibility_rounded, size: 19),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'معاينة الكبسولة من اليمين الآن 👁️',
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 46,
+          child: OutlinedButton.icon(
+            key: const ValueKey('daily_notif_test_btn'),
+            onPressed: onTestNotification,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: accent,
+              side: BorderSide(color: accent.withValues(alpha: 0.65)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.notifications_active_outlined, size: 18),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'تجربة إشعار الأذكار الآن 🔔',
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

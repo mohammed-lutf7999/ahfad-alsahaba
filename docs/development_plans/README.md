@@ -1,9 +1,9 @@
 # 🗺️ الدليل الشامل وخرائط الطريق التطويرية — مشروع «معركة أحفاد الصحابة»
 > **المسار الأساسي:** `docs/development_plans/`  
-> **تاريخ التحديث:** 4 ديسمبر 2026  
-> **الإصدار الحالي المستقر والمدمج على `main`:** `1.4.1+27` *(مبني ومضغوط ومموّه وموقّع بـ `v1.4.1+27` وجاهز للرفع على Google Play Console فوق الترحيلات الحية `027a/027b/027c/027d/027e` على Supabase، مع نشر `41` وحدة في `admin_web/` حياً على Vercel و`privacy-policy` الحية)*  
+> **تاريخ التحديث:** 5 ديسمبر 2026  
+> **الإصدار الحالي المستقر والمدمج على `main`:** `1.4.2+28` *(مبني ومضغوط ومموّه وموقّع بـ `v1.4.2+28` وجاهز للرفع على Google Play Console فوق الترحيلات الحية `027a/027b/027c/027d/027e/027f` على Supabase، مع نشر `41` وحدة في `admin_web/` حياً على Vercel و`privacy-policy` الحية)*  
 > **كبير المهندسين ومسؤول المعمارية:** م. محمد لطف  
-> **معيار الجودة والهندسة:** معايير التطوير العالمية لبيئات الإنتاج (Clean Architecture Plan 21 — Waves 1–4 + Plan 13 v2 Conquest Map 2.5D + 100% Theme Unification + Plan 15 Audio & Native Haptics + Migration 026 Hierarchical Library CMS + Plan 12+ Viral Cards, Native Widget, Floating Zikr Capsule, Local-TZ Notifications & Daily/Weekly Challenges + Plan 17 Sovereign 24-Flag Control Matrix, Dynamic Ethics Dictionary, Diwan v2, Guild & Mutual Private Chats, Owner Audit Console, Forensic Hardening & GZIP Delta Prefetch + `027d/027e` Private Rooms, Invite Codes, Matchmaking Tier-3 Rescue, Atomic Completion Barrier & Rematch + `300/300` Tests + `0` Analyzer Issues).
+> **معيار الجودة والهندسة:** معايير التطوير العالمية لبيئات الإنتاج (Clean Architecture Plan 21 — Waves 1–4 + Plan 13 v2 Conquest Map 2.5D + 100% Theme Unification + Plan 15 Audio & Native Haptics + Migration 026 Hierarchical Library CMS + Plan 12+ Viral Cards, Native Widget, Floating Zikr Capsule, Local-TZ Notifications & Daily/Weekly Challenges + Plan 17 Sovereign 24-Flag Control Matrix, Dynamic Ethics Dictionary, Diwan v2, Guild & Mutual Private Chats, Owner Audit Console, Forensic Hardening & GZIP Delta Prefetch + `027d/027e/027f` Private Rooms, Invite Codes, Matchmaking Tier-3 Rescue, Atomic Completion Barrier & Security Hardening + `M38` Android Closed-App Notifications P0 Fix & Floating Zikr Overlay Hardening + `304/304` Tests + `0` Analyzer Issues).
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## 📑 فهرس خطط التطوير المنجزة والمستقبلية (Master Index)
 
-### 🟢 أولاً: الخطط والموجات المكتملة 100% والمطبّقة حياً (`1.4.1+27`)
+### 🟢 أولاً: الخطط والموجات المكتملة 100% والمطبّقة حياً (`1.4.2+28`)
 
 | # | اسم الخطة / الإنجاز | الملف التوثيقي | الحالة الحالية | النطاق والترحيل |
 | :-: | :--- | :--- | :--- | :--- |
@@ -43,7 +43,8 @@
 | **📖 026** | **منظومة المكتبة الإسلامية الديناميكية والرفع الهرمي `JSON` (`sub_sections`) + متصفح الإدارة الجماعية + التصفح بـ `3` مستويات وشريط «السابق/التالي» + مهارة `cms-content-json-generator` الدائمة** | [`026_library_bulk_cms.sql`](../../supabase/migrations/026_library_bulk_cms.sql) | **✅ مكتمل 100% ومطبّق حياً** | الترحيل `026` + `M31` (`1.3.0+24`) |
 | **🚀 12+** | **محرّك النمو الفيروسي (بطاقات `7` مواضع + ودجت أندرويد «مخطوطة اليوم» + روابط `sahaba://`) + الكبسولة العائمة للأذكار ومقولات السلف (`Android 8–16` + داخل التطبيق) + الإشعارات بالتوقيت المحلي + طور «تحدي اليوم الموحّد ومهام الأسبوع» + ضغط وتقليص حزمة المتجر (`47.02 MB` AAB / `~11.93 MB` تحميل)** | [`12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md`](./12_VIRAL_CARDS_AND_ANDROID_WIDGETS.md) | **✅ مكتمل 100% ومُدمج في `main`** | `M32` + `M33` (`1.3.1+25` — `0` SQL) |
 | **👑 17** | **منظومة التحكم السيادي (`24` علماً + مصفوفة فردية ثلاثية + `bypass_maintenance`) + موسوعة الأخلاق الديناميكية ومختبر الجمل + الديوان `v2` + دردشة الكتيبة + الصداقات والمحادثات الخاصة (`14d/30d TTL`, `0` اتصالات خاملة) + مركز رقابة المالك الحصري بالويب والتطبيق + التحصين الجنائي و`PopScope` وحزم `GZIP Delta Prefetch`** | [`17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md`](./17_DYNAMIC_ETHICS_FILTER_AND_SOCIAL_CHAT_V2.md) | **✅ مكتمل 100% ومطبّق حياً** | الترحيلات `027a/027b/027c` + `M34/M35` (`1.4.0+26`) |
-| **⚔️ 027d/e** | **تحصين الغرف الخاصة وأكواد الدعوة والساحة الحية + إنقاذ المطابقة الأونلاين المتتالية (`3 Tiers` + حارس `3m/'cancelled'`) + حاجز نهاية المباراة الذري (`FOR UPDATE` + حارس `20s` + واجهة الانتظار + الانسحاب الفوري + الشبح `0s` + إكمال البوت العادل + إعادة النزال الذرية وتوريث الودّية)** | [`027e_online_matchmaking_and_completion_barrier.sql`](../../supabase/migrations/027e_online_matchmaking_and_completion_barrier.sql) | **✅ مكتمل 100% ومطبّق حياً** | الترحيلان `027d/027e` + `M36/M37` (`1.4.1+27`) |
+| **⚔️ 027d/e/f** | **تحصين الغرف الخاصة وأكواد الدعوة والساحة الحية + إنقاذ المطابقة الأونلاين المتتالية (`3 Tiers` + حارس `3m/'cancelled'`) + حاجز نهاية المباراة الذري (`FOR UPDATE` + حارس `20s` + واجهة الانتظار + الانسحاب الفوري + الشبح `0s` + إكمال البوت العادل + إعادة النزال الذرية وتوريث الودّية) + التحصين الأمني `027f` (`anon 29 -> 12`)** | [`027f_security_hardening_anon_and_ghost_cleanup.sql`](../../supabase/migrations/027f_security_hardening_anon_and_ghost_cleanup.sql) | **✅ مكتمل 100% ومطبّق حياً** | الترحيلات `027d/027e/027f` + `M36/M37` (`1.4.1+27`) |
+| **🔔 M38** | **الإصلاح العاجل لإشعارات الأذكار المغلقة (`drawable/ic_stat_notification` + `res/raw/keep.xml` + التعافي الذاتي وتغيّر المنطقة الزمنية `v5` + زر التجربة) + تحصين الكبسولة العائمة لأندرويد `8–16` (`WindowContext`، سقف `ANR 8.2s`، إعادة محاولة `12m` عند قفل الشاشة، `QUICKBOOT_POWERON`، `ensureArmed`)** | [`PROJECT_STATUS.md`](../../PROJECT_STATUS.md) | **✅ مكتمل 100% ومُدمج** | `M38` (`1.4.2+28` — `0` SQL) |
 
 *(ملاحظة معمارية: تم استيعاب وتطوير المسودات السابقة للخطة 03 «ديوان الأحفاد» والخطة 07 «الكتائب والبطولات» بالكامل وتطبيقهما حياً ضمن الخطتين المكتملتين 10 و 11).*
 
@@ -53,7 +54,7 @@
 
 | # | اسم الخطة التطويرية المستهدفة | الملف التوثيقي | المحطة المقترحة | الترحيل القادم | الأولوية |
 | :-: | :--- | :--- | :--- | :---: | :---: |
-| **💰 19** | **منظومة الدخل الحلال المستدام، اشتراكات «الفارس الملكي VIP»، زر الدعم، وتوافق Google Play** | [`19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md`](./19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md) | **`1.5.0+28`** | `028` | 🔥 سيادية |
+| **💰 19** | **منظومة الدخل الحلال المستدام، اشتراكات «الفارس الملكي VIP»، زر الدعم، وتوافق Google Play** | [`19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md`](./19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md) | **`1.5.0+29`** | `028` | 🔥 سيادية |
 | **⚔️ 18** | **حوكمة الكتائب المتقدمة، صلاحيات القائد والنائب، محرك الاستقطاب والدعوات، والبطولات الداخلية** | [`18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md`](./18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md) | Milestone 36 | `029` | 🔴 عالية |
 | **🏆 14** | **المواسم الهجرية التنافسية وخوارزمية التصفير الناعم وقاعة الشرف التذكارية** | [`14_SEASONS_AND_HALL_OF_FAME.md`](./14_SEASONS_AND_HALL_OF_FAME.md) | Milestone 37 | `030` | 🟠 استراتيجية |
 | **📖 16** | **خزانة السيرة التفاعلية وتوسعة محرك «المعلم الحكيم» لمراجعة الأخطاء الذاتية** | [`16_SPACED_REPETITION_AND_LORE_VAULT.md`](./16_SPACED_REPETITION_AND_LORE_VAULT.md) | Milestone 38 | — | 🟢 تعليمية |

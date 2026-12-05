@@ -7,6 +7,7 @@ import 'core/startup_bootstrap.dart';
 import 'data/local/shared_prefs_service.dart';
 import 'data/services/app_control_service.dart';
 import 'data/services/cms_cache_service.dart';
+import 'data/services/floating_zikr_service.dart';
 import 'data/services/notification_service.dart';
 import 'data/services/profile_service.dart';
 import 'data/services/progression_service.dart';
@@ -57,9 +58,10 @@ void main() async {
   // Start Supabase local session bootstrap concurrently (never blocks runApp / first frame)
   unawaited(StartupBootstrap.initSupabase());
 
-  // Defer notifications/timezone setup until AFTER first UI frame is painted
+  // Defer notifications/timezone & floating zikr alarm self-heal until AFTER frame 1
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(NotificationService.init());
+    unawaited(FloatingZikrService.instance.ensureSystemOverlayArmed());
   });
 
   runApp(const IslamicQuizApp());
@@ -108,6 +110,7 @@ class _IslamicQuizAppState extends State<IslamicQuizApp>
       AppControlService.instance.refreshTimedVisualState();
       AppControlService.instance.startLivePingIfEnabled();
       unawaited(AppControlService.instance.syncControlState());
+      unawaited(FloatingZikrService.instance.ensureSystemOverlayArmed());
       if (!AppControlCoordinator.instance.isAppReadyForGates) return;
       final navContext = _navigatorKey.currentState?.overlay?.context;
       if (navContext != null && navContext.mounted) {

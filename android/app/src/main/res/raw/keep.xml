@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Protect dynamically looked-up notification icons from R8 resource shrinking (isShrinkResources = true) -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_notification,@mipmap/launcher_icon,@drawable/ic_launcher_foreground" />

@@ -7,12 +7,15 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import android.view.ContextThemeWrapper
+import android.view.Display
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -33,10 +36,12 @@ object FloatingZikrOverlayController {
     private const val ENTER_DURATION_MS = 340L
     private const val HOLD_DURATION_MS = 5800L
     private const val EXIT_DURATION_MS = 300L
+    private const val SAFETY_FINISH_MS = 8200L
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeViewRef: WeakReference<View>? = null
     private var activeDismissRunnable: Runnable? = null
+    private var activeSafetyRunnable: Runnable? = null
     private var activeOnComplete: (() -> Unit)? = null
 
     fun showCapsule(
@@ -61,7 +66,7 @@ object FloatingZikrOverlayController {
         return true
     }
 
-    private fun isScreenUnlockedAndInteractive(context: Context): Boolean {
+    internal fun isScreenUnlockedAndInteractive(context: Context): Boolean {
         return try {
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
@@ -73,13 +78,32 @@ object FloatingZikrOverlayController {
         }
     }
 
+    private fun resolveOverlayContext(appCtx: Context): Context {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val dm = appCtx.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+                val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+                if (display != null) {
+                    return appCtx
+                        .createDisplayContext(display)
+                        .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                }
+            } catch (e: Exception) {
+                Log.w("FloatingZikr", "WindowContext fallback to applicationContext", e)
+            }
+        }
+        return appCtx
+    }
+
     private fun presentOnMainThread(
         context: Context,
         item: FloatingZikrItem,
         onComplete: (() -> Unit)?,
     ) {
+        val overlayCtx = resolveOverlayContext(context)
         val windowManager =
-            context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+            overlayCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                ?: context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         if (windowManager == null) {
             onComplete?.invoke()
             return
@@ -92,6 +116,8 @@ object FloatingZikrOverlayController {
         val finishOnce: () -> Unit = {
             if (!completed) {
                 completed = true
+                activeSafetyRunnable?.let { mainHandler.removeCallbacks(it) }
+                activeSafetyRunnable = null
                 activeOnComplete = null
                 onComplete?.invoke()
             }
@@ -99,7 +125,7 @@ object FloatingZikrOverlayController {
         activeOnComplete = finishOnce
 
         try {
-            val themedCtx = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
+            val themedCtx = ContextThemeWrapper(overlayCtx, android.R.style.Theme_DeviceDefault)
             val view = LayoutInflater.from(themedCtx)
                 .inflate(R.layout.floating_zikr_capsule_layout, null)
 
@@ -186,7 +212,16 @@ object FloatingZikrOverlayController {
             val dismissTask = Runnable { dismissSmoothly() }
             activeDismissRunnable = dismissTask
             mainHandler.postDelayed(dismissTask, ENTER_DURATION_MS + HOLD_DURATION_MS)
-        } catch (_: Exception) {
+
+            // Hard ANR safety ceiling (<10s BroadcastReceiver.goAsync limit even if animations are disabled)
+            val safetyTask = Runnable {
+                safeRemoveView(windowManager, view)
+                finishOnce()
+            }
+            activeSafetyRunnable = safetyTask
+            mainHandler.postDelayed(safetyTask, SAFETY_FINISH_MS)
+        } catch (e: Exception) {
+            Log.e("FloatingZikr", "Failed to display floating zikr capsule", e)
             removeActiveImmediate(windowManager)
             finishOnce()
         }
@@ -195,6 +230,8 @@ object FloatingZikrOverlayController {
     private fun removeActiveImmediate(windowManager: WindowManager) {
         activeDismissRunnable?.let { mainHandler.removeCallbacks(it) }
         activeDismissRunnable = null
+        activeSafetyRunnable?.let { mainHandler.removeCallbacks(it) }
+        activeSafetyRunnable = null
         val prev = activeViewRef?.get()
         activeViewRef = null
         if (prev != null) {
