@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 06_diwan_guilds_and_live_arenas.sql (ديوان الأحفاد، فلتر الأخلاق، الكتائب، والبطولات الجماعية الحية)
--- Source: supabase/migrations/001..027 (35 migrations)
+-- Source: supabase/migrations/001..028 (36 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 12 tables | 12 RLS policies | 25 indexes | 0 triggers | 31 functions
 -- ============================================================================
