@@ -109,6 +109,36 @@ class AppReleaseConfig {
         'ethics_version': ethicsVersion,
         'updated_at': updatedAt?.toIso8601String(),
       };
+
+  AppReleaseConfig copyWith({
+    int? minVersionCode,
+    int? latestVersionCode,
+    String? latestVersionName,
+    String? updateTitle,
+    String? updateMessage,
+    String? updateUrl,
+    bool? maintenanceMode,
+  }) {
+    return AppReleaseConfig(
+      platform: platform,
+      minVersionCode: minVersionCode ?? this.minVersionCode,
+      latestVersionCode: latestVersionCode ?? this.latestVersionCode,
+      latestVersionName: latestVersionName ?? this.latestVersionName,
+      updateTitle: updateTitle ?? this.updateTitle,
+      updateMessage: updateMessage ?? this.updateMessage,
+      updateUrl: updateUrl ?? this.updateUrl,
+      maintenanceMode: maintenanceMode ?? this.maintenanceMode,
+      maintenanceTitle: maintenanceTitle,
+      maintenanceMessage: maintenanceMessage,
+      featureFlags: featureFlags,
+      dynamicSettings: dynamicSettings,
+      pinnedDiwanNotice: pinnedDiwanNotice,
+      configVersion: configVersion,
+      cmsVersion: cmsVersion,
+      ethicsVersion: ethicsVersion,
+      updatedAt: updatedAt,
+    );
+  }
 }
 
 /// Locally cached complete snapshot hydrated at 0ms on app startup.

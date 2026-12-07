@@ -8,6 +8,7 @@ import 'conquest/conquest_campaign_service.dart';
 import 'chat_service.dart';
 import 'daily_challenge_service.dart';
 import 'friends_and_dm_service.dart';
+import 'puzzle_oasis_service.dart';
 import 'profile/profile_merger.dart';
 
 /// Service for managing player profiles with cloud sync support.
@@ -414,6 +415,7 @@ class ProfileService extends ChangeNotifier {
     await DailyChallengeService.instance.clearLocalState();
     await FriendsAndDmService.instance.clearLocalState();
     await ChatService.instance.clearLocalState();
+    await PuzzleOasisService.instance.clearLocalState(allProfiles: true);
 
     _isSyncing = false;
     notifyListeners();
@@ -524,6 +526,7 @@ class ProfileService extends ChangeNotifier {
       _activeProfileId = profileId;
       await SharedPrefsService.setActiveProfileId(profileId);
       await ConquestCampaignService.instance.init(forceReload: true);
+      await PuzzleOasisService.instance.init(forceReload: true);
       notifyListeners();
     }
   }
@@ -565,6 +568,7 @@ class ProfileService extends ChangeNotifier {
     await DailyChallengeService.instance.clearLocalState();
     await FriendsAndDmService.instance.clearLocalState();
     await ChatService.instance.clearLocalState();
+    await PuzzleOasisService.instance.clearLocalState(allProfiles: true);
     notifyListeners();
   }
 }

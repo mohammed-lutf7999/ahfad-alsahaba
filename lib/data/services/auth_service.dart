@@ -13,6 +13,7 @@ import 'conquest/conquest_campaign_service.dart';
 import 'chat_service.dart';
 import 'daily_challenge_service.dart';
 import 'friends_and_dm_service.dart';
+import 'puzzle_oasis_service.dart';
 
 /// Result of an authentication operation.
 class AuthResult {
@@ -306,6 +307,7 @@ class AuthService extends ChangeNotifier {
 
       await FriendsAndDmService.instance.clearLocalState();
       await ChatService.instance.clearLocalState();
+      await PuzzleOasisService.instance.clearLocalState(allProfiles: true);
       await ProfileService.instance.syncAndClearProfile();
       
       // Sign out from Google
@@ -379,6 +381,11 @@ class AuthService extends ChangeNotifier {
           debugPrint('Delete conquest_campaign_progress error: $e');
         }
         try {
+          await PuzzleOasisService.instance.deleteCloudProgress();
+        } catch (e) {
+          debugPrint('Delete puzzle_oasis_progress error: $e');
+        }
+        try {
           await client.rpc('delete_own_social_data').timeout(
                 const Duration(seconds: 8),
               );
@@ -394,6 +401,7 @@ class AuthService extends ChangeNotifier {
       await DailyChallengeService.instance.clearLocalState();
       await FriendsAndDmService.instance.clearLocalState();
       await ChatService.instance.clearLocalState();
+      await PuzzleOasisService.instance.clearLocalState(allProfiles: true);
       await ProfileService.instance.clearAllProfiles();
 
       try {

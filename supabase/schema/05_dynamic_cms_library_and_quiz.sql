@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 05_dynamic_cms_library_and_quiz.sql (المحتوى الديناميكي CMS، المكتبة، بنك الأسئلة، وحزم Gzip CDN)
--- Source: supabase/migrations/001..027 (35 migrations)
+-- Source: supabase/migrations/001..028 (36 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 5 tables | 5 RLS policies | 5 indexes | 5 triggers | 30 functions
+-- Summary: 5 tables | 5 RLS policies | 6 indexes | 5 triggers | 30 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -110,6 +110,41 @@ CREATE TABLE IF NOT EXISTS public.quiz_questions (
 -- Effective ALTERs for public.quiz_questions:
 --   [016_dynamic_cms_store_and_hardening.sql]
 ALTER TABLE public.quiz_questions ENABLE ROW LEVEL SECURITY;
+--   [028a_multi_mode_puzzles_and_oasis.sql]
+ALTER TABLE public.quiz_questions
+    ADD COLUMN IF NOT EXISTS question_type TEXT NOT NULL DEFAULT 'mcq',
+    ADD COLUMN IF NOT EXISTS puzzle_payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    ADD COLUMN IF NOT EXISTS min_version_code INTEGER NOT NULL DEFAULT 1;
+--   [028a_multi_mode_puzzles_and_oasis.sql]
+ALTER TABLE public.quiz_questions
+            ADD CONSTRAINT quiz_questions_question_type_check
+            CHECK (question_type IN (
+                'mcq',
+                'word_wheel',
+                'mini_crossword',
+                'letter_tiles',
+                'sequence_order',
+                'match_pairs',
+                'true_false_swipe'
+            ));
+--   [028a_multi_mode_puzzles_and_oasis.sql]
+ALTER TABLE public.quiz_questions
+            ADD CONSTRAINT quiz_questions_min_version_code_check
+            CHECK (min_version_code >= 1);
+--   [028a_multi_mode_puzzles_and_oasis.sql]
+ALTER TABLE public.quiz_questions
+    DROP CONSTRAINT IF EXISTS quiz_questions_options_check;
+--   [028a_multi_mode_puzzles_and_oasis.sql]
+ALTER TABLE public.quiz_questions
+    ADD CONSTRAINT quiz_questions_options_check
+    CHECK (
+        jsonb_typeof(options) = 'array'
+        AND (
+            (question_type = 'mcq' AND jsonb_array_length(options) = 4)
+            OR (question_type <> 'mcq' AND category_id <> 'puzzle_oasis' AND jsonb_array_length(options) = 4)
+            OR (question_type <> 'mcq' AND category_id = 'puzzle_oasis' AND jsonb_array_length(options) IN (0, 2, 4))
+        )
+    );
 
 -- Table: public.library_item_tombstones (origin: 026_library_bulk_cms.sql)
 CREATE TABLE IF NOT EXISTS public.library_item_tombstones (
@@ -171,6 +206,11 @@ CREATE INDEX IF NOT EXISTS idx_quiz_categories_cms ON public.quiz_categories (cm
 
 -- Index: idx_quiz_questions_cat_lvl ON public.quiz_questions (origin: 016_dynamic_cms_store_and_hardening.sql)
 CREATE INDEX IF NOT EXISTS idx_quiz_questions_cat_lvl ON public.quiz_questions (category_id, level_number, sort_order, cms_revision);
+
+-- Index: idx_quiz_questions_non_mcq_type ON public.quiz_questions (origin: 028a_multi_mode_puzzles_and_oasis.sql)
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_non_mcq_type
+    ON public.quiz_questions (category_id, question_type)
+    WHERE question_type <> 'mcq';
 
 -- Index: idx_library_item_tombstones_rev ON public.library_item_tombstones (origin: 026_library_bulk_cms.sql)
 CREATE INDEX IF NOT EXISTS idx_library_item_tombstones_rev
@@ -1055,7 +1095,7 @@ $$;
 --   [026_library_bulk_cms.sql] REVOKE ALL ON FUNCTION public.admin_bulk_upsert_library_items(TEXT, JSONB, TEXT, JSONB) FROM PUBLIC, anon;
 --   [026_library_bulk_cms.sql] GRANT EXECUTE ON FUNCTION public.admin_bulk_upsert_library_items(TEXT, JSONB, TEXT, JSONB) TO authenticated, service_role;
 
--- Function: public.admin_bulk_upsert_quiz_questions | latest: 023_dynamic_levels_and_gzip_question_packs.sql | redefinitions: 1 | security_definer: True | search_path: True
+-- Function: public.admin_bulk_upsert_quiz_questions | latest: 028a_multi_mode_puzzles_and_oasis.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_bulk_upsert_quiz_questions(
     p_category_id TEXT,
     p_questions JSONB
@@ -1082,6 +1122,9 @@ DECLARE
     v_scope TEXT;
     v_sort INTEGER;
     v_vis BOOLEAN;
+    v_qtype TEXT;
+    v_payload JSONB;
+    v_min_ver INTEGER;
     v_upserted INTEGER := 0;
     v_max_level INTEGER := 1;
     v_new_cms BIGINT;
@@ -1112,7 +1155,6 @@ BEGIN
             RAISE EXCEPTION 'Invalid question id in batch: %', v_id;
         END IF;
 
-        -- Prevent cross-category ID hijacking/collision
         SELECT qq.category_id
         INTO v_existing_cat
         FROM public.quiz_questions qq
@@ -1128,25 +1170,72 @@ BEGIN
             RAISE EXCEPTION 'Question text too short for id: %', v_id;
         END IF;
 
-        v_opts := v_item->'options';
-        IF v_opts IS NULL OR jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) <> 4 THEN
-            RAISE EXCEPTION 'Question % must have exactly 4 options', v_id;
+        v_qtype := LOWER(BTRIM(COALESCE(v_item->>'question_type', v_item->>'questionType', 'mcq')));
+        IF v_qtype NOT IN (
+            'mcq', 'word_wheel', 'mini_crossword', 'letter_tiles',
+            'sequence_order', 'match_pairs', 'true_false_swipe'
+        ) THEN
+            RAISE EXCEPTION 'Invalid question_type (%) for question %', v_qtype, v_id;
         END IF;
 
-        FOR v_opt_idx IN 0..3 LOOP
-            IF jsonb_typeof(v_opts->v_opt_idx) <> 'string'
-               OR BTRIM(COALESCE(v_opts->>v_opt_idx, '')) = '' THEN
-                RAISE EXCEPTION 'Question % option % must be a non-empty string', v_id, v_opt_idx;
-            END IF;
-        END LOOP;
+        v_payload := COALESCE(v_item->'puzzle_payload', v_item->'puzzlePayload', '{}'::jsonb);
+        IF jsonb_typeof(v_payload) <> 'object' THEN
+            v_payload := '{}'::jsonb;
+        END IF;
+        v_min_ver := GREATEST(
+            CASE WHEN v_qtype = 'mcq' THEN 1 ELSE 29 END,
+            COALESCE((v_item->>'min_version_code')::INTEGER, (v_item->>'minVersionCode')::INTEGER, CASE WHEN v_qtype = 'mcq' THEN 1 ELSE 29 END)
+        );
 
+        v_opts := COALESCE(v_item->'options', '[]'::jsonb);
         v_correct := COALESCE((v_item->>'correct_index')::INTEGER, 0);
-        IF v_correct < 0 OR v_correct > 3 THEN
-            RAISE EXCEPTION 'Invalid correct_index (%) for question %', v_correct, v_id;
+        IF v_qtype = 'mcq' THEN
+            IF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) <> 4 THEN
+                RAISE EXCEPTION 'Question % must have exactly 4 options', v_id;
+            END IF;
+            FOR v_opt_idx IN 0..3 LOOP
+                IF jsonb_typeof(v_opts->v_opt_idx) <> 'string'
+                   OR BTRIM(COALESCE(v_opts->>v_opt_idx, '')) = '' THEN
+                    RAISE EXCEPTION 'Question % option % must be a non-empty string', v_id, v_opt_idx;
+                END IF;
+            END LOOP;
+            IF v_correct < 0 OR v_correct > 3 THEN
+                RAISE EXCEPTION 'Invalid correct_index (%) for question %', v_correct, v_id;
+            END IF;
+        ELSE
+            IF v_payload = '{}'::jsonb THEN
+                RAISE EXCEPTION 'Interactive question % (%) requires non-empty puzzle_payload', v_id, v_qtype;
+            END IF;
+            IF v_cat <> 'puzzle_oasis' THEN
+                IF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) <> 4 THEN
+                    RAISE EXCEPTION 'Interactive question % in category (%) must provide 4 non-empty fallback MCQ options', v_id, v_cat;
+                END IF;
+                FOR v_opt_idx IN 0..3 LOOP
+                    IF jsonb_typeof(v_opts->v_opt_idx) <> 'string'
+                       OR BTRIM(COALESCE(v_opts->>v_opt_idx, '')) = '' THEN
+                        RAISE EXCEPTION 'Interactive question % fallback option % must be a non-empty string', v_id, v_opt_idx;
+                    END IF;
+                END LOOP;
+                IF v_correct < 0 OR v_correct > 3 THEN
+                    RAISE EXCEPTION 'Invalid correct_index (%) for interactive question %', v_correct, v_id;
+                END IF;
+            ELSE
+                IF jsonb_typeof(v_opts) <> 'array' OR jsonb_array_length(v_opts) NOT IN (0, 2, 4) THEN
+                    RAISE EXCEPTION 'Interactive question % in puzzle_oasis must have 0, 2, or 4 options', v_id;
+                END IF;
+                IF jsonb_array_length(v_opts) = 0 THEN
+                    v_correct := 0;
+                ELSIF v_correct < 0 OR v_correct >= jsonb_array_length(v_opts) THEN
+                    RAISE EXCEPTION 'Invalid correct_index (%) for question % (options length %)', v_correct, v_id, jsonb_array_length(v_opts);
+                END IF;
+            END IF;
         END IF;
 
         v_expl := BTRIM(COALESCE(v_item->>'explanation', ''));
-        v_scope := LOWER(BTRIM(COALESCE(v_item->>'sync_scope', 'solo_only')));
+        v_scope := CASE
+            WHEN v_qtype <> 'mcq' THEN 'solo_only'
+            ELSE LOWER(BTRIM(COALESCE(v_item->>'sync_scope', 'solo_only')))
+        END;
         IF v_scope NOT IN ('solo_only', 'all_with_fallback') THEN
             v_scope := 'solo_only';
         END IF;
@@ -1156,11 +1245,13 @@ BEGIN
         INSERT INTO public.quiz_questions (
             id, category_id, level_number, question_text, options,
             correct_index, explanation, sync_scope, sort_order, is_visible,
+            question_type, puzzle_payload, min_version_code,
             cms_revision, updated_at
         )
         VALUES (
             v_id, v_cat, v_lvl, v_qtext, v_opts,
             v_correct, v_expl, v_scope, v_sort, v_vis,
+            v_qtype, v_payload, v_min_ver,
             v_new_cms, NOW()
         )
         ON CONFLICT (id) DO UPDATE
@@ -1172,6 +1263,9 @@ BEGIN
             sync_scope = EXCLUDED.sync_scope,
             sort_order = EXCLUDED.sort_order,
             is_visible = EXCLUDED.is_visible,
+            question_type = EXCLUDED.question_type,
+            puzzle_payload = EXCLUDED.puzzle_payload,
+            min_version_code = EXCLUDED.min_version_code,
             cms_revision = v_new_cms,
             updated_at = NOW();
 
@@ -1181,7 +1275,6 @@ BEGIN
         END IF;
     END LOOP;
 
-    -- Auto-expand category total_levels if imported questions exceed current cap
     UPDATE public.quiz_categories qc
     SET total_levels = GREATEST(qc.total_levels, v_max_level),
         cms_revision = v_new_cms,
@@ -1192,7 +1285,7 @@ BEGIN
         'bulk_upsert_quiz_questions',
         'quiz_category',
         v_cat,
-        'استيراد جماعي لملف أسئلة JSON',
+        'استيراد جماعي لملف أسئلة وألغاز JSON',
         jsonb_build_object(
             'upserted_count', v_upserted,
             'max_level', v_max_level,
@@ -1213,6 +1306,8 @@ $$;
 --   [023_dynamic_levels_and_gzip_question_packs.sql] REVOKE ALL ON FUNCTION public.admin_bulk_upsert_quiz_questions(TEXT, JSONB) FROM PUBLIC, anon;
 --   [023_dynamic_levels_and_gzip_question_packs.sql] GRANT EXECUTE ON FUNCTION public.admin_bulk_upsert_quiz_questions(TEXT, JSONB) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_bulk_upsert_quiz_questions FROM PUBLIC, anon; -- via DO block
+--   [028a_multi_mode_puzzles_and_oasis.sql] REVOKE ALL ON FUNCTION public.admin_bulk_upsert_quiz_questions(TEXT, JSONB) FROM PUBLIC, anon;
+--   [028a_multi_mode_puzzles_and_oasis.sql] GRANT EXECUTE ON FUNCTION public.admin_bulk_upsert_quiz_questions(TEXT, JSONB) TO authenticated, service_role;
 
 -- Function: public.admin_delete_library_section | latest: 026_library_bulk_cms.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_delete_library_section(
@@ -1373,7 +1468,7 @@ $$;
 --   [024b_level_question_management_admin_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_delete_quiz_question(TEXT) FROM PUBLIC, anon;
 --   [024b_level_question_management_admin_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_delete_quiz_question(TEXT) TO authenticated, service_role;
 
--- Function: public.admin_export_category_pack_payload | latest: 024a_level_question_management_schema_and_security.sql | redefinitions: 2 | security_definer: True | search_path: True
+-- Function: public.admin_export_category_pack_payload | latest: 028a_multi_mode_puzzles_and_oasis.sql | redefinitions: 3 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_export_category_pack_payload(
     p_category_id TEXT
 )
@@ -1425,7 +1520,10 @@ BEGIN
                     'correct', qq.correct_index,
                     'explanation', qq.explanation,
                     'sortOrder', qq.sort_order,
-                    'syncScope', qq.sync_scope
+                    'syncScope', qq.sync_scope,
+                    'questionType', qq.question_type,
+                    'puzzlePayload', qq.puzzle_payload,
+                    'minVersionCode', qq.min_version_code
                 )
                 ORDER BY qq.sort_order, qq.id
             ) AS items
@@ -1473,6 +1571,8 @@ $$;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_export_category_pack_payload(TEXT) FROM PUBLIC, anon;
 --   [024a_level_question_management_schema_and_security.sql] GRANT EXECUTE ON FUNCTION public.admin_export_category_pack_payload(TEXT) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_export_category_pack_payload FROM PUBLIC, anon; -- via DO block
+--   [028a_multi_mode_puzzles_and_oasis.sql] REVOKE ALL ON FUNCTION public.admin_export_category_pack_payload(TEXT) FROM PUBLIC, anon;
+--   [028a_multi_mode_puzzles_and_oasis.sql] GRANT EXECUTE ON FUNCTION public.admin_export_category_pack_payload(TEXT) TO authenticated, service_role;
 
 -- Function: public.admin_export_library_json | latest: 026_library_bulk_cms.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_export_library_json(
@@ -2515,7 +2615,7 @@ $$;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_quiz_category(TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, INTEGER, BOOLEAN, BOOLEAN) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_upsert_quiz_category FROM PUBLIC, anon; -- via DO block
 
--- Function: public.admin_upsert_quiz_question | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 1 | security_definer: True | search_path: True
+-- Function: public.admin_upsert_quiz_question | latest: 028a_multi_mode_puzzles_and_oasis.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_upsert_quiz_question(
     p_id TEXT DEFAULT NULL,
     p_category_id TEXT DEFAULT 'quran',
@@ -2526,7 +2626,10 @@ CREATE OR REPLACE FUNCTION public.admin_upsert_quiz_question(
     p_explanation TEXT DEFAULT '',
     p_sync_scope TEXT DEFAULT 'solo_only',
     p_sort_order INTEGER DEFAULT 100,
-    p_is_visible BOOLEAN DEFAULT TRUE
+    p_is_visible BOOLEAN DEFAULT TRUE,
+    p_question_type TEXT DEFAULT 'mcq',
+    p_puzzle_payload JSONB DEFAULT '{}'::jsonb,
+    p_min_version_code INTEGER DEFAULT 1
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -2545,6 +2648,14 @@ DECLARE
     v_scope TEXT := LOWER(BTRIM(COALESCE(p_sync_scope, 'solo_only')));
     v_sort INTEGER := COALESCE(p_sort_order, 100);
     v_visible BOOLEAN := COALESCE(p_is_visible, TRUE);
+    v_qtype TEXT := LOWER(BTRIM(COALESCE(p_question_type, 'mcq')));
+    v_payload JSONB := CASE
+        WHEN p_puzzle_payload IS NOT NULL AND jsonb_typeof(p_puzzle_payload) = 'object'
+            THEN p_puzzle_payload
+        ELSE '{}'::jsonb
+    END;
+    v_min_ver INTEGER := GREATEST(1, COALESCE(p_min_version_code, 1));
+    v_options JSONB := COALESCE(p_options, '[]'::jsonb);
     v_cat_max_levels INTEGER;
     v_new_cms BIGINT;
     v_row RECORD;
@@ -2563,19 +2674,61 @@ BEGIN
         RAISE EXCEPTION 'Question text is too short';
     END IF;
 
-    IF p_options IS NULL OR jsonb_typeof(p_options) <> 'array' OR jsonb_array_length(p_options) <> 4 THEN
-        RAISE EXCEPTION 'Question must provide exactly 4 options';
-    END IF;
-
-    IF EXISTS (
-        SELECT 1 FROM jsonb_array_elements_text(p_options) AS opt(val)
-        WHERE LENGTH(BTRIM(COALESCE(opt.val, ''))) = 0
+    IF v_qtype NOT IN (
+        'mcq', 'word_wheel', 'mini_crossword', 'letter_tiles',
+        'sequence_order', 'match_pairs', 'true_false_swipe'
     ) THEN
-        RAISE EXCEPTION 'All 4 options must be non-empty';
+        RAISE EXCEPTION 'Unsupported question_type: %', v_qtype;
     END IF;
 
-    IF v_correct NOT BETWEEN 0 AND 3 THEN
-        RAISE EXCEPTION 'correct_index must be between 0 and 3';
+    IF v_qtype = 'mcq' THEN
+        IF v_options IS NULL OR jsonb_typeof(v_options) <> 'array' OR jsonb_array_length(v_options) <> 4 THEN
+            RAISE EXCEPTION 'MCQ question must provide exactly 4 options';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1 FROM jsonb_array_elements_text(v_options) AS opt(val)
+            WHERE LENGTH(BTRIM(COALESCE(opt.val, ''))) = 0
+        ) THEN
+            RAISE EXCEPTION 'All 4 options must be non-empty';
+        END IF;
+
+        IF v_correct NOT BETWEEN 0 AND 3 THEN
+            RAISE EXCEPTION 'correct_index must be between 0 and 3';
+        END IF;
+    ELSE
+        -- Interactive puzzle modes: require non-empty puzzle_payload and solo_only scope
+        IF v_payload = '{}'::jsonb THEN
+            RAISE EXCEPTION 'Interactive puzzle (%) requires non-empty puzzle_payload', v_qtype;
+        END IF;
+        v_scope := 'solo_only';
+        IF v_cat <> 'puzzle_oasis' THEN
+            -- Require 4 non-empty MCQ fallback options so legacy v1.3.1–v1.4.2 clients
+            -- and `multi_mode_puzzles = false` never hit RangeError
+            IF v_options IS NULL OR jsonb_typeof(v_options) <> 'array' OR jsonb_array_length(v_options) <> 4 THEN
+                RAISE EXCEPTION 'Interactive question in category (%) must provide 4 non-empty fallback MCQ options', v_cat;
+            END IF;
+            IF EXISTS (
+                SELECT 1 FROM jsonb_array_elements_text(v_options) AS opt(val)
+                WHERE LENGTH(BTRIM(COALESCE(opt.val, ''))) = 0
+            ) THEN
+                RAISE EXCEPTION 'All 4 fallback options must be non-empty for interactive question in category (%)', v_cat;
+            END IF;
+            IF v_correct NOT BETWEEN 0 AND 3 THEN
+                RAISE EXCEPTION 'correct_index must be between 0 and 3';
+            END IF;
+        ELSE
+            IF v_options IS NULL OR jsonb_typeof(v_options) <> 'array'
+               OR jsonb_array_length(v_options) NOT IN (0, 2, 4) THEN
+                RAISE EXCEPTION 'Interactive question in puzzle_oasis must have 0, 2, or 4 options';
+            END IF;
+            IF jsonb_array_length(v_options) = 0 THEN
+                v_correct := 0;
+            ELSIF v_correct < 0 OR v_correct >= jsonb_array_length(v_options) THEN
+                RAISE EXCEPTION 'correct_index (%) out of bounds for options length (%)', v_correct, jsonb_array_length(v_options);
+            END IF;
+        END IF;
+        v_min_ver := GREATEST(29, v_min_ver);
     END IF;
 
     IF v_scope NOT IN ('solo_only', 'all_with_fallback') THEN
@@ -2591,7 +2744,6 @@ BEGIN
 
     v_new_cms := public._bump_cms_version('android', v_uid);
 
-    -- Auto-expand category total_levels if admin adds a question at level > current total_levels
     IF v_level > v_cat_max_levels THEN
         UPDATE public.quiz_categories qc
         SET total_levels = v_level,
@@ -2602,11 +2754,15 @@ BEGIN
 
     INSERT INTO public.quiz_questions (
         id, category_id, level_number, question_text, options, correct_index,
-        explanation, sync_scope, sort_order, is_visible, cms_revision, updated_at
+        explanation, sync_scope, sort_order, is_visible,
+        question_type, puzzle_payload, min_version_code,
+        cms_revision, updated_at
     )
     VALUES (
-        v_id, v_cat, v_level, v_qtext, p_options, v_correct,
-        v_exp, v_scope, v_sort, v_visible, v_new_cms, NOW()
+        v_id, v_cat, v_level, v_qtext, v_options, v_correct,
+        v_exp, v_scope, v_sort, v_visible,
+        v_qtype, v_payload, v_min_ver,
+        v_new_cms, NOW()
     )
     ON CONFLICT (id) DO UPDATE
     SET category_id = EXCLUDED.category_id,
@@ -2618,22 +2774,30 @@ BEGIN
         sync_scope = EXCLUDED.sync_scope,
         sort_order = EXCLUDED.sort_order,
         is_visible = EXCLUDED.is_visible,
+        question_type = EXCLUDED.question_type,
+        puzzle_payload = EXCLUDED.puzzle_payload,
+        min_version_code = EXCLUDED.min_version_code,
         cms_revision = v_new_cms,
         updated_at = NOW()
     RETURNING * INTO v_row;
 
     PERFORM public._write_admin_audit_log(
-        'upsert_quiz_question', 'quiz_question', v_id, 'إدارة سؤال مسابقة',
-        jsonb_build_object('category_id', v_cat, 'level_number', v_level, 'is_visible', v_visible, 'cms_revision', v_new_cms)
+        'upsert_quiz_question', 'quiz_question', v_id, 'إدارة سؤال/لغز مسابقة',
+        jsonb_build_object(
+            'category_id', v_cat,
+            'level_number', v_level,
+            'question_type', v_qtype,
+            'is_visible', v_visible,
+            'cms_revision', v_new_cms
+        )
     );
 
     RETURN to_jsonb(v_row) || jsonb_build_object('cms_version', v_new_cms);
 END;
 $$;
 -- Effective permission history for public.admin_upsert_quiz_question:
---   [016_dynamic_cms_store_and_hardening.sql] REVOKE ALL ON FUNCTION public.admin_upsert_quiz_question(TEXT, TEXT, INTEGER, TEXT, JSONB, INTEGER, TEXT, TEXT, INTEGER, BOOLEAN) FROM PUBLIC;
---   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_quiz_question(TEXT, TEXT, INTEGER, TEXT, JSONB, INTEGER, TEXT, TEXT, INTEGER, BOOLEAN) TO authenticated, service_role;
---   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_upsert_quiz_question FROM PUBLIC, anon; -- via DO block
+--   [028a_multi_mode_puzzles_and_oasis.sql] REVOKE ALL ON FUNCTION public.admin_upsert_quiz_question( TEXT, TEXT, INTEGER, TEXT, JSONB, INTEGER, TEXT, TEXT, INTEGER, BOOLEAN, TEXT, JSONB, INTEGER ) FROM PUBLIC, anon;
+--   [028a_multi_mode_puzzles_and_oasis.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_quiz_question( TEXT, TEXT, INTEGER, TEXT, JSONB, INTEGER, TEXT, TEXT, INTEGER, BOOLEAN, TEXT, JSONB, INTEGER ) TO authenticated, service_role;
 
 -- Function: public.admin_upsert_store_item | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_upsert_store_item(

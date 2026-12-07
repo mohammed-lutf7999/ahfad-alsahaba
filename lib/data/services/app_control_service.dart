@@ -109,6 +109,8 @@ class AppControlService extends ChangeNotifier {
 
   DateTime _nowUtc() => (clockOverride?.call() ?? DateTime.now()).toUtc();
 
+  DateTime get currentUtcTime => _nowUtc();
+
   int get effectiveBuildNumber =>
       _resolvedBuildNumber ?? AppConstants.appBuildNumber;
 

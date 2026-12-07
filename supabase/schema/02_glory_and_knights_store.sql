@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
--- Source: supabase/migrations/001..027 (35 migrations)
+-- Source: supabase/migrations/001..028 (36 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 3 tables | 5 RLS policies | 2 indexes | 2 triggers | 7 functions
+-- Summary: 4 tables | 9 RLS policies | 2 indexes | 2 triggers | 10 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -63,6 +63,21 @@ CREATE TABLE IF NOT EXISTS public.conquest_campaign_progress (
 --   [025a_conquest_campaign_schema.sql]
 ALTER TABLE public.conquest_campaign_progress ENABLE ROW LEVEL SECURITY;
 
+-- Table: public.puzzle_oasis_progress (origin: 028a_multi_mode_puzzles_and_oasis.sql)
+CREATE TABLE IF NOT EXISTS public.puzzle_oasis_progress (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    highest_unlocked_stage INTEGER NOT NULL DEFAULT 1 CHECK (highest_unlocked_stage >= 1),
+    completed_stages JSONB NOT NULL DEFAULT '{}'::jsonb,
+    total_puzzles_solved INTEGER NOT NULL DEFAULT 0 CHECK (total_puzzles_solved >= 0),
+    daily_puzzle_streak INTEGER NOT NULL DEFAULT 0 CHECK (daily_puzzle_streak >= 0),
+    last_daily_puzzle_date DATE,
+    total_stars INTEGER NOT NULL DEFAULT 0 CHECK (total_stars >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Effective ALTERs for public.puzzle_oasis_progress:
+--   [028a_multi_mode_puzzles_and_oasis.sql]
+ALTER TABLE public.puzzle_oasis_progress ENABLE ROW LEVEL SECURITY;
+
 -- ----------------------------------------------------------------------------
 -- 2. ACTIVE RLS POLICIES
 -- ----------------------------------------------------------------------------
@@ -112,6 +127,38 @@ CREATE POLICY "Users can read own conquest progress"
     FOR SELECT
     TO authenticated
     USING ((SELECT auth.uid()) = user_id);
+
+-- Policy: "Users and admins select puzzle oasis progress" ON public.puzzle_oasis_progress (latest: 028a_multi_mode_puzzles_and_oasis.sql)
+CREATE POLICY "Users and admins select puzzle oasis progress"
+    ON public.puzzle_oasis_progress
+    FOR SELECT
+    TO authenticated
+    USING (
+        (SELECT auth.uid()) = user_id
+        OR (SELECT public.check_is_admin())
+    );
+
+-- Policy: "Users delete own puzzle oasis progress" ON public.puzzle_oasis_progress (latest: 028a_multi_mode_puzzles_and_oasis.sql)
+CREATE POLICY "Users delete own puzzle oasis progress"
+    ON public.puzzle_oasis_progress
+    FOR DELETE
+    TO authenticated
+    USING ((SELECT auth.uid()) = user_id);
+
+-- Policy: "Users insert own puzzle oasis progress" ON public.puzzle_oasis_progress (latest: 028a_multi_mode_puzzles_and_oasis.sql)
+CREATE POLICY "Users insert own puzzle oasis progress"
+    ON public.puzzle_oasis_progress
+    FOR INSERT
+    TO authenticated
+    WITH CHECK ((SELECT auth.uid()) = user_id);
+
+-- Policy: "Users update own puzzle oasis progress" ON public.puzzle_oasis_progress (latest: 028a_multi_mode_puzzles_and_oasis.sql)
+CREATE POLICY "Users update own puzzle oasis progress"
+    ON public.puzzle_oasis_progress
+    FOR UPDATE
+    TO authenticated
+    USING ((SELECT auth.uid()) = user_id)
+    WITH CHECK ((SELECT auth.uid()) = user_id);
 
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES
@@ -321,6 +368,31 @@ $$;
 --   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.delete_own_conquest_progress() FROM PUBLIC, anon;
 --   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.delete_own_conquest_progress() TO authenticated, service_role;
 
+-- Function: public.delete_own_puzzle_oasis_progress | latest: 028a_multi_mode_puzzles_and_oasis.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.delete_own_puzzle_oasis_progress()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    DELETE FROM public.puzzle_oasis_progress p
+    WHERE p.user_id = v_uid;
+
+    RETURN TRUE;
+END;
+$$;
+-- Effective permission history for public.delete_own_puzzle_oasis_progress:
+--   [028a_multi_mode_puzzles_and_oasis.sql] REVOKE ALL ON FUNCTION public.delete_own_puzzle_oasis_progress() FROM PUBLIC, anon;
+--   [028a_multi_mode_puzzles_and_oasis.sql] GRANT EXECUTE ON FUNCTION public.delete_own_puzzle_oasis_progress() TO authenticated, service_role;
+
 -- Function: public.get_conquest_progress | latest: 025b_conquest_campaign_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.get_conquest_progress()
 RETURNS JSONB
@@ -371,6 +443,46 @@ $$;
 -- Effective permission history for public.get_conquest_progress:
 --   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.get_conquest_progress() FROM PUBLIC, anon;
 --   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.get_conquest_progress() TO authenticated, service_role;
+
+-- Function: public.get_my_puzzle_oasis_progress | latest: 028a_multi_mode_puzzles_and_oasis.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.get_my_puzzle_oasis_progress()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_row public.puzzle_oasis_progress%ROWTYPE;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    SELECT p.* INTO v_row
+    FROM public.puzzle_oasis_progress p
+    WHERE p.user_id = v_uid;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object(
+            'user_id', v_uid,
+            'highest_unlocked_stage', 1,
+            'completed_stages', '{}'::jsonb,
+            'total_puzzles_solved', 0,
+            'daily_puzzle_streak', 0,
+            'last_daily_puzzle_date', NULL,
+            'total_stars', 0
+        );
+    END IF;
+
+    RETURN to_jsonb(v_row);
+END;
+$$;
+-- Effective permission history for public.get_my_puzzle_oasis_progress:
+--   [028a_multi_mode_puzzles_and_oasis.sql] REVOKE ALL ON FUNCTION public.get_my_puzzle_oasis_progress() FROM PUBLIC, anon;
+--   [028a_multi_mode_puzzles_and_oasis.sql] GRANT EXECUTE ON FUNCTION public.get_my_puzzle_oasis_progress() TO authenticated, service_role;
 
 -- Function: public.purchase_store_item | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.purchase_store_item(p_user_id UUID, p_item_id TEXT)
@@ -724,6 +836,129 @@ $$;
 -- Effective permission history for public.record_conquest_stage_result:
 --   [025b_conquest_campaign_rpcs.sql] REVOKE ALL ON FUNCTION public.record_conquest_stage_result(INTEGER, INTEGER, INTEGER, INTEGER, TEXT) FROM PUBLIC, anon;
 --   [025b_conquest_campaign_rpcs.sql] GRANT EXECUTE ON FUNCTION public.record_conquest_stage_result(INTEGER, INTEGER, INTEGER, INTEGER, TEXT) TO authenticated, service_role;
+
+-- Function: public.sync_puzzle_oasis_progress | latest: 028a_multi_mode_puzzles_and_oasis.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.sync_puzzle_oasis_progress(
+    p_highest_unlocked_stage INTEGER DEFAULT 1,
+    p_completed_stages JSONB DEFAULT '{}'::jsonb,
+    p_total_puzzles_solved INTEGER DEFAULT 0,
+    p_daily_puzzle_streak INTEGER DEFAULT 0,
+    p_last_daily_puzzle_date DATE DEFAULT NULL,
+    p_total_stars INTEGER DEFAULT 0
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_stage INTEGER := GREATEST(1, LEAST(500, COALESCE(p_highest_unlocked_stage, 1)));
+    v_solved INTEGER := GREATEST(0, COALESCE(p_total_puzzles_solved, 0));
+    v_streak INTEGER := GREATEST(0, COALESCE(p_daily_puzzle_streak, 0));
+    v_incoming JSONB := CASE
+        WHEN p_completed_stages IS NOT NULL AND jsonb_typeof(p_completed_stages) = 'object'
+            THEN p_completed_stages
+        ELSE '{}'::jsonb
+    END;
+    v_existing public.puzzle_oasis_progress%ROWTYPE;
+    v_merged_stages JSONB := '{}'::jsonb;
+    v_computed_stars INTEGER := 0;
+    v_next_streak INTEGER := 0;
+    v_next_daily_date DATE := NULL;
+    v_row public.puzzle_oasis_progress%ROWTYPE;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    -- Cap JSON payload size defensively (< 32 KB)
+    IF octet_length(v_incoming::text) > 32768 THEN
+        RAISE EXCEPTION 'Completed stages payload exceeds maximum size';
+    END IF;
+
+    -- Atomic first-sync initialization eliminates 23505 duplicate key race under concurrent syncs
+    INSERT INTO public.puzzle_oasis_progress (user_id)
+    VALUES (v_uid)
+    ON CONFLICT (user_id) DO NOTHING;
+
+    SELECT p.* INTO v_existing
+    FROM public.puzzle_oasis_progress p
+    WHERE p.user_id = v_uid
+    FOR UPDATE;
+
+    -- Merge stage map clamping every stage's stars strictly to 0..3 and taking MIN positive best_ms
+    SELECT COALESCE(
+        jsonb_object_agg(
+            k,
+            jsonb_build_object(
+                'stars', LEAST(
+                    3,
+                    GREATEST(
+                        0,
+                        LEAST(3, GREATEST(0, COALESCE((v_existing.completed_stages -> k ->> 'stars')::INTEGER, 0))),
+                        LEAST(3, GREATEST(0, COALESCE((v_incoming -> k ->> 'stars')::INTEGER, 0)))
+                    )
+                ),
+                'best_ms', CASE
+                    WHEN LEAST(
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_existing.completed_stages -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647),
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_incoming -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647)
+                    ) >= 2147483647 THEN 0
+                    ELSE LEAST(
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_existing.completed_stages -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647),
+                        COALESCE(NULLIF(GREATEST(0, COALESCE((v_incoming -> k ->> 'best_ms')::INTEGER, 0)), 0), 2147483647)
+                    )
+                END
+            )
+        ),
+        '{}'::jsonb
+    )
+    INTO v_merged_stages
+    FROM (
+        SELECT key AS k FROM jsonb_object_keys(v_existing.completed_stages) AS key
+        UNION
+        SELECT key AS k FROM jsonb_object_keys(v_incoming) AS key
+    ) all_keys;
+
+    -- Recompute total_stars directly from v_merged_stages so multi-device merges never drift
+    SELECT COALESCE(SUM(LEAST(3, GREATEST(0, COALESCE((stage_val ->> 'stars')::INTEGER, 0)))), 0)
+    INTO v_computed_stars
+    FROM jsonb_each(v_merged_stages) AS stage_entry(stage_key, stage_val);
+
+    -- Date-aware daily_puzzle_streak merge (allows streak reset on a newer date after missed days)
+    IF p_last_daily_puzzle_date IS NOT NULL
+       AND (v_existing.last_daily_puzzle_date IS NULL OR p_last_daily_puzzle_date > v_existing.last_daily_puzzle_date) THEN
+        v_next_daily_date := p_last_daily_puzzle_date;
+        v_next_streak := v_streak;
+    ELSIF p_last_daily_puzzle_date IS NOT NULL
+       AND v_existing.last_daily_puzzle_date IS NOT NULL
+       AND p_last_daily_puzzle_date = v_existing.last_daily_puzzle_date THEN
+        v_next_daily_date := v_existing.last_daily_puzzle_date;
+        v_next_streak := GREATEST(v_existing.daily_puzzle_streak, v_streak);
+    ELSE
+        v_next_daily_date := v_existing.last_daily_puzzle_date;
+        v_next_streak := v_existing.daily_puzzle_streak;
+    END IF;
+
+    UPDATE public.puzzle_oasis_progress p
+    SET highest_unlocked_stage = GREATEST(p.highest_unlocked_stage, v_stage),
+        completed_stages = v_merged_stages,
+        total_puzzles_solved = GREATEST(p.total_puzzles_solved, v_solved),
+        daily_puzzle_streak = v_next_streak,
+        last_daily_puzzle_date = v_next_daily_date,
+        total_stars = v_computed_stars,
+        updated_at = NOW()
+    WHERE p.user_id = v_uid
+    RETURNING * INTO v_row;
+
+    RETURN to_jsonb(v_row);
+END;
+$$;
+-- Effective permission history for public.sync_puzzle_oasis_progress:
+--   [028a_multi_mode_puzzles_and_oasis.sql] REVOKE ALL ON FUNCTION public.sync_puzzle_oasis_progress(INTEGER, JSONB, INTEGER, INTEGER, DATE, INTEGER) FROM PUBLIC, anon;
+--   [028a_multi_mode_puzzles_and_oasis.sql] GRANT EXECUTE ON FUNCTION public.sync_puzzle_oasis_progress(INTEGER, JSONB, INTEGER, INTEGER, DATE, INTEGER) TO authenticated, service_role;
 
 -- Function: public.trg_fn_guard_store_item_delete | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.trg_fn_guard_store_item_delete()

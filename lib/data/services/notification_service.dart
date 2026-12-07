@@ -30,6 +30,7 @@ class NotificationService {
     AppRoutes.library,
     AppRoutes.categories,
     AppRoutes.conquestMap,
+    AppRoutes.puzzleOasis,
   };
 
   static const String androidSmallIcon = 'ic_stat_notification';

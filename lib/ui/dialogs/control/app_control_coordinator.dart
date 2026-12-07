@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/models/app_control_models.dart';
 import '../../../data/services/app_control_service.dart';
+import '../../../data/services/dynamic_in_app_update_service.dart';
 import '../../screens/dynamic_event_detail_screen.dart';
 import '../app_control_dialogs.dart';
 
@@ -134,14 +135,21 @@ class AppControlCoordinator {
 
       if (!context.mounted) return presentedAny;
 
-      // 4. Optional Update Prompt (max once per 24h)
-      if (allowOptionalUpdate &&
-          service.shouldPromptOptionalUpdate(currentVersionCode: buildNumber)) {
-        presentedAny = true;
-        await AppControlDialogs.showOptionalUpdateDialog(
-          context,
-          config: service.snapshot.releaseConfig,
+      // 4. Optional Update Prompt (max once per 24h; dual-checked with Play Core)
+      if (allowOptionalUpdate) {
+        final decision = await DynamicInAppUpdateService.instance
+            .resolveOptionalUpdate(
+          remoteConfig: service.snapshot.releaseConfig,
+          currentVersionCode: buildNumber,
+          nowUtc: service.currentUtcTime,
         );
+        if (decision.shouldPrompt && context.mounted) {
+          presentedAny = true;
+          await AppControlDialogs.showOptionalUpdateDialog(
+            context,
+            config: decision.effectiveConfig,
+          );
+        }
       }
 
       return presentedAny;

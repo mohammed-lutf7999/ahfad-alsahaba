@@ -7,6 +7,7 @@ import '../../../data/services/chat_service.dart';
 import '../../../data/services/conquest/conquest_campaign_service.dart';
 import '../../../data/services/daily_challenge_service.dart';
 import '../../../data/services/friends_and_dm_service.dart';
+import '../../../data/services/puzzle_oasis_service.dart';
 import '../../widgets/app_snackbar.dart';
 
 void showSettingsResetDialog(
@@ -58,6 +59,9 @@ void showSettingsResetDialog(
             await DailyChallengeService.instance.clearLocalState();
             await FriendsAndDmService.instance.clearLocalState();
             await ChatService.instance.clearLocalState();
+            await PuzzleOasisService.instance.clearLocalState(
+              allProfiles: true,
+            );
             if (dialogContext.mounted) Navigator.pop(dialogContext);
             if (!context.mounted) return;
             AppSnackBar.success(context, 'تم إعادة تعيين جميع البيانات بنجاح');

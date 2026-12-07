@@ -94,6 +94,11 @@ class ViralGrowthService {
       case 'conquest':
       case 'campaign':
         return AppRoutes.conquestMap;
+      case 'oasis':
+      case 'puzzle-oasis':
+      case 'puzzle_oasis':
+      case 'puzzles':
+        return AppRoutes.puzzleOasis;
       case 'challenge':
       case 'multiplayer':
         return AppRoutes.challenge;
