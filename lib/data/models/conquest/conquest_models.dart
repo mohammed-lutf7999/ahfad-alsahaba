@@ -53,7 +53,7 @@ class ConquestStage {
   int get bossShields => isBoss ? 3 : 0;
 }
 
-/// Represents one of the 4 historical Conquest Campaign Chapters.
+/// Represents one of the 10 historical Conquest Campaign Chapters.
 class ConquestChapter {
   final int id;
   final String categoryId;
@@ -65,6 +65,9 @@ class ConquestChapter {
   final BlendMode biomeTintBlendMode;
   final String chapterFrameId;
   final String chapterFrameName;
+  final String atlasShortName;
+  final Offset atlasPosition;
+  final Color atlasAccentColor;
   final List<ConquestStage> stages;
 
   const ConquestChapter({
@@ -78,8 +81,14 @@ class ConquestChapter {
     this.biomeTintBlendMode = BlendMode.modulate,
     required this.chapterFrameId,
     required this.chapterFrameName,
+    this.atlasShortName = '',
+    this.atlasPosition = const Offset(0.5, 0.5),
+    this.atlasAccentColor = const Color(0xFFF59E0B),
     required this.stages,
   });
+
+  String get displayAtlasName =>
+      atlasShortName.isNotEmpty ? atlasShortName : title;
 
   int get maxStars => stages.length * 3;
 }
@@ -152,9 +161,10 @@ class PendingChestClaim {
   }
 }
 
-/// Complete player progression state across the 4-chapter Conquest Map.
+/// Complete player progression state across the 10-chapter Grand Conquest Atlas.
 class ConquestProgress {
   static const int minStarsToUnlockNextChapter = 18;
+  static const int maxChapterId = 10;
 
   final int highestChapterUnlocked;
   final Map<String, int> stageStars;
@@ -283,8 +293,8 @@ class ConquestProgress {
   }
 
   static int _computeHighestUnlocked(Map<String, int> stars, int currentMax) {
-    var highest = currentMax.clamp(1, 4);
-    for (var ch = 1; ch < 4; ch++) {
+    var highest = currentMax.clamp(1, maxChapterId);
+    for (var ch = 1; ch < maxChapterId; ch++) {
       final boss10 = stars[ConquestStage.canonicalStageKey(ch, 10)] ?? 0;
       var chStars = 0;
       for (var s = 1; s <= 10; s++) {
@@ -294,7 +304,7 @@ class ConquestProgress {
         if (ch + 1 > highest) highest = ch + 1;
       }
     }
-    return highest.clamp(1, 4);
+    return highest.clamp(1, maxChapterId);
   }
 
   static String normalizeStageKey(String rawKey) {
@@ -408,12 +418,14 @@ class ConquestProgress {
       return <String>{};
     }
 
+    final rawHighest = ((json['highestChapterUnlocked'] ??
+                json['highest_chapter_unlocked']) as num?)
+            ?.toInt()
+            .clamp(1, maxChapterId) ??
+        1;
+
     return ConquestProgress(
-      highestChapterUnlocked: ((json['highestChapterUnlocked'] ??
-                  json['highest_chapter_unlocked']) as num?)
-              ?.toInt()
-              .clamp(1, 4) ??
-          1,
+      highestChapterUnlocked: _computeHighestUnlocked(stars, rawHighest),
       stageStars: stars,
       stageBestScores: scores,
       claimedChests: parseStringSet(rawChests, isChest: true),

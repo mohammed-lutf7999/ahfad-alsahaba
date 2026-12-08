@@ -11,9 +11,11 @@ class ConquestHudOverlay extends StatelessWidget {
   final int totalStars;
   final int maxStars;
   final int unlockedScrollsCount;
+  final int totalScrollsCount;
   final ConquestStage activeStage;
   final VoidCallback onBack;
   final VoidCallback onTapScrolls;
+  final VoidCallback? onTapAtlas;
   final VoidCallback onTapPrimaryBattle;
   final VoidCallback onTapMissions;
   final VoidCallback onTapStore;
@@ -24,9 +26,11 @@ class ConquestHudOverlay extends StatelessWidget {
     required this.totalStars,
     required this.maxStars,
     required this.unlockedScrollsCount,
+    this.totalScrollsCount = 20,
     required this.activeStage,
     required this.onBack,
     required this.onTapScrolls,
+    this.onTapAtlas,
     required this.onTapPrimaryBattle,
     required this.onTapMissions,
     required this.onTapStore,
@@ -90,10 +94,21 @@ class ConquestHudOverlay extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
+                    if (onTapAtlas != null) ...[
+                      _circleButton(
+                        key: const ValueKey('conquest_atlas_btn'),
+                        icon: Icons.public_rounded,
+                        tooltip: 'أطلس الفتوحات الإسلامي الكبير',
+                        customTheme: customTheme,
+                        onTap: onTapAtlas!,
+                      ),
+                      const SizedBox(width: 5),
+                    ],
                     _circleButton(
                       key: const ValueKey('conquest_scrolls_btn'),
                       icon: Icons.menu_book_rounded,
-                      tooltip: 'مخطوطات الفتوحات ($unlockedScrollsCount/8)',
+                      tooltip:
+                          'مخطوطات الفتوحات ($unlockedScrollsCount/$totalScrollsCount)',
                       customTheme: customTheme,
                       onTap: onTapScrolls,
                     ),

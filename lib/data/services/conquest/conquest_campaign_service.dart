@@ -230,10 +230,10 @@ class ConquestCampaignService extends ChangeNotifier {
     );
   }
 
-  /// Returns `true` if [chapterId] (`1..4`) is unlocked by player progression.
+  /// Returns `true` if [chapterId] (`1..10`) is unlocked by player progression.
   bool isChapterUnlocked(int chapterId) {
     if (chapterId <= 1) return true;
-    if (chapterId > 4) return false;
+    if (chapterId > ConquestChaptersCatalog.maxChapterId) return false;
     final prevBossStars = _progress.starsForStage(chapterId - 1, 10);
     final prevChapterStars = _progress.starsInChapter(chapterId - 1);
     return prevBossStars >= 1 &&
@@ -431,7 +431,7 @@ class ConquestCampaignService extends ChangeNotifier {
     // Check if next chapter just unlocked (Boss 10 + >= 18 stars)
     var newHighest = prevHighestChapter;
     int? newlyUnlockedChapter;
-    if (chapterId < 4 &&
+    if (chapterId < ConquestChaptersCatalog.maxChapterId &&
         (updatedStars[ConquestStage.canonicalStageKey(chapterId, 10)] ?? 0) >=
             1 &&
         chStarsAfter >= ConquestProgress.minStarsToUnlockNextChapter &&
