@@ -153,28 +153,33 @@ class _ConquestMapViewportState extends State<ConquestMapViewport>
         .reversed
         .toList();
 
-    final mapScrollView = SingleChildScrollView(
+    // Virtualized ListView with fixed `itemExtent` keeps GPU texture memory O(1)
+    // across all 10 chapters (8,600dp vertical tabletop) while preserving exact
+    // pixel-accurate `_scrollToStage` offsets.
+    final mapScrollView = ListView.builder(
       controller: widget.scrollController,
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(top: 96, bottom: 132),
-      child: Column(
-        children: visibleChapters.map((chapter) {
-          return ConquestChapterCanvas(
-            chapter: chapter,
-            chapterHeight: ConquestMapViewport.chapterHeight,
-            nightFactor: nightFactor,
-            reduceMotion: reduceMotion,
-            tiltListenable: _tiltNotifier,
-            ambientAnimation: _ambientController,
-            shaderController: widget.shaderController,
-            activeStage: widget.activeStage,
-            revealingChapterId: widget.revealingChapterId,
-            revealProgress: widget.revealProgress,
-            onTapStage: widget.onTapStage,
-            onTapChest: widget.onTapChest,
-          );
-        }).toList(),
-      ),
+      itemCount: visibleChapters.length,
+      itemExtent: ConquestMapViewport.chapterHeight,
+      cacheExtent: ConquestMapViewport.chapterHeight * 0.65,
+      itemBuilder: (context, index) {
+        final chapter = visibleChapters[index];
+        return ConquestChapterCanvas(
+          chapter: chapter,
+          chapterHeight: ConquestMapViewport.chapterHeight,
+          nightFactor: nightFactor,
+          reduceMotion: reduceMotion,
+          tiltListenable: _tiltNotifier,
+          ambientAnimation: _ambientController,
+          shaderController: widget.shaderController,
+          activeStage: widget.activeStage,
+          revealingChapterId: widget.revealingChapterId,
+          revealProgress: widget.revealProgress,
+          onTapStage: widget.onTapStage,
+          onTapChest: widget.onTapChest,
+        );
+      },
     );
 
     return Listener(

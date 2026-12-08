@@ -519,7 +519,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('conquest_scrolls_btn')));
         await tester.pumpAndSettle();
         expect(find.text('مخطوطات الفتوحات التاريخية'), findsOneWidget);
-        expect(find.text('1 / 8'), findsOneWidget);
+        expect(find.text('1 / 20'), findsOneWidget);
 
         // Tap unlocked Badr scroll to read full historical manuscript
         await tester.tap(
@@ -684,10 +684,10 @@ void main() {
 
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec.contains('assets_raw'), isFalse);
-      expect(pubspec.contains('version: 1.5.0+29'), isTrue);
+      expect(pubspec.contains('version: 1.5.1+30'), isTrue);
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-      expect(gradle.contains('versionCode = 29'), isTrue);
-      expect(gradle.contains('versionName = "1.5.0"'), isTrue);
+      expect(gradle.contains('versionCode = 30'), isTrue);
+      expect(gradle.contains('versionName = "1.5.1"'), isTrue);
       expect(pubspec.contains('assets/shaders/fog_of_war.frag'), isTrue);
       expect(pubspec.contains('assets/shaders/water_shimmer.frag'), isTrue);
       expect(pubspec.contains('assets/shaders/day_night_grade.frag'), isTrue);
@@ -917,7 +917,7 @@ void main() {
         StoreService.instance.resetForTesting();
 
         final frames = StoreService.instance.itemsByCategory(StoreItemCategory.frame);
-        expect(frames.length, 14); // 10 classic + 4 Conquest frames
+        expect(frames.length, 20); // 10 classic + 10 Conquest frames
         final mergedFrame = frames.firstWhere((f) => f.id == 'frame_conquest_ch1');
         expect(mergedFrame.isConquestExclusive, isTrue);
         expect(mergedFrame.isVisible, isTrue);

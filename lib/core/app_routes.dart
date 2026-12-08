@@ -20,6 +20,7 @@ import '../ui/screens/royal_inbox_screen.dart';
 import '../ui/screens/guilds/guild_dashboard_screen.dart';
 import '../ui/screens/live_arena/student_participant_screen.dart';
 import '../ui/screens/campaign/conquest_map_screen.dart';
+import '../ui/screens/campaign/grand_islamic_atlas_screen.dart';
 import '../ui/screens/daily/daily_challenge_hub_screen.dart';
 import '../ui/screens/social/friends_hub_screen.dart';
 import '../ui/screens/puzzles/puzzle_oasis_hub_screen.dart';
@@ -49,6 +50,7 @@ class AppRoutes {
   static const String guilds = '/guilds';
   static const String liveArena = '/live-arena';
   static const String conquestMap = '/conquest-map';
+  static const String grandAtlas = '/grand-atlas';
   static const String dailyChallenge = '/daily-challenge';
   static const String friendsHub = '/friends-hub';
   static const String puzzleOasis = '/puzzle-oasis';
@@ -152,6 +154,11 @@ class AppRoutes {
         return _slideRoute(const StudentParticipantScreen(), settings);
       case conquestMap:
         return _slideRoute(const ConquestMapScreen(), settings);
+      case grandAtlas:
+        return _slideRoute(
+          const GrandIslamicAtlasScreen(returnChapterIdOnSelect: false),
+          settings,
+        );
       case dailyChallenge:
         return _slideRoute(const DailyChallengeHubScreen(), settings);
       case friendsHub:

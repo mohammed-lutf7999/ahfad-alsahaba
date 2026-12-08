@@ -1,9 +1,9 @@
 # 🗺️ الدليل الشامل وخرائط الطريق التطويرية — مشروع «معركة أحفاد الصحابة»
 > **المسار الأساسي:** `docs/development_plans/`  
-> **تاريخ التحديث:** 5 ديسمبر 2026  
-> **الإصدار الحالي المستقر والمدمج على `main`:** `1.5.0+29` *(مبني ومضغوط ومموّه وموقّع بـ `v1.5.0+29` وجاهز للرفع على Google Play Console فوق الترحيلات الحية `027a`–`027f` + `028a` على Supabase، مع نشر `41` وحدة في `admin_web/` حياً على Vercel بـ `26` علماً سيادياً و`privacy-policy` الحية)*  
+> **تاريخ التحديث:** 8 ديسمبر 2026  
+> **الإصدار الحالي المستقر والمدمج على `main`:** `1.5.1+30` *(مبني ومضغوط ومموّه وموقّع بـ `v1.5.1+30` وجاهز للرفع على Google Play Console فوق الترحيلات الحية `027a`–`027f` + `028a` + `029a` على Supabase، مع نشر `41` وحدة في `admin_web/` حياً على Vercel بـ `26` علماً سيادياً و`privacy-policy` الحية)*  
 > **كبير المهندسين ومسؤول المعمارية:** م. محمد لطف  
-> **معيار الجودة والهندسة:** معايير التطوير العالمية لبيئات الإنتاج (Clean Architecture Plan 21 — Waves 1–4 + Plan 13 v2 Conquest Map 2.5D + 100% Theme Unification + Plan 15 Audio & Native Haptics + Migration 026 Hierarchical Library CMS + Plan 12+ Viral Cards, Native Widget, Floating Zikr Capsule, Local-TZ Notifications & Daily/Weekly Challenges + Plan 17 Sovereign 26-Flag Control Matrix, Dynamic Ethics Dictionary, Diwan v2, Guild & Mutual Private Chats, Owner Audit Console, Forensic Hardening & GZIP Delta Prefetch + `027d/027e/027f` Private Rooms, Invite Codes, Matchmaking Tier-3 Rescue, Atomic Completion Barrier & Security Hardening + `M38` Android Closed-App Notifications P0 Fix & Floating Zikr Overlay Hardening + **Plan 22 (`M39`–`M42` / `028a`) Multi-Mode Puzzle Engine (`6` Interactive Modes), All `40/40` Conquest Stages Upgraded (`88` Interactive Puzzles + `8` Boss Crosswords), «واحة الألغاز والمعرفة» (`18` Multi-Domain Stages / `60` Puzzles), Dual Play Core Dynamic Auto-Update & Crossword Intersection Bulk Validator** + `328/328` Tests + `0` Analyzer Issues).
+> **معيار الجودة والهندسة:** معايير التطوير العالمية لبيئات الإنتاج (Clean Architecture Plan 21 — Waves 1–4 + Plan 13 v2 Conquest Map 2.5D + 100% Theme Unification + Plan 15 Audio & Native Haptics + Migration 026 Hierarchical Library CMS + Plan 12+ Viral Cards, Native Widget, Floating Zikr Capsule, Local-TZ Notifications & Daily/Weekly Challenges + Plan 17 Sovereign 26-Flag Control Matrix, Dynamic Ethics Dictionary, Diwan v2, Guild & Mutual Private Chats, Owner Audit Console, Forensic Hardening & GZIP Delta Prefetch + `027d/027e/027f` Private Rooms, Invite Codes, Matchmaking Tier-3 Rescue, Atomic Completion Barrier & Security Hardening + `M38` Android Closed-App Notifications P0 Fix & Floating Zikr Overlay Hardening + Plan 22 (`M39`–`M42` / `028a`) Multi-Mode Puzzle Engine (`6` Interactive Modes), «واحة الألغاز والمعرفة» (`18` Multi-Domain Stages / `60` Puzzles), Dual Play Core Dynamic Auto-Update & Crossword Intersection Bulk Validator + **Plan 23 (`M43`–`M46` / `029a` حي على Supabase) «أطلس الفتوحات والتاريخ الإسلامي الكبير»: شاشة الأطلس القاري 2.5D + توسعة الخريطة من `4` إلى `10` فصول (`100` مرحلة / `300 ★` / `640` تحدياً متعدد الأنماط / `226` لغزاً تفاعلياً / `20` متقاطعة زعماء / `20` مخطوطة / `10` أطر ملكية / `20` لقباً) + المحاكاة الافتراضية للـ GPU (`ListView.builder`)** + `0` Analyzer Issues).
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## 📑 فهرس خطط التطوير المنجزة والمستقبلية (Master Index)
 
-### 🟢 أولاً: الخطط والموجات المكتملة 100% والمطبّقة حياً (`1.5.0+29`)
+### 🟢 أولاً: الخطط والموجات المكتملة 100% والمطبّقة حياً (`1.5.1+30`)
 
 | # | اسم الخطة / الإنجاز | الملف التوثيقي | الحالة الحالية | النطاق والترحيل |
 | :-: | :--- | :--- | :--- | :--- |
@@ -46,19 +46,19 @@
 | **⚔️ 027d/e/f** | **تحصين الغرف الخاصة وأكواد الدعوة والساحة الحية + إنقاذ المطابقة الأونلاين المتتالية (`3 Tiers` + حارس `3m/'cancelled'`) + حاجز نهاية المباراة الذري (`FOR UPDATE` + حارس `20s` + واجهة الانتظار + الانسحاب الفوري + الشبح `0s` + إكمال البوت العادل + إعادة النزال الذرية وتوريث الودّية) + التحصين الأمني `027f` (`anon 29 -> 12`)** | [`027f_security_hardening_anon_and_ghost_cleanup.sql`](../../supabase/migrations/027f_security_hardening_anon_and_ghost_cleanup.sql) | **✅ مكتمل 100% ومطبّق حياً** | الترحيلات `027d/027e/027f` + `M36/M37` (`1.4.1+27`) |
 | **🔔 M38** | **الإصلاح العاجل لإشعارات الأذكار المغلقة (`drawable/ic_stat_notification` + `res/raw/keep.xml` + قواعد `Gson TypeToken` لـ R8 Full Mode + التعافي الذاتي `v5` ومنع سباق `SplashScreen` + زر التجربة) + تحصين الكبسولة العائمة لأندرويد `8–16` (`WindowContext`، سقف `ANR 8.2s`، إعادة محاولة `12m` عند قفل الشاشة، `QUICKBOOT_POWERON`، `ensureArmed`)** | [`V142_COMPREHENSIVE_ENGINEERING_AND_EFFICIENCY_REPORT.md`](../reports/V142_COMPREHENSIVE_ENGINEERING_AND_EFFICIENCY_REPORT.md) | **✅ مكتمل 100% ومُدمج** | `M38` (`1.4.2+28` — `0` SQL) |
 | **🧩 22** | **محرّك الألغاز التفاعلية (`6` أنماط: عجلة الحروف بشريط معاينة حي وتتبع `nodeIndex`، المتقاطعة `5×5` RTL، بلاطات الحروف، ترتيب المقاطع، وصل الأزواج، صح أم خطأ) + ترقية `40/40` مرحلة في الخريطة (`88` لغزاً + `8` متقاطعات زعماء) + «واحة الألغاز والمعرفة» (`18` مرحلة شاملة المجالات / `60` لغزاً) + التحديث التلقائي المزدوج `Play Core` + تكافؤ `26` علماً ومدقّق تقاطعات المتقاطعة** | [`22_MULTI_MODE_PUZZLE_ENGINE_AND_ISLAMIC_WORD_OASIS.md`](./22_MULTI_MODE_PUZZLE_ENGINE_AND_ISLAMIC_WORD_OASIS.md) | **✅ مكتمل 100% ومطبّق حياً** | الترحيل `028a` + `M39`–`M42` (`1.5.0+29`) |
+| **🗺️ 23** | **«أطلس الفتوحات والتاريخ الإسلامي الكبير» (شاشة الأطلس القاري 2.5D `GrandIslamicAtlasScreen` بخرائط الإدريسي الشعاعية + توسعة الخريطة من `4` إلى `10` فصول / `100` مرحلة / `300 ★` / `640` تحدياً متعدد الأنماط / `226` لغزاً تفاعلياً / `20` متقاطعة زعماء / `20` مخطوطة + `18` مكافأة شرفية في `029a` + `6` أطر ملكية إجرائية + محاكاة GPU `ListView.builder` + حزم أوفلاين فورية `< 1.5 MB` مع ربط `Gzip CDN`)** | [`23_GRAND_ISLAMIC_ATLAS_CONQUEST_EXPANSION_CH5_TO_CH10.md`](./23_GRAND_ISLAMIC_ATLAS_CONQUEST_EXPANSION_CH5_TO_CH10.md) | **✅ مكتمل 100% ومطبّق حياً** | الترحيل `029a` + `M43`–`M46` (`1.5.1+30`) |
 
 *(ملاحظة معمارية: تم استيعاب وتطوير المسودات السابقة للخطة 03 «ديوان الأحفاد» والخطة 07 «الكتائب والبطولات» بالكامل وتطبيقهما حياً ضمن الخطتين المكتملتين 10 و 11).*
 
 ---
 
-### 🚀 ثانياً: خارطة طريق التطوير المستقبلية الكاملة والمعالم الموحّدة (`M43` ← `M53`)
+### 🚀 ثانياً: خارطة طريق التطوير المستقبلية الكاملة والمعالم الموحّدة (`M47` ← `M53`)
 
-> **مسار التطوير المعتمد بعد إطلاق `v1.5.0+29` (الخطة `22`):** ينطلق إلى **الأطلس الإسلامي الكبير (`23`)** و**الأقسام الستة الجديدة وأتمتة المتجر (`24`)** إلى جانب الخطط الاستراتيجية (`19`, `18`, `14`, `16`) — مع التزام كامل بالتوافق الخلفي (`100% Additive-Only`) وخفة الحجم (`<= 12.6 MB`) ومعايير `AGENTS.md`.
+> **مسار التطوير المعتمد بعد إطلاق `v1.5.1+30` (الخطة `23`):** ينطلق إلى **الأقسام المعرفية الستة الجديدة وأتمتة المتجر (`24`)** إلى جانب الخطط الاستراتيجية (`19`, `18`, `14`, `16`) — مع التزام كامل بالتوافق الخلفي (`100% Additive-Only`) وخفة الحجم ومعايير `AGENTS.md`.
 
 | # | اسم الخطة التطويرية المستهدفة | الملف التوثيقي | الإصدار والمعالم | الترحيل القادم | الأولوية |
 | :-: | :--- | :--- | :---: | :---: | :---: |
-| **🗺️ 23** | **«أطلس الفتوحات والتاريخ الإسلامي الكبير» (شاشة الأطلس القاري 2.5D + توسعة الخريطة من `4` إلى `10` فصول / `100` مرحلة: العراق وفارس، سمرقند، السند، بغداد والعلوم، حطين وعين جالوت، القسطنطينية + حزم `On-Demand WebP/GZIP CDN`)** | [`23_GRAND_ISLAMIC_ATLAS_CONQUEST_EXPANSION_CH5_TO_CH10.md`](./23_GRAND_ISLAMIC_ATLAS_CONQUEST_EXPANSION_CH5_TO_CH10.md) | **`v1.5.1+30`**<br>(`M43`–`M46`) | `029` | 🔥 فورية (الأعلى أثراً) |
-| **📚 24** | **الأقسام المعرفية الستة الجديدة (`600+` سؤال ولغز: الصحابة، الأنبياء، غريب القرآن، العلماء، المعالم، وركن الأشبال مع وضع الحماية العائلية) + `CategoriesScreen v2` + استوديو الألغاز في `admin_web/` + أتمتة الرفع لـ Google Play (`API v3 / MCP`)** | [`24_NEW_KNOWLEDGE_DOMAINS_AND_PLAY_CONSOLE_AUTOMATION.md`](./24_NEW_KNOWLEDGE_DOMAINS_AND_PLAY_CONSOLE_AUTOMATION.md) | **`v1.5.2+31`**<br>(`M47`–`M49`) | `030` | 🔴 عالية |
+| **📚 24** | **الأقسام المعرفية الستة الجديدة (`600+` سؤال ولغز: الصحابة، الأنبياء، غريب القرآن، العلماء، المعالم، وركن الأشبال مع وضع الحماية العائلية) + `CategoriesScreen v2` + استوديو الألغاز في `admin_web/` + أتمتة الرفع لـ Google Play (`API v3 / MCP`)** | [`24_NEW_KNOWLEDGE_DOMAINS_AND_PLAY_CONSOLE_AUTOMATION.md`](./24_NEW_KNOWLEDGE_DOMAINS_AND_PLAY_CONSOLE_AUTOMATION.md) | **`v1.5.2+31`**<br>(`M47`–`M49`) | `030` | 🔥 فورية (الأعلى أثراً) |
 | **💰 19** | **منظومة الدخل الحلال المستدام، اشتراكات «الفارس الملكي VIP»، زر الدعم، وتوافق Google Play Billing + Redeem Codes** | [`19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md`](./19_MONETIZATION_VIP_SUBSCRIPTIONS_AND_GOOGLE_PLAY_COMPLIANCE.md) | **`v1.6.0+32`**<br>(`M50`) | `031` | 🔥 سيادية |
 | **⚔️ 18** | **حوكمة الكتائب المتقدمة، صلاحيات القائد والنائب، محرك الاستقطاب والدعوات، والبطولات الداخلية** | [`18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md`](./18_GUILDS_GOVERNANCE_AND_RECRUITMENT_SYSTEM.md) | **`v1.6.1+33`**<br>(`M51`) | `032` | 🟠 استراتيجية |
 | **🏆 14** | **المواسم الهجرية التنافسية وخوارزمية التصفير الناعم وقاعة الشرف التذكارية** | [`14_SEASONS_AND_HALL_OF_FAME.md`](./14_SEASONS_AND_HALL_OF_FAME.md) | **`v1.6.2+34`**<br>(`M52`) | `033` | 🟠 استراتيجية |

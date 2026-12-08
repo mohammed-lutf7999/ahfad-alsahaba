@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 03_multiplayer_rooms_and_ghosts.sql (المطابقة التنافسية، المباريات، الغرف الخاصة، وأشباح الصحابة)
--- Source: supabase/migrations/001..028 (36 migrations)
+-- Source: supabase/migrations/001..029 (37 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 7 RLS policies | 9 indexes | 0 triggers | 13 functions
 -- ============================================================================

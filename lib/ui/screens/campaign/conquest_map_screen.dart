@@ -13,6 +13,7 @@ import '../../../data/services/conquest/conquest_campaign_service.dart';
 import '../../../data/services/profile_service.dart';
 import 'conquest_battle_screen.dart';
 import 'conquest_shader_controller.dart';
+import 'grand_islamic_atlas_screen.dart';
 import 'widgets/conquest_hud_overlay.dart';
 import 'widgets/conquest_map_viewport.dart';
 import 'widgets/conquest_micro_lore_sheet.dart';
@@ -20,7 +21,12 @@ import 'widgets/conquest_scrolls_sheet.dart';
 
 /// Main Portrait-First 2.5D Interactive Conquest Map Screen («طاولة القائد 2.5D»).
 class ConquestMapScreen extends StatefulWidget {
-  const ConquestMapScreen({super.key});
+  final int? initialChapterId;
+
+  const ConquestMapScreen({
+    super.key,
+    this.initialChapterId,
+  });
 
   @override
   State<ConquestMapScreen> createState() => _ConquestMapScreenState();
@@ -65,8 +71,12 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_hasAutoScrolled) {
         _hasAutoScrolled = true;
-        _scrollToStage(ConquestCampaignService.instance.resolveActiveStage(),
-            animate: false);
+        final initialCh = widget.initialChapterId;
+        final targetStage = initialCh != null
+            ? (ConquestChaptersCatalog.stageById(initialCh, 1) ??
+                ConquestCampaignService.instance.resolveActiveStage())
+            : ConquestCampaignService.instance.resolveActiveStage();
+        _scrollToStage(targetStage, animate: false);
       }
     });
   }
@@ -252,6 +262,23 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     }
   }
 
+  Future<void> _openGrandAtlas() async {
+    unawaited(SoundService().playPapyrusFlip());
+    unawaited(HapticService.instance.tap());
+    final selectedChapterId = await Navigator.push<int?>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const GrandIslamicAtlasScreen(),
+      ),
+    );
+    if (!mounted || selectedChapterId == null) return;
+    final target = ConquestChaptersCatalog.stageById(selectedChapterId, 5) ??
+        ConquestChaptersCatalog.stageById(selectedChapterId, 1);
+    if (target != null) {
+      _scrollToStage(target, animate: true);
+    }
+  }
+
   void _openScrollsSheet() {
     unawaited(SoundService().playPapyrusFlip());
     unawaited(HapticService.instance.tap());
@@ -272,6 +299,15 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
     final service = ConquestCampaignService.instance;
     final profile = ProfileService.instance.activeProfile;
     final activeStage = service.resolveActiveStage();
+
+    final visibleChapterCount = ConquestChaptersCatalog.chapters
+        .where(
+          (c) =>
+              service.getChapterAvailability(c.id) !=
+              CategoryAvailabilityStatus.hidden,
+        )
+        .length;
+    final maxStars = (visibleChapterCount > 0 ? visibleChapterCount : 10) * 30;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -297,14 +333,16 @@ class _ConquestMapScreenState extends State<ConquestMapScreen>
             ConquestHudOverlay(
               coins: profile?.coins ?? 0,
               totalStars: service.progress.totalStars,
-              maxStars: 120,
+              maxStars: maxStars,
               unlockedScrollsCount: service.progress.unlockedScrolls.length,
+              totalScrollsCount: ConquestChaptersCatalog.totalScrollsCount,
               activeStage: activeStage,
               onBack: () {
                 unawaited(SoundService().playBack());
                 unawaited(HapticService.instance.tap());
                 Navigator.pop(context);
               },
+              onTapAtlas: () => unawaited(_openGrandAtlas()),
               onTapScrolls: _openScrollsSheet,
               onTapPrimaryBattle: () => _handleTapStage(activeStage),
               onTapMissions: () =>

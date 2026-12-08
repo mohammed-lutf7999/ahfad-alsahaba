@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
--- Source: supabase/migrations/001..028 (36 migrations)
+-- Source: supabase/migrations/001..029 (37 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 9 RLS policies | 2 indexes | 2 triggers | 10 functions
 -- ============================================================================
