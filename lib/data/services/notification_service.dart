@@ -1,22 +1,68 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
-  
+
 import '../../core/app_routes.dart';
 import '../local/shared_prefs_service.dart';
+import '../models/app_control_models.dart';
+import '../models/quote_model.dart';
+import 'notification_content_catalog.dart';
+import 'quote_service.dart';
+
+/// Live diagnostic snapshot of Android/iOS notification permissions, channels,
+/// timezone, and REAL OS AlarmManager PendingIntents.
+class NotificationHealthSnapshot {
+  final bool notificationsEnabled;
+  final int realArmedCount;
+  final int expectedCount;
+  final String deviceTimeZoneId;
+  final List<String> mutedChannels;
+  final bool ignoringBatteryOptimizations;
+
+  const NotificationHealthSnapshot({
+    required this.notificationsEnabled,
+    required this.realArmedCount,
+    required this.expectedCount,
+    required this.deviceTimeZoneId,
+    required this.mutedChannels,
+    required this.ignoringBatteryOptimizations,
+  });
+
+  bool get isFullyHealthy =>
+      notificationsEnabled &&
+      mutedChannels.isEmpty &&
+      realArmedCount >= expectedCount;
+}
+
+typedef ScheduledSlotRecorder = Future<void> Function({
+  required int id,
+  required String channelId,
+  required String title,
+  required String body,
+  required tz.TZDateTime scheduledDate,
+  required String payload,
+  DateTimeComponents? matchDateTimeComponents,
+});
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
+
+  static const MethodChannel _nativeChannel = MethodChannel(
+    'com.ahfad.alsahaba.battle/notifications',
+  );
 
   static bool _isInitialized = false;
   static Future<void>? _initFuture;
   static GlobalKey<NavigatorState>? _navigatorKey;
   static String? _pendingRoute;
   static bool _isNavigationReady = true;
+  static bool _hasPromptedPermissionThisSession = false;
 
   static const Set<String> _allowedTapRoutes = {
     AppRoutes.royalInbox,
@@ -34,64 +80,86 @@ class NotificationService {
   };
 
   static const String androidSmallIcon = 'ic_stat_notification';
-  static const Set<int> expectedScheduledIds = {101, 102, 103, 104, 105};
-  static const String _channelId = 'quiz_notifications_v4';
-  static const String _channelName = 'أذكار وتحديات أحفاد الصحابة';
-  static const String _channelDescription =
-      'تنبيهات الأذكار ومقولات السلف وتحدي اليوم ومهام الأسبوع';
+  static const Color _royalGoldAccent = Color(0xFFD4AF37);
 
-  static const List<Map<String, String>> _dailySchedules = [
-    {
-      'id': '101',
-      'hour': '8',
-      'minute': '30',
-      'title': '☀️ أذكار الصباح وقَبَس من السلف',
-      'body':
-          'أصبحنا وأصبح الملك لله — ابدأ يومك بذكر الله ومقولة مباركة من السلف الصالح في مكتبة الأحفاد.',
-      'payload': AppRoutes.library,
-    },
-    {
-      'id': '102',
-      'hour': '14',
-      'minute': '30',
-      'title': '⚡ تحدي اليوم الموحّد جاهز الآن!',
-      'body':
-          '10 أسئلة يومية متجددة يتنافس فيها الفرسان اليوم — افتح التحدي واحصد مكافأة الدنانير المضاعفة!',
-      'payload': AppRoutes.dailyChallenge,
-    },
-    {
-      'id': '103',
-      'hour': '18',
-      'minute': '30',
-      'title': '🌙 أذكار المساء وطمأنينة القلب',
-      'body':
-          '«سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ» — تصفّح أذكار المساء من المكتبة الآن.',
-      'payload': AppRoutes.library,
-    },
-    {
-      'id': '104',
-      'hour': '21',
-      'minute': '0',
-      'title': '⚔️ حافظ على سلسلتك ومهام الأسبوع',
-      'body':
-          'لا تفوّت جولة الليلة ومهام الأسبوع الذهبية لفتح الصندوق الملكي ورفع رتبتك في مسار المجد!',
-      'payload': AppRoutes.dailyChallenge,
-    },
-  ];
+  /// 6 recurring daily/weekly slots (101..106) + 3 smart sliding comeback
+  /// reminders (201: +24h, 202: +72h, 203: +7d).
+  static const Set<int> expectedScheduledIds = {
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    201,
+    202,
+    203,
+  };
 
-  static Future<void> init() {
+  static const String azkarChannelId = 'azkar_daily_v5';
+  static const String azkarChannelName = 'أذكار الصباح والمساء';
+  static const String azkarChannelDescription =
+      'تنبيهات أذكار الصباح والمساء المتجددة بتوقيت جهازك المحلي';
+
+  static const String quotesChannelId = 'salaf_quotes_v5';
+  static const String quotesChannelName = 'مقولات السلف والحِكَم';
+  static const String quotesChannelDescription =
+      'قَبَس يومي من أقوال السلف الصالح والحكم المأثورة على الشريط العلوي';
+
+  static const String challengesChannelId = 'reengagement_challenges_v5';
+  static const String challengesChannelName = 'التحديات والتذكير بالعودة';
+  static const String challengesChannelDescription =
+      'تحدي اليوم، معركة الجمعة، الرسائل الملكية، وتذكير العودة إلى التطبيق';
+
+  @visibleForTesting
+  static ScheduledSlotRecorder? zonedScheduleOverride;
+
+  @visibleForTesting
+  static Future<bool> Function()? notificationsEnabledOverride;
+
+  @visibleForTesting
+  static Future<List<int>?> Function(List<int> ids)? realPendingAlarmIdsOverride;
+
+  @visibleForTesting
+  static Future<void> Function()? cancelAllOverride;
+
+  @visibleForTesting
+  static DateTime Function()? clockOverride;
+
+  static bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static DateTime _nowLocal() => clockOverride?.call() ?? DateTime.now();
+
+  static String _dayKey(DateTime dt) =>
+      '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+  static Future<void> init({bool requestPermission = false}) {
     if (_isInitialized) return Future<void>.value();
-    _initFuture ??= _initInternal().whenComplete(() {
+    _initFuture ??= _initInternal(
+      requestPermission: requestPermission,
+      runSchedule: true,
+    ).whenComplete(() {
       _initFuture = null;
     });
     return _initFuture!;
   }
 
   /// Resolves a timezone location matching the device's actual local UTC offset
-  /// so players worldwide receive reminders at their own local clock time.
+  /// (or exact native IANA ID when provided) so players worldwide receive
+  /// reminders at their own local clock time.
   @visibleForTesting
-  static tz.Location resolveDeviceTimeZoneLocation({Duration? deviceOffset}) {
-    final offset = deviceOffset ?? DateTime.now().timeZoneOffset;
+  static tz.Location resolveDeviceTimeZoneLocation({
+    Duration? deviceOffset,
+    String? nativeTimeZoneId,
+  }) {
+    final trimmedNative = nativeTimeZoneId?.trim();
+    if (trimmedNative != null && trimmedNative.isNotEmpty) {
+      final exact = tz.timeZoneDatabase.locations[trimmedNative];
+      if (exact != null) return exact;
+    }
+
+    final offset = deviceOffset ?? _nowLocal().timeZoneOffset;
     final offsetMs = offset.inMilliseconds;
     const preferredOrder = [
       'Asia/Riyadh',
@@ -100,6 +168,7 @@ class NotificationService {
       'Asia/Amman',
       'Asia/Baghdad',
       'Asia/Kuwait',
+      'Asia/Aden',
       'Africa/Casablanca',
       'Africa/Algiers',
       'Africa/Tunis',
@@ -127,21 +196,45 @@ class NotificationService {
         tz.getLocation('UTC');
   }
 
-  static Future<void> _initInternal({bool runSchedule = true}) async {
+  static Future<String?> _fetchNativeTimeZoneId() async {
+    if (!_isAndroid) return null;
+    try {
+      final id = await _nativeChannel.invokeMethod<String>('getDeviceTimeZoneId');
+      return (id != null && id.trim().isNotEmpty) ? id.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> _refreshLocalTimeZone() async {
+    try {
+      final nativeId = await _fetchNativeTimeZoneId();
+      tz.setLocalLocation(
+        resolveDeviceTimeZoneLocation(nativeTimeZoneId: nativeId),
+      );
+    } catch (e) {
+      debugPrint('TimeZone refresh error: $e');
+      try {
+        tz.setLocalLocation(tz.getLocation('UTC'));
+      } catch (_) {
+        // Ignore if timezone database not ready
+      }
+    }
+  }
+
+  static Future<void> _initInternal({
+    required bool requestPermission,
+    required bool runSchedule,
+  }) async {
     try {
       tz_data.initializeTimeZones();
-      try {
-        tz.setLocalLocation(resolveDeviceTimeZoneLocation());
-      } catch (e) {
-        debugPrint('TimeZone setting error: $e');
-        tz.setLocalLocation(tz.getLocation('UTC'));
-      }
+      await _refreshLocalTimeZone();
 
       const androidSettings = AndroidInitializationSettings(androidSmallIcon);
       const iosSettings = DarwinInitializationSettings(
-        requestAlertPermission: true,
-        requestBadgePermission: true,
-        requestSoundPermission: true,
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
       );
       const initSettings = InitializationSettings(
         android: androidSettings,
@@ -164,12 +257,18 @@ class NotificationService {
         handleNotificationPayload(launchPayload);
       }
 
-      await _createNotificationChannel();
-      await _requestPermissions();
+      await _createNotificationChannels();
       _isInitialized = true;
 
+      if (requestPermission) {
+        await ensurePermissionsGranted();
+      }
+
       if (runSchedule) {
-        await scheduleDailyNotifications();
+        final enabled = await areNotificationsEnabled();
+        if (enabled) {
+          await scheduleDailyNotifications();
+        }
       }
 
       debugPrint('NotificationService Initialized Successfully ✅');
@@ -178,23 +277,69 @@ class NotificationService {
     }
   }
 
-  static Future<void> _createNotificationChannel() async {
-    const AndroidNotificationChannel channel = AndroidNotificationChannel(
-      _channelId,
-      _channelName,
-      description: _channelDescription,
-      importance: Importance.max,
-      playSound: true,
-      enableVibration: true,
-    );
-
-    await _notifications
+  static Future<void> _createNotificationChannels() async {
+    final androidPlugin = _notifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
+            AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin == null) return;
+
+    const channels = [
+      AndroidNotificationChannel(
+        azkarChannelId,
+        azkarChannelName,
+        description: azkarChannelDescription,
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      ),
+      AndroidNotificationChannel(
+        quotesChannelId,
+        quotesChannelName,
+        description: quotesChannelDescription,
+        importance: Importance.high,
+        playSound: true,
+        enableVibration: true,
+      ),
+      AndroidNotificationChannel(
+        challengesChannelId,
+        challengesChannelName,
+        description: challengesChannelDescription,
+        importance: Importance.high,
+        playSound: true,
+        enableVibration: true,
+      ),
+    ];
+
+    for (final channel in channels) {
+      await androidPlugin.createNotificationChannel(channel);
+    }
   }
 
+  /// Non-prompting read-only check of OS notification permission.
+  static Future<bool> areNotificationsEnabled() async {
+    if (notificationsEnabledOverride != null) {
+      return notificationsEnabledOverride!();
+    }
+    try {
+      final androidPlugin = _notifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      if (androidPlugin != null) {
+        return await androidPlugin.areNotificationsEnabled() ?? false;
+      }
+      return true;
+    } catch (e) {
+      debugPrint('areNotificationsEnabled check error: $e');
+      return false;
+    }
+  }
+
+  /// Requests OS notification permission cleanly (Android 13..16 `POST_NOTIFICATIONS`
+  /// or iOS alert/badge/sound) only when the Activity is visible & focused.
   static Future<bool> ensurePermissionsGranted() async {
+    if (notificationsEnabledOverride != null) {
+      return notificationsEnabledOverride!();
+    }
     try {
       final androidPlugin = _notifications
           .resolvePlatformSpecificImplementation<
@@ -227,8 +372,100 @@ class NotificationService {
     }
   }
 
-  static Future<void> _requestPermissions() async {
-    await ensurePermissionsGranted();
+  /// Called from `HomeScreen` once mounted & focused (never during SplashScreen).
+  /// Requests OS permission cleanly once per session if missing, then arms all
+  /// Azkar, Salaf Quote, Daily Challenge, Friday, and Comeback alarms.
+  static Future<bool> ensurePermissionsAndSchedule({bool force = false}) async {
+    if (!SharedPrefsService.getDailyNotificationsEnabled()) {
+      await cancelAllNotifications();
+      return false;
+    }
+
+    if (!_isInitialized && zonedScheduleOverride == null) {
+      await _initInternal(requestPermission: false, runSchedule: false);
+      if (!_isInitialized) return false;
+    }
+
+    var granted = await areNotificationsEnabled();
+    if (!granted && !_hasPromptedPermissionThisSession) {
+      _hasPromptedPermissionThisSession = true;
+      granted = await ensurePermissionsGranted();
+    }
+
+    if (!granted) {
+      await SharedPrefsService.setDailyNotificationsScheduled(false);
+      return false;
+    }
+
+    return scheduleDailyNotifications(force: force);
+  }
+
+  static Future<bool> openAppNotificationSettings() async {
+    if (!_isAndroid) return false;
+    try {
+      return await _nativeChannel.invokeMethod<bool>(
+            'openAppNotificationSettings',
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('openAppNotificationSettings notice: $e');
+      return false;
+    }
+  }
+
+  static Future<NotificationHealthSnapshot> getNotificationHealth() async {
+    final expectedIds = expectedScheduledIds.toList()..sort();
+    if (_isAndroid &&
+        notificationsEnabledOverride == null &&
+        realPendingAlarmIdsOverride == null) {
+      try {
+        final raw = await _nativeChannel.invokeMapMethod<String, dynamic>(
+          'getNotificationHealth',
+          {'ids': expectedIds},
+        );
+        if (raw != null) {
+          final realIds = (raw['realPendingIds'] as List<dynamic>? ?? const [])
+              .whereType<num>()
+              .map((n) => n.toInt())
+              .toSet();
+          final muted = (raw['mutedChannels'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString())
+              .toList();
+          return NotificationHealthSnapshot(
+            notificationsEnabled: raw['notificationsEnabled'] == true,
+            realArmedCount:
+                expectedScheduledIds.where(realIds.contains).length,
+            expectedCount: expectedScheduledIds.length,
+            deviceTimeZoneId: (raw['deviceTimeZoneId'] ?? 'UTC').toString(),
+            mutedChannels: muted,
+            ignoringBatteryOptimizations:
+                raw['ignoringBatteryOptimizations'] == true,
+          );
+        }
+      } catch (e) {
+        debugPrint('getNotificationHealth native notice: $e');
+      }
+    }
+
+    final enabled = await areNotificationsEnabled();
+    final armedIds = await _getRealPendingAlarmIds(expectedIds);
+    return NotificationHealthSnapshot(
+      notificationsEnabled: enabled,
+      realArmedCount:
+          expectedScheduledIds.where((armedIds ?? const <int>[]).contains).length,
+      expectedCount: expectedScheduledIds.length,
+      deviceTimeZoneId: _safeLocalTimeZoneName(),
+      mutedChannels: const [],
+      ignoringBatteryOptimizations: true,
+    );
+  }
+
+  static String _safeLocalTimeZoneName() {
+    try {
+      return tz.local.name;
+    } catch (_) {
+      return 'UTC';
+    }
   }
 
   static void configureNavigation(
@@ -257,6 +494,19 @@ class NotificationService {
     _navigatorKey = null;
     _pendingRoute = null;
     _isNavigationReady = true;
+  }
+
+  @visibleForTesting
+  static void resetStateForTesting() {
+    resetNavigationForTesting();
+    _isInitialized = false;
+    _initFuture = null;
+    _hasPromptedPermissionThisSession = false;
+    zonedScheduleOverride = null;
+    notificationsEnabledOverride = null;
+    realPendingAlarmIdsOverride = null;
+    cancelAllOverride = null;
+    clockOverride = null;
   }
 
   /// Parses an incoming notification payload (`/inbox`, `route:/inbox`, or JSON `{"route":"/inbox"}`)
@@ -304,29 +554,62 @@ class NotificationService {
     handleNotificationPayload(response.payload);
   }
 
+  static AndroidNotificationDetails _buildAndroidDetails({
+    required String channelId,
+    required String channelName,
+    required String channelDescription,
+    required Importance importance,
+    required String title,
+    required String body,
+    String? summaryText,
+  }) {
+    return AndroidNotificationDetails(
+      channelId,
+      channelName,
+      channelDescription: channelDescription,
+      importance: importance,
+      priority: Priority.high,
+      visibility: NotificationVisibility.public,
+      category: AndroidNotificationCategory.reminder,
+      color: _royalGoldAccent,
+      icon: androidSmallIcon,
+      ticker: title,
+      enableVibration: true,
+      playSound: true,
+      channelShowBadge: true,
+      styleInformation: BigTextStyleInformation(
+        body,
+        contentTitle: title,
+        summaryText: summaryText,
+      ),
+    );
+  }
+
   static Future<void> showInboxAlertNotification({
     required String title,
     required String body,
     String payload = AppRoutes.royalInbox,
   }) async {
     try {
+      if (!SharedPrefsService.getDailyNotificationsEnabled()) return;
       if (!_isInitialized) {
-        await _initInternal(runSchedule: false);
+        await _initInternal(requestPermission: false, runSchedule: false);
         if (!_isInitialized) return;
       }
+      if (!await areNotificationsEnabled()) return;
       await _notifications.show(
         777,
         title,
         body,
         NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: _channelDescription,
+          android: _buildAndroidDetails(
+            channelId: challengesChannelId,
+            channelName: challengesChannelName,
+            channelDescription: challengesChannelDescription,
             importance: Importance.max,
-            priority: Priority.high,
-            icon: androidSmallIcon,
-            styleInformation: BigTextStyleInformation(body),
+            title: title,
+            body: body,
+            summaryText: 'الرسائل الملكية',
           ),
           iOS: const DarwinNotificationDetails(),
         ),
@@ -337,67 +620,219 @@ class NotificationService {
     }
   }
 
-  static Future<bool> _hasAllExpectedPendingAlarms() async {
+  /// Surfaces at most one OS status-bar alert per newly arrived unseen Royal
+  /// Inbox announcement so players never miss official broadcasts or rewards.
+  static Future<void> notifyNewAnnouncementsIfNeeded(
+    List<AppAnnouncement> pendingAnnouncements,
+  ) async {
+    if (pendingAnnouncements.isEmpty) return;
+    if (!SharedPrefsService.getDailyNotificationsEnabled()) return;
+
+    final alreadyNotified = SharedPrefsService.getNotifiedAnnouncementIds();
+    final unseenFresh = pendingAnnouncements
+        .where(
+          (a) =>
+              a.id.trim().isNotEmpty &&
+              !alreadyNotified.contains(a.id.trim()),
+        )
+        .toList();
+    if (unseenFresh.isEmpty) return;
+
+    final first = unseenFresh.first;
+    await SharedPrefsService.markAnnouncementNotified(first.id);
+    await showInboxAlertNotification(
+      title: first.title.trim().isNotEmpty
+          ? '👑 ${first.title.trim()}'
+          : '👑 رسالة جديدة في الصندوق الملكي',
+      body: first.body.trim().isNotEmpty
+          ? first.body.trim()
+          : 'لديك إشعار جديد في معركة أحفاد الصحابة — افتح الصندوق الملكي للاطلاع.',
+      payload: AppRoutes.royalInbox,
+    );
+  }
+
+  /// Queries REAL Android AlarmManager PendingIntents (`FLAG_NO_CREATE`) rather
+  /// than trusting flutter_local_notifications' SharedPreferences JSON cache.
+  static Future<List<int>?> _getRealPendingAlarmIds(List<int> ids) async {
+    if (realPendingAlarmIdsOverride != null) {
+      return realPendingAlarmIdsOverride!(ids);
+    }
+    if (_isAndroid) {
+      try {
+        final raw = await _nativeChannel.invokeListMethod<dynamic>(
+          'getRealPendingAlarmIds',
+          {'ids': ids},
+        );
+        if (raw != null) {
+          return raw.whereType<num>().map((e) => e.toInt()).toList();
+        }
+      } catch (e) {
+        debugPrint('Native realPendingAlarmIds check fallback: $e');
+      }
+    }
     try {
       final pending = await _notifications.pendingNotificationRequests();
-      final pendingIds = pending.map((r) => r.id).toSet();
-      return expectedScheduledIds.every(pendingIds.contains);
+      return pending.map((r) => r.id).toList();
     } catch (e) {
       debugPrint('Pending notifications inspection notice: $e');
-      return false;
+      return null;
     }
   }
 
-  static Future<bool> scheduleDailyNotifications({bool force = false}) async {
+  static Future<bool> _hasAllRealPendingAlarms() async {
+    final activeIds =
+        await _getRealPendingAlarmIds(expectedScheduledIds.toList());
+    if (activeIds == null) return false;
+    final activeSet = activeIds.toSet();
+    return expectedScheduledIds.every(activeSet.contains);
+  }
+
+  static Future<bool> scheduleDailyNotifications({
+    bool force = false,
+    List<Quote>? quotesOverride,
+  }) async {
     if (!SharedPrefsService.getDailyNotificationsEnabled()) {
       await cancelAllNotifications();
       return false;
     }
 
-    if (!_isInitialized) {
-      await _initInternal(runSchedule: false);
+    if (!_isInitialized && zonedScheduleOverride == null) {
+      await _initInternal(requestPermission: false, runSchedule: false);
       if (!_isInitialized) return false;
     }
 
-    final currentTzOffsetMin = DateTime.now().timeZoneOffset.inMinutes;
-    if (!force &&
+    if (!await areNotificationsEnabled()) {
+      await SharedPrefsService.setDailyNotificationsScheduled(false);
+      return false;
+    }
+
+    try {
+      tz_data.initializeTimeZones();
+    } catch (_) {
+      // Already initialized
+    }
+    await _refreshLocalTimeZone();
+
+    final now = _nowLocal();
+    final currentTzOffsetMin = now.timeZoneOffset.inMinutes;
+    final todayKey = _dayKey(now);
+    final quotes = quotesOverride ?? QuoteService.instance.allQuotes;
+
+    final alarmsHealthy = !force &&
         SharedPrefsService.areDailyNotificationsScheduled() &&
         SharedPrefsService.getNotificationsTzOffsetMinutes() ==
             currentTzOffsetMin &&
-        await _hasAllExpectedPendingAlarms()) {
+        SharedPrefsService.getNotificationsRefreshDay() == todayKey &&
+        await _hasAllRealPendingAlarms();
+
+    if (alarmsHealthy) {
+      // Still slide comeback reminders forward on every active visit so active
+      // players only receive return-to-app reminders when genuinely absent.
+      await _scheduleComebackReminders(now: now, loadedQuotes: quotes);
       return true;
     }
 
-    // Refresh local timezone in case the player travelled or DST shifted
-    try {
-      tz.setLocalLocation(resolveDeviceTimeZoneLocation());
-    } catch (e) {
-      debugPrint('TimeZone refresh notice: $e');
-    }
-
-    try {
-      await _notifications.cancelAll();
-    } catch (e) {
-      debugPrint('Cancel notifications notice: $e');
-    }
-
+    // IMPORTANT: Never call `_notifications.cancelAll()` during refresh —
+    // `zonedSchedule` atomically updates each PendingIntent (`FLAG_UPDATE_CURRENT`)
+    // without wiping active unread notifications from the user's status bar.
     var scheduledCount = 0;
-    for (final item in _dailySchedules) {
-      final ok = await _scheduleDailySlot(
-        id: int.parse(item['id']!),
-        hour: int.parse(item['hour']!),
-        minute: int.parse(item['minute']!),
-        title: item['title']!,
-        body: item['body']!,
-        payload: item['payload']!,
-      );
-      if (ok) scheduledCount++;
+
+    final morning = NotificationContentCatalog.morningZikrFor(now);
+    if (await _scheduleZonedSlot(
+      id: 101,
+      channelId: azkarChannelId,
+      channelName: azkarChannelName,
+      channelDescription: azkarChannelDescription,
+      importance: Importance.max,
+      title: morning.title,
+      body: morning.body,
+      summaryText: morning.summaryText,
+      scheduledDate: _nextInstanceOfTime(8, 0),
+      payload: morning.payload,
+      matchDateTimeComponents: DateTimeComponents.time,
+    )) {
+      scheduledCount++;
     }
 
-    // Weekly Friday Guild Battle & Weekly Quests reset reminder (Friday 15:00 local)
+    final salafQuote = NotificationContentCatalog.salafQuoteFor(
+      now,
+      loadedQuotes: quotes,
+    );
+    if (await _scheduleZonedSlot(
+      id: 106,
+      channelId: quotesChannelId,
+      channelName: quotesChannelName,
+      channelDescription: quotesChannelDescription,
+      importance: Importance.high,
+      title: salafQuote.title,
+      body: salafQuote.body,
+      summaryText: salafQuote.summaryText,
+      scheduledDate: _nextInstanceOfTime(12, 30),
+      payload: salafQuote.payload,
+      matchDateTimeComponents: DateTimeComponents.time,
+    )) {
+      scheduledCount++;
+    }
+
+    if (await _scheduleZonedSlot(
+      id: 102,
+      channelId: challengesChannelId,
+      channelName: challengesChannelName,
+      channelDescription: challengesChannelDescription,
+      importance: Importance.high,
+      title: '⚡ تحدي اليوم الموحّد جاهز الآن!',
+      body:
+          '10 أسئلة يومية متجددة يتنافس فيها الفرسان اليوم — افتح التحدي واحصد مكافأة الدنانير المضاعفة!',
+      summaryText: 'تحدي اليوم',
+      scheduledDate: _nextInstanceOfTime(14, 30),
+      payload: AppRoutes.dailyChallenge,
+      matchDateTimeComponents: DateTimeComponents.time,
+    )) {
+      scheduledCount++;
+    }
+
+    final evening = NotificationContentCatalog.eveningZikrFor(now);
+    if (await _scheduleZonedSlot(
+      id: 103,
+      channelId: azkarChannelId,
+      channelName: azkarChannelName,
+      channelDescription: azkarChannelDescription,
+      importance: Importance.max,
+      title: evening.title,
+      body: evening.body,
+      summaryText: evening.summaryText,
+      scheduledDate: _nextInstanceOfTime(18, 0),
+      payload: evening.payload,
+      matchDateTimeComponents: DateTimeComponents.time,
+    )) {
+      scheduledCount++;
+    }
+
+    if (await _scheduleZonedSlot(
+      id: 104,
+      channelId: challengesChannelId,
+      channelName: challengesChannelName,
+      channelDescription: challengesChannelDescription,
+      importance: Importance.high,
+      title: '⚔️ حافظ على سلسلتك ومهام الأسبوع',
+      body:
+          'لا تفوّت جولة الليلة ومهام الأسبوع الذهبية لفتح الصندوق الملكي ورفع رتبتك في مسار المجد!',
+      summaryText: 'سلسلة التحدي',
+      scheduledDate: _nextInstanceOfTime(21, 0),
+      payload: AppRoutes.dailyChallenge,
+      matchDateTimeComponents: DateTimeComponents.time,
+    )) {
+      scheduledCount++;
+    }
+
     if (await _scheduleFridayReminder()) {
       scheduledCount++;
     }
+
+    scheduledCount += await _scheduleComebackReminders(
+      now: now,
+      loadedQuotes: quotes,
+    );
 
     final allScheduled = scheduledCount == expectedScheduledIds.length;
     await SharedPrefsService.setDailyNotificationsScheduled(allScheduled);
@@ -405,8 +840,9 @@ class NotificationService {
       await SharedPrefsService.setNotificationsTzOffsetMinutes(
         currentTzOffsetMin,
       );
+      await SharedPrefsService.setNotificationsRefreshDay(todayKey);
       debugPrint(
-        'Daily & Friday notifications scheduled ($scheduledCount/5, local timezone) ✅',
+        'Daily Azkar, Salaf Quotes & Comeback notifications armed ($scheduledCount/${expectedScheduledIds.length}, tz=${_safeLocalTimeZoneName()}) ✅',
       );
     } else {
       debugPrint(
@@ -416,35 +852,165 @@ class NotificationService {
     return allScheduled;
   }
 
-  static Future<bool> _scheduleDailySlot({
+  /// Refreshes the daily Salaf Quote notification (`106`) and 24h comeback
+  /// quote (`201`) once `QuoteService` finishes loading `salaf_quotes.json`.
+  static Future<void> refreshQuoteNotifications(List<Quote> loadedQuotes) async {
+    if (loadedQuotes.isEmpty) return;
+    if (!SharedPrefsService.getDailyNotificationsEnabled()) return;
+    if (!_isInitialized && zonedScheduleOverride == null) return;
+    if (!await areNotificationsEnabled()) return;
+
+    final now = _nowLocal();
+    final salafQuote = NotificationContentCatalog.salafQuoteFor(
+      now,
+      loadedQuotes: loadedQuotes,
+    );
+    await _scheduleZonedSlot(
+      id: 106,
+      channelId: quotesChannelId,
+      channelName: quotesChannelName,
+      channelDescription: quotesChannelDescription,
+      importance: Importance.high,
+      title: salafQuote.title,
+      body: salafQuote.body,
+      summaryText: salafQuote.summaryText,
+      scheduledDate: _nextInstanceOfTime(12, 30),
+      payload: salafQuote.payload,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+    await _scheduleComebackReminders(now: now, loadedQuotes: loadedQuotes);
+  }
+
+  static Future<int> _scheduleComebackReminders({
+    required DateTime now,
+    required List<Quote> loadedQuotes,
+  }) async {
+    var count = 0;
+    final tzNow = tz.TZDateTime.from(now, tz.local);
+
+    final copy24h = NotificationContentCatalog.comeback24hCopy(
+      now,
+      loadedQuotes: loadedQuotes,
+    );
+    final at24h = NotificationContentCatalog.clampToPoliteDaytime(
+      tzNow.add(const Duration(hours: 24)),
+    );
+    if (await _scheduleZonedSlot(
+      id: 201,
+      channelId: quotesChannelId,
+      channelName: quotesChannelName,
+      channelDescription: quotesChannelDescription,
+      importance: Importance.high,
+      title: copy24h.title,
+      body: copy24h.body,
+      summaryText: copy24h.summaryText,
+      scheduledDate: at24h,
+      payload: copy24h.payload,
+    )) {
+      count++;
+    }
+
+    final at72h = NotificationContentCatalog.clampToPoliteDaytime(
+      tzNow.add(const Duration(hours: 72)),
+    );
+    if (await _scheduleZonedSlot(
+      id: 202,
+      channelId: challengesChannelId,
+      channelName: challengesChannelName,
+      channelDescription: challengesChannelDescription,
+      importance: Importance.high,
+      title: NotificationContentCatalog.comeback72hCopy.title,
+      body: NotificationContentCatalog.comeback72hCopy.body,
+      summaryText: NotificationContentCatalog.comeback72hCopy.summaryText,
+      scheduledDate: at72h,
+      payload: NotificationContentCatalog.comeback72hCopy.payload,
+    )) {
+      count++;
+    }
+
+    final at7d = NotificationContentCatalog.clampToPoliteDaytime(
+      tzNow.add(const Duration(days: 7)),
+    );
+    if (await _scheduleZonedSlot(
+      id: 203,
+      channelId: challengesChannelId,
+      channelName: challengesChannelName,
+      channelDescription: challengesChannelDescription,
+      importance: Importance.high,
+      title: NotificationContentCatalog.comeback7dCopy.title,
+      body: NotificationContentCatalog.comeback7dCopy.body,
+      summaryText: NotificationContentCatalog.comeback7dCopy.summaryText,
+      scheduledDate: at7d,
+      payload: NotificationContentCatalog.comeback7dCopy.payload,
+    )) {
+      count++;
+    }
+
+    return count;
+  }
+
+  static Future<bool> _scheduleFridayReminder() async {
+    var target = _nextInstanceOfTime(15, 0);
+    while (target.weekday != DateTime.friday) {
+      target = target.add(const Duration(days: 1));
+    }
+    return _scheduleZonedSlot(
+      id: 105,
+      channelId: challengesChannelId,
+      channelName: challengesChannelName,
+      channelDescription: challengesChannelDescription,
+      importance: Importance.high,
+      title: '🕌 جمعة مباركة • معركة الجمعة ومهام الأسبوع!',
+      body:
+          'تجدّدت مهام الأسبوع الذهبية وانطلقت معركة الجمعة الكبرى — ادخل الميدان مع كتيبتك واحصد الدنانير!',
+      summaryText: 'معركة الجمعة',
+      scheduledDate: target,
+      payload: AppRoutes.guilds,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+    );
+  }
+
+  static Future<bool> _scheduleZonedSlot({
     required int id,
-    required int hour,
-    required int minute,
+    required String channelId,
+    required String channelName,
+    required String channelDescription,
+    required Importance importance,
     required String title,
     required String body,
+    required String summaryText,
+    required tz.TZDateTime scheduledDate,
     required String payload,
+    DateTimeComponents? matchDateTimeComponents,
   }) async {
     try {
-      final scheduledTime = _nextInstanceOfTime(hour, minute);
+      if (zonedScheduleOverride != null) {
+        await zonedScheduleOverride!(
+          id: id,
+          channelId: channelId,
+          title: title,
+          body: body,
+          scheduledDate: scheduledDate,
+          payload: payload,
+          matchDateTimeComponents: matchDateTimeComponents,
+        );
+        return true;
+      }
+
       await _notifications.zonedSchedule(
         id,
         title,
         body,
-        scheduledTime,
+        scheduledDate,
         NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: _channelDescription,
-            importance: Importance.max,
-            priority: Priority.high,
-            icon: androidSmallIcon,
-            enableVibration: true,
-            playSound: true,
-            styleInformation: BigTextStyleInformation(
-              body,
-              contentTitle: title,
-            ),
+          android: _buildAndroidDetails(
+            channelId: channelId,
+            channelName: channelName,
+            channelDescription: channelDescription,
+            importance: importance,
+            title: title,
+            body: body,
+            summaryText: summaryText,
           ),
           iOS: const DarwinNotificationDetails(),
         ),
@@ -452,58 +1018,17 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
+        matchDateTimeComponents: matchDateTimeComponents,
       );
       return true;
     } catch (e) {
-      debugPrint('Schedule daily slot ($id) error: $e');
-      return false;
-    }
-  }
-
-  static Future<bool> _scheduleFridayReminder() async {
-    try {
-      var target = _nextInstanceOfTime(15, 0);
-      while (target.weekday != DateTime.friday) {
-        target = target.add(const Duration(days: 1));
-      }
-      const title = '🕌 جمعة مباركة • معركة الجمعة ومهام الأسبوع!';
-      const body =
-          'تجدّدت مهام الأسبوع الذهبية وانطلقت معركة الجمعة الكبرى — ادخل الميدان مع كتيبتك واحصد الدنانير!';
-      await _notifications.zonedSchedule(
-        105,
-        title,
-        body,
-        target,
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: _channelDescription,
-            importance: Importance.max,
-            priority: Priority.high,
-            icon: androidSmallIcon,
-            enableVibration: true,
-            playSound: true,
-            styleInformation: BigTextStyleInformation(body, contentTitle: title),
-          ),
-          iOS: DarwinNotificationDetails(),
-        ),
-        payload: AppRoutes.guilds,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-      );
-      return true;
-    } catch (e) {
-      debugPrint('Schedule Friday reminder error: $e');
+      debugPrint('Schedule slot ($id) error: $e');
       return false;
     }
   }
 
   static tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {
-    final now = tz.TZDateTime.now(tz.local);
+    final now = tz.TZDateTime.from(_nowLocal(), tz.local);
     var scheduledDate = tz.TZDateTime(
       tz.local,
       now.year,
@@ -512,48 +1037,96 @@ class NotificationService {
       hour,
       minute,
     );
-    if (scheduledDate.isBefore(now)) {
+    if (!scheduledDate.isAfter(now)) {
       scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
     return scheduledDate;
   }
 
   static Future<void> cancelAllNotifications() async {
-    await _notifications.cancelAll();
+    if (cancelAllOverride != null) {
+      await cancelAllOverride!();
+    } else {
+      await _notifications.cancelAll();
+    }
     await SharedPrefsService.setDailyNotificationsScheduled(false);
   }
 
   static Future<bool> showTestNotification() async {
     try {
       if (!_isInitialized) {
-        await _initInternal(runSchedule: false);
+        await _initInternal(requestPermission: false, runSchedule: false);
       }
       final granted = await ensurePermissionsGranted();
       if (!granted) return false;
-      const title = '✨ أذكار وتحدي اليوم — أحفاد الصحابة';
-      const body =
-          'نظام الإشعارات الذكية يعمل بنجاح بتوقيت جهازك المحلي! ⚔️';
+
+      final quote = NotificationContentCatalog.salafQuoteFor(
+        _nowLocal(),
+        loadedQuotes: QuoteService.instance.allQuotes,
+      );
       await _notifications.show(
         999,
-        title,
-        body,
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: _channelDescription,
+        quote.title,
+        quote.body,
+        NotificationDetails(
+          android: _buildAndroidDetails(
+            channelId: azkarChannelId,
+            channelName: azkarChannelName,
+            channelDescription: azkarChannelDescription,
             importance: Importance.max,
-            priority: Priority.high,
-            icon: androidSmallIcon,
-            styleInformation: BigTextStyleInformation(body, contentTitle: title),
+            title: quote.title,
+            body: quote.body,
+            summaryText: 'اختبار فوري',
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
-        payload: AppRoutes.dailyChallenge,
+        payload: AppRoutes.home,
       );
       return true;
     } catch (e) {
       debugPrint('Test notification failed: $e');
+      return false;
+    }
+  }
+
+  /// Schedules a genuine background AlarmManager test notification (`ID 998`)
+  /// after [delay] so players/QA can close the app and confirm real background
+  /// BroadcastReceiver + Gson deserialization delivery on their device.
+  static Future<bool> scheduleDelayedTestNotification({
+    Duration delay = const Duration(seconds: 15),
+  }) async {
+    try {
+      if (!_isInitialized && zonedScheduleOverride == null) {
+        await _initInternal(requestPermission: false, runSchedule: false);
+      }
+      final granted = await ensurePermissionsGranted();
+      if (!granted) return false;
+
+      try {
+        tz_data.initializeTimeZones();
+      } catch (_) {
+        // Already initialized
+      }
+      await _refreshLocalTimeZone();
+
+      final target = tz.TZDateTime.from(_nowLocal(), tz.local).add(delay);
+      const title = '☀️ اختبار جدولة الأذكار بالخلفية نجح ✅';
+      const body =
+          'وصل هذا الإشعار عبر مُجدوِل أندرويد بنجاح — أذكار الصباح والمساء ومقولات السلف وتذكيرات العودة مفعّلة بتوقيتك المحلي!';
+      return _scheduleZonedSlot(
+        id: 998,
+        channelId: azkarChannelId,
+        channelName: azkarChannelName,
+        channelDescription: azkarChannelDescription,
+        importance: Importance.max,
+        title: title,
+        body: body,
+        summaryText: 'اختبار الجدولة',
+        scheduledDate: target,
+        payload: AppRoutes.library,
+      );
+    } catch (e) {
+      debugPrint('Delayed test notification failed: $e');
       return false;
     }
   }

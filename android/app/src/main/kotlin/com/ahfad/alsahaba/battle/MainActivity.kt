@@ -17,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.ahfad.alsahaba.battle.notifications.NotificationDiagnosticsHelper
 import com.ahfad.alsahaba.battle.overlay.FloatingZikrConfig
 import com.ahfad.alsahaba.battle.overlay.FloatingZikrOverlayController
 import com.ahfad.alsahaba.battle.widget.DailyWisdomWidgetProvider
@@ -29,6 +30,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val HAPTICS_CHANNEL = "com.ahfad.alsahaba.battle/haptics"
         private const val WIDGET_CHANNEL = "com.ahfad.alsahaba.battle/widget"
         private const val OVERLAY_CHANNEL = "com.ahfad.alsahaba.battle/overlay"
+        private const val NOTIFICATIONS_CHANNEL = "com.ahfad.alsahaba.battle/notifications"
     }
 
     private var widgetChannel: MethodChannel? = null
@@ -157,6 +159,43 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                             result.success(true)
                         }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOTIFICATIONS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getDeviceTimeZoneId" -> {
+                        result.success(NotificationDiagnosticsHelper.getDeviceTimeZoneId())
+                    }
+                    "getRealPendingAlarmIds" -> {
+                        val rawIds = call.argument<List<Number>>("ids") ?: emptyList()
+                        val ids = rawIds.map { it.toInt() }
+                        result.success(
+                            NotificationDiagnosticsHelper.getRealPendingAlarmIds(
+                                applicationContext,
+                                ids,
+                            ),
+                        )
+                    }
+                    "openAppNotificationSettings" -> {
+                        result.success(
+                            NotificationDiagnosticsHelper.openAppNotificationSettings(
+                                applicationContext,
+                            ),
+                        )
+                    }
+                    "getNotificationHealth" -> {
+                        val rawIds = call.argument<List<Number>>("ids") ?: emptyList()
+                        val ids = rawIds.map { it.toInt() }
+                        result.success(
+                            NotificationDiagnosticsHelper.getNotificationHealth(
+                                applicationContext,
+                                ids,
+                            ),
+                        )
                     }
                     else -> result.notImplemented()
                 }

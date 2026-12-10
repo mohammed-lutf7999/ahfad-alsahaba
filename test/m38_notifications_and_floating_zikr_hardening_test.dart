@@ -29,7 +29,10 @@ void main() {
   group('M38 Notifications P0 Icon, R8 Keep & Boot Compliance', () {
     test('NotificationService uses valid drawable ic_stat_notification and never bare launcher_icon', () {
       expect(NotificationService.androidSmallIcon, equals('ic_stat_notification'));
-      expect(NotificationService.expectedScheduledIds, equals({101, 102, 103, 104, 105}));
+      expect(
+        NotificationService.expectedScheduledIds,
+        equals({101, 102, 103, 104, 105, 106, 201, 202, 203}),
+      );
 
       final dartSrc =
           File('lib/data/services/notification_service.dart').readAsStringSync();

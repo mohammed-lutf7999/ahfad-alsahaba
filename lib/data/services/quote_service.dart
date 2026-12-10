@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/quote_model.dart';
 import 'floating_zikr_service.dart';
+import 'notification_service.dart';
 import 'viral_growth_service.dart';
 
 List<Quote> _parseQuotesJson(String jsonString) {
@@ -67,6 +68,9 @@ class QuoteService {
       );
       unawaited(
         FloatingZikrService.instance.syncQuotesIntoOverlayPool(shuffled),
+      );
+      unawaited(
+        NotificationService.refreshQuoteNotifications(shuffled),
       );
     }
   }

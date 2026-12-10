@@ -59,8 +59,9 @@ void main() async {
   unawaited(StartupBootstrap.initSupabase());
 
   // Defer notifications/timezone & floating zikr alarm self-heal until AFTER frame 1
+  // Permission prompt is intentionally deferred to HomeScreen when Activity is focused.
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(NotificationService.init());
+    unawaited(NotificationService.init(requestPermission: false));
     unawaited(FloatingZikrService.instance.ensureSystemOverlayArmed());
   });
 

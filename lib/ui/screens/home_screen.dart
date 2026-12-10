@@ -46,6 +46,7 @@ class _HomeScreenState extends State<HomeScreen>
   late final Listenable _controlListenable;
   final ValueNotifier<bool> _speedDialOpenNotifier = ValueNotifier<bool>(false);
   OverlayEntry? _tutorialOverlayEntry;
+  Timer? _inAppZikrTimer;
   bool _quotesLoaded = false;
   bool _gateCheckScheduled = false;
   bool _isExitDialogOpen = false;
@@ -102,8 +103,26 @@ class _HomeScreenState extends State<HomeScreen>
       final showedGate = await AppControlCoordinator.instance.checkAndPresent(
         context,
       );
-      if (!mounted || showedGate) return;
+      if (!mounted) return;
+      unawaited(NotificationService.ensurePermissionsAndSchedule());
+      unawaited(
+        NotificationService.notifyNewAnnouncementsIfNeeded(
+          AppControlService.instance.pendingAnnouncementsNotifier.value,
+        ),
+      );
+      if (showedGate) return;
       await _checkTutorial();
+      _scheduleAutoInAppZikr();
+    });
+  }
+
+  void _scheduleAutoInAppZikr() {
+    _inAppZikrTimer?.cancel();
+    _inAppZikrTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted || _tutorialOverlayEntry != null) return;
+      if (FloatingZikrService.instance.shouldAutoShowInAppCapsule()) {
+        InAppZikrCapsule.show(context);
+      }
     });
   }
 
@@ -111,6 +130,11 @@ class _HomeScreenState extends State<HomeScreen>
     if (!mounted) return;
     setState(() {});
     final service = AppControlService.instance;
+    unawaited(
+      NotificationService.notifyNewAnnouncementsIfNeeded(
+        service.pendingAnnouncementsNotifier.value,
+      ),
+    );
     final hasPendingGate =
         (service.releaseConfigNotifier.value.maintenanceMode &&
             !service.canBypassMaintenance) ||
@@ -213,6 +237,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _inAppZikrTimer?.cancel();
+    _inAppZikrTimer = null;
     _dismissTutorialOverlay();
     InAppZikrCapsule.dismissActive();
     ViralGrowthService.instance.detachHomeDeepLinkHandler();
@@ -290,29 +316,23 @@ class _HomeScreenState extends State<HomeScreen>
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final controlFlags =
-                    AppControlService.instance.featureFlagsNotifier.value;
-                final activeEvent =
-                    AppControlService.instance.activeEventNotifier.value;
-                final hasActiveBanner = controlFlags.showEventBanner &&
+                final control = AppControlService.instance;
+                final activeEvent = control.activeEventNotifier.value;
+                final hasActiveBanner =
+                    control.featureFlagsNotifier.value.showEventBanner &&
                     activeEvent != null &&
                     activeEvent.isCurrentlyActiveAt(DateTime.now().toUtc());
                 final isVerySmall =
                     constraints.maxHeight < (hasActiveBanner ? 640 : 590);
+                final hPad = getProportionateScreenWidth(20);
 
                 final content = Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (profile != null)
                       Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: getProportionateScreenWidth(20),
-                          vertical: 2,
-                        ),
-                        child: HomeGloryPanel(
-                          profile: profile,
-                          onRefresh: _refreshProfile,
-                        ),
+                        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 2),
+                        child: HomeGloryPanel(profile: profile, onRefresh: _refreshProfile),
                       ),
                     Flexible(
                       flex: 2,
@@ -331,29 +351,19 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                     const HomeDynamicEventBanner(),
-                    if (_quotesLoaded &&
-                        QuoteService.instance.dailyQuotes.isNotEmpty)
+                    if (_quotesLoaded && QuoteService.instance.dailyQuotes.isNotEmpty)
                       Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: getProportionateScreenWidth(20),
-                          vertical: 3,
-                        ),
+                        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 3),
                         child: Container(
                           key: _quoteKey,
-                          child: IslamicQuoteCard(
-                            quotes: QuoteService.instance.dailyQuotes,
-                          ),
+                          child: IslamicQuoteCard(quotes: QuoteService.instance.dailyQuotes),
                         ),
                       ),
                     Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: getProportionateScreenWidth(20),
-                        vertical: 4,
-                      ),
+                      padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 4),
                       child: HomeStartButton(
                         key: _startKey,
-                        onTap: () =>
-                            Navigator.pushNamed(context, AppRoutes.categories),
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.categories),
                         onConquestMapTap: () =>
                             Navigator.pushNamed(context, AppRoutes.conquestMap),
                       ),
@@ -366,14 +376,11 @@ class _HomeScreenState extends State<HomeScreen>
                   return SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight,
-                      ),
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
                       child: IntrinsicHeight(child: content),
                     ),
                   );
                 }
-
                 return content;
               },
             ),
