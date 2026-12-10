@@ -41,6 +41,7 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
   int _intervalMinutes = 60;
   bool _inAppCapsuleEnabled = true;
   bool _dailyNotificationsEnabled = true;
+  NotificationHealthSnapshot? _notifHealth;
 
   @override
   void initState() {
@@ -59,6 +60,7 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_refreshOverlayPermissionAfterReturn());
+      unawaited(_refreshNotificationHealth(rescheduleIfEnabled: true));
     }
   }
 
@@ -67,7 +69,12 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
     final interval = SharedPrefsService.getFloatingZikrIntervalMinutes();
     final inApp = SharedPrefsService.getInAppZikrCapsuleEnabled();
     final dailyNotifs = SharedPrefsService.getDailyNotificationsEnabled();
-    final granted = await FloatingZikrService.instance.canDrawSystemOverlay();
+    final results = await Future.wait<Object?>([
+      FloatingZikrService.instance.canDrawSystemOverlay(),
+      NotificationService.getNotificationHealth(),
+    ]);
+    final granted = results[0] == true;
+    final health = results[1] as NotificationHealthSnapshot?;
     if (!mounted) return;
     setState(() {
       _systemOverlayEnabled = enabled && granted;
@@ -75,7 +82,16 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
       _intervalMinutes = interval;
       _inAppCapsuleEnabled = inApp;
       _dailyNotificationsEnabled = dailyNotifs;
+      _notifHealth = health;
     });
+  }
+
+  Future<void> _refreshNotificationHealth({bool rescheduleIfEnabled = false}) async {
+    if (rescheduleIfEnabled && _dailyNotificationsEnabled) {
+      await NotificationService.scheduleDailyNotifications();
+    }
+    final health = await NotificationService.getNotificationHealth();
+    if (mounted) setState(() => _notifHealth = health);
   }
 
   Future<void> _refreshOverlayPermissionAfterReturn() async {
@@ -165,6 +181,7 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
   Future<void> _testNotificationNow() async {
     unawaited(HapticService.instance.tap());
     final sent = await NotificationService.showTestNotification();
+    await _refreshNotificationHealth();
     if (!mounted) return;
     _showNotice(
       sent
@@ -173,22 +190,28 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
     );
   }
 
+  Future<void> _testDelayedNotification() async {
+    unawaited(HapticService.instance.tap());
+    final scheduled = await NotificationService.scheduleDelayedTestNotification();
+    await _refreshNotificationHealth();
+    if (!mounted) return;
+    _showNotice(
+      scheduled
+          ? 'تمت جدولة إشعار بعد 15 ثانية ⏱️ يمكنك إغلاق التطبيق ومشاهدته يصل على الشريط العلوي!'
+          : 'يرجى تفعيل إذن الإشعارات للتطبيق أولاً 🔔',
+    );
+  }
+
   void _showNotice(String msg) {
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(msg, style: const TextStyle(fontFamily: 'Cairo')),
-        ),
+        SnackBar(content: Text(msg, style: const TextStyle(fontFamily: 'Cairo'))),
       );
   }
 
-  String _intervalLabel(int minutes) {
-    if (minutes == 30) return 'كل 30 د';
-    if (minutes == 60) return 'كل ساعة';
-    if (minutes == 120) return 'كل ساعتين';
-    return 'كل 3 ساعات';
-  }
+  String _intervalLabel(int m) =>
+      m == 30 ? 'كل 30 د' : m == 60 ? 'كل ساعة' : m == 120 ? 'كل ساعتين' : 'كل 3 ساعات';
 
   @override
   Widget build(BuildContext context) {
@@ -308,18 +331,19 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
                     switchKey: const ValueKey('daily_notifs_switch'),
                     icon: Icons.notifications_active_rounded,
                     title: 'الإشعارات اليومية الذكية (بالتوقيت المحلي)',
-                    subtitle: 'أذكار الصباح والمساء، مقولات السلف، وتحدي اليوم',
+                    subtitle: 'أذكار الصباح والمساء، مقولات السلف، وتذكير العودة',
                     value: _dailyNotificationsEnabled,
                     onChanged: (v) async {
                       setState(() => _dailyNotificationsEnabled = v);
                       await SharedPrefsService.setDailyNotificationsEnabled(v);
                       if (v) {
-                        await NotificationService.init();
+                        await NotificationService.init(requestPermission: false);
                         final granted =
                             await NotificationService.ensurePermissionsGranted();
                         await NotificationService.scheduleDailyNotifications(
                           force: true,
                         );
+                        await _refreshNotificationHealth();
                         if (!granted && mounted) {
                           _showNotice(
                             'يرجى السماح بإذن الإشعارات للتطبيق من إعدادات أندرويد لتصلك أذكار اليوم 🔔',
@@ -327,13 +351,25 @@ class _FloatingZikrSettingsSheetState extends State<FloatingZikrSettingsSheet>
                         }
                       } else {
                         await NotificationService.cancelAllNotifications();
+                        await _refreshNotificationHealth();
                       }
                     },
                   ),
+                  if (_notifHealth != null) ...[
+                    const SizedBox(height: 10),
+                    NotificationHealthBanner(
+                      health: _notifHealth!,
+                      dailyEnabled: _dailyNotificationsEnabled,
+                      onOpenSystemSettings: () => unawaited(
+                        NotificationService.openAppNotificationSettings(),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   FloatingZikrActionButtons(
                     onPreviewCapsule: _previewNow,
                     onTestNotification: _testNotificationNow,
+                    onTestDelayedNotification: _testDelayedNotification,
                   ),
                   if (isAndroid) ...[
                     const SizedBox(height: 10),

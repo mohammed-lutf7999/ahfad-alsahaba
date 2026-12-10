@@ -198,11 +198,15 @@ class SharedPrefsService {
   // ============ NOTIFICATIONS ============
 
   static const String _keyDailyNotificationsScheduled =
-      'daily_notifications_scheduled_v5';
+      'daily_notifications_scheduled_v6';
   static const String _keyDailyNotificationsEnabled =
       'daily_notifications_enabled';
   static const String _keyNotificationsTzOffsetMin =
       'daily_notifications_tz_offset_min';
+  static const String _keyNotificationsRefreshDay =
+      'daily_notifications_refresh_day';
+  static const String _keyNotifiedAnnouncementIds =
+      'notified_announcement_ids';
 
   static bool areDailyNotificationsScheduled() {
     return _prefs?.getBool(_keyDailyNotificationsScheduled) ?? false;
@@ -220,6 +224,31 @@ class SharedPrefsService {
   static Future<void> setNotificationsTzOffsetMinutes(int minutes) async {
     final prefs = await _instance;
     await prefs.setInt(_keyNotificationsTzOffsetMin, minutes);
+  }
+
+  static String? getNotificationsRefreshDay() {
+    return _prefs?.getString(_keyNotificationsRefreshDay);
+  }
+
+  static Future<void> setNotificationsRefreshDay(String dayKey) async {
+    final prefs = await _instance;
+    await prefs.setString(_keyNotificationsRefreshDay, dayKey);
+  }
+
+  static Set<String> getNotifiedAnnouncementIds() {
+    return (_prefs?.getStringList(_keyNotifiedAnnouncementIds) ??
+            const <String>[])
+        .toSet();
+  }
+
+  static Future<void> markAnnouncementNotified(String announcementId) async {
+    final clean = announcementId.trim();
+    if (clean.isEmpty) return;
+    final prefs = await _instance;
+    final current = getNotifiedAnnouncementIds()..add(clean);
+    final list = current.toList();
+    final bounded = list.length > 100 ? list.sublist(list.length - 100) : list;
+    await prefs.setStringList(_keyNotifiedAnnouncementIds, bounded);
   }
 
   static bool getDailyNotificationsEnabled() {

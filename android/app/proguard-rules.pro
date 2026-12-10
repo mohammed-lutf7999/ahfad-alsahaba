@@ -73,3 +73,6 @@
 
 # Opt-In Right-Edge Floating Zikr Capsule Overlay
 -keep class com.ahfad.alsahaba.battle.overlay.** { *; }
+
+# Native Notification Alarm Verifier & Diagnostics Helper
+-keep class com.ahfad.alsahaba.battle.notifications.** { *; }

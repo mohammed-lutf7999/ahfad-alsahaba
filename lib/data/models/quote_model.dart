@@ -7,7 +7,7 @@ class Quote {
   final String reference;    // المرجع
   final String? category;    // تصنيف اختياري
 
-  Quote({
+  const Quote({
     required this.id,
     required this.title,
     required this.author,
