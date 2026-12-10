@@ -112,6 +112,7 @@ void main() {
 
       final scheduledIds = <int, String>{};
       final scheduledTitles = <int, String>{};
+      final scheduledBodies = <int, String>{};
       var cancelAllCalled = 0;
 
       NotificationService.clockOverride = () => DateTime(2026, 5, 10, 11, 0);
@@ -129,6 +130,7 @@ void main() {
       }) async {
         scheduledIds[id] = channelId;
         scheduledTitles[id] = title;
+        scheduledBodies[id] = body;
       };
 
       final ok = await NotificationService.scheduleDailyNotifications();
@@ -138,11 +140,16 @@ void main() {
       expect(scheduledIds.keys.toSet(), equals(NotificationService.expectedScheduledIds));
       expect(scheduledIds[101], equals(NotificationService.azkarChannelId));
       expect(scheduledIds[103], equals(NotificationService.azkarChannelId));
+      expect(scheduledIds[105], equals(NotificationService.azkarChannelId));
       expect(scheduledIds[106], equals(NotificationService.quotesChannelId));
       expect(scheduledIds[201], equals(NotificationService.quotesChannelId));
       expect(scheduledIds[202], equals(NotificationService.challengesChannelId));
       expect(scheduledIds[203], equals(NotificationService.challengesChannelId));
       expect(scheduledTitles[106], contains('قَبَس من السلف'));
+      expect(
+        scheduledBodies[105],
+        equals('تقبل الله منا ومنكم صالح الأعمال بادر للأجر وأكثر من الدعاء والصلاة على النبي فاليوم جمعة'),
+      );
       expect(SharedPrefsService.areDailyNotificationsScheduled(), isTrue);
     });
 

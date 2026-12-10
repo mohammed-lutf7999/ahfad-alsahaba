@@ -956,16 +956,16 @@ class NotificationService {
     }
     return _scheduleZonedSlot(
       id: 105,
-      channelId: challengesChannelId,
-      channelName: challengesChannelName,
-      channelDescription: challengesChannelDescription,
-      importance: Importance.high,
-      title: '🕌 جمعة مباركة • معركة الجمعة ومهام الأسبوع!',
+      channelId: azkarChannelId,
+      channelName: azkarChannelName,
+      channelDescription: azkarChannelDescription,
+      importance: Importance.max,
+      title: '🕌 جمعة مباركة',
       body:
-          'تجدّدت مهام الأسبوع الذهبية وانطلقت معركة الجمعة الكبرى — ادخل الميدان مع كتيبتك واحصد الدنانير!',
-      summaryText: 'معركة الجمعة',
+          'تقبل الله منا ومنكم صالح الأعمال بادر للأجر وأكثر من الدعاء والصلاة على النبي فاليوم جمعة',
+      summaryText: 'جمعة مباركة',
       scheduledDate: target,
-      payload: AppRoutes.guilds,
+      payload: AppRoutes.library,
       matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
     );
   }
