@@ -1,5 +1,46 @@
 import { escapeHtml } from '../core/ui_utils.js';
 
+export function renderCategoryOptionGroupsHtml(categories) {
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return `
+      <optgroup label="🏆 أقسام المسابقات الرئيسية">
+        <option value="seerah">السيرة النبوية (seerah)</option>
+        <option value="quran">القرآن الكريم (quran)</option>
+        <option value="hadith">الحديث الشريف (hadith)</option>
+        <option value="fiqh">الفقه الإسلامي (fiqh)</option>
+        <option value="history">التاريخ الإسلامي (history)</option>
+        <option value="aqeedah">العقيدة الإسلامية (aqeedah)</option>
+      </optgroup>
+      <optgroup label="🧩 واحة الألغاز والمعرفة">
+        <option value="puzzle_oasis">واحة الألغاز والمعرفة (puzzle_oasis)</option>
+      </optgroup>
+      <optgroup label="🗺️ أطلس الفتوحات والتاريخ الإسلامي">
+        <option value="campaign_ch1">أطلس الفتوحات (1): فجر النبوة والحجاز (campaign_ch1)</option>
+        <option value="campaign_ch2">أطلس الفتوحات (2): فتوح الشام واليرموك (campaign_ch2)</option>
+        <option value="campaign_ch3">أطلس الفتوحات (3): مصر والمغرب العربي (campaign_ch3)</option>
+        <option value="campaign_ch4">أطلس الفتوحات (4): الأندلس والفردوس المشرق (campaign_ch4)</option>
+        <option value="campaign_ch5">أطلس الفتوحات (5): العراق وفارس وفجر المدائن (campaign_ch5)</option>
+        <option value="campaign_ch6">أطلس الفتوحات (6): ما وراء النهر وطريق الحرير (campaign_ch6)</option>
+        <option value="campaign_ch7">أطلس الفتوحات (7): بلاد السند ومشارق الهند (campaign_ch7)</option>
+        <option value="campaign_ch8">أطلس الفتوحات (8): بغداد وحواضر العلوم (campaign_ch8)</option>
+        <option value="campaign_ch9">أطلس الفتوحات (9): حطين وعين جالوت وتحرير القدس (campaign_ch9)</option>
+        <option value="campaign_ch10">أطلس الفتوحات (10): فتح القسطنطينية وبشارة البوسفور (campaign_ch10)</option>
+      </optgroup>
+    `;
+  }
+  const quizCats = categories.filter((c) => c.id !== 'puzzle_oasis' && !String(c.id).startsWith('campaign_'));
+  const oasisCats = categories.filter((c) => c.id === 'puzzle_oasis');
+  const atlasCats = categories.filter((c) => String(c.id).startsWith('campaign_'));
+  const renderOpts = (list) =>
+    list.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.id)})</option>`).join('');
+
+  return [
+    quizCats.length ? `<optgroup label="🏆 أقسام المسابقات">${renderOpts(quizCats)}</optgroup>` : '',
+    oasisCats.length ? `<optgroup label="🧩 واحة الألغاز والمعرفة">${renderOpts(oasisCats)}</optgroup>` : '',
+    atlasCats.length ? `<optgroup label="🗺️ أطلس الفتوحات (الفصول 1–10)">${renderOpts(atlasCats)}</optgroup>` : '',
+  ].join('');
+}
+
 export function buildBulkImporterTemplate() {
   return `
     <div class="panel glass-card mb-md" id="bulk-json-importer-panel">
@@ -19,12 +60,7 @@ export function buildBulkImporterTemplate() {
           <div id="bulk-existing-cat-wrap">
             <label class="field-label" for="bulk-existing-cat">اختر القسم المستهدف</label>
             <select id="bulk-existing-cat" class="input">
-              <option value="seerah">السيرة النبوية (seerah)</option>
-              <option value="quran">القرآن الكريم (quran)</option>
-              <option value="hadith">الحديث الشريف (hadith)</option>
-              <option value="fiqh">الفقه الإسلامي (fiqh)</option>
-              <option value="history">التاريخ الإسلامي (history)</option>
-              <option value="aqeedah">العقيدة الإسلامية (aqeedah)</option>
+              ${renderCategoryOptionGroupsHtml([])}
             </select>
           </div>
         </div>

@@ -14,6 +14,13 @@ import {
   renderQuizCategoriesHtml,
   renderQuizQuestionsHtml,
 } from './cms_quiz_view.js';
+import {
+  extractValidatedQuestionPayload,
+  hydratePuzzleStudioFromQuestion,
+  mountPuzzleStudio,
+  resetPuzzleStudio,
+  syncPuzzleStudioVisibility,
+} from './puzzle_studio_editor.js';
 
 const state = { mounted: false, categories: [], questions: [] };
 
@@ -40,6 +47,7 @@ function populateSelects() {
   syncBulkCategories(state.categories);
   syncLevelManagerCategories(state.categories);
   syncQuestionBrowserCategories(state.categories);
+  syncPuzzleStudioVisibility();
 }
 
 function renderCategories() {
@@ -96,7 +104,8 @@ function renderQuestions() {
       document.getElementById('qz-q-sort').value = q.sort_order ?? 10;
       document.getElementById('qz-q-exp').value = q.explanation ?? '';
       document.getElementById('qz-q-visible').checked = q.is_visible !== false;
-      document.getElementById('quiz-q-heading').textContent = '✏️ تعديل سؤال سحابي';
+      hydratePuzzleStudioFromQuestion(q);
+      document.getElementById('quiz-q-heading').textContent = '✏️ تعديل سؤال / لغز سحابي';
     });
   });
 
@@ -120,7 +129,8 @@ function resetQuestionForm() {
   document.getElementById('qz-q-id').value = '';
   document.getElementById('qz-q-level').value = '1';
   document.getElementById('qz-q-visible').checked = true;
-  document.getElementById('quiz-q-heading').textContent = '❓ إضافة / تعديل سؤال سحابي';
+  resetPuzzleStudio();
+  document.getElementById('quiz-q-heading').textContent = '❓ إضافة / تعديل سؤال أو لغز سحابي';
 }
 
 async function handleSaveCategory(e) {
@@ -157,9 +167,11 @@ async function handleSaveQuestion(e) {
   e.preventDefault();
   const client = getSupabase();
   if (!client) return;
-  const options = [0, 1, 2, 3].map((i) => document.getElementById(`qz-opt-${i}`).value.trim());
-  if (options.some((o) => !o)) {
-    return showToast('جميع الخيارات الأربعة مطلوبة ولا يمكن ترك أي خيار فارغاً.', true);
+  const rawOptions = [0, 1, 2, 3].map((i) => document.getElementById(`qz-opt-${i}`).value.trim());
+  const rawCorrectIdx = Number.parseInt(document.getElementById('qz-q-correct').value || '0', 10) || 0;
+  const validated = extractValidatedQuestionPayload(rawOptions, rawCorrectIdx);
+  if (validated.error) {
+    return showToast(validated.error, true);
   }
   const btn = document.getElementById('btn-save-quiz-q');
   btn.disabled = true;
@@ -170,15 +182,18 @@ async function handleSaveQuestion(e) {
       p_category_id: document.getElementById('qz-q-cat').value,
       p_level_number: Number.parseInt(document.getElementById('qz-q-level').value || '1', 10) || 1,
       p_question_text: document.getElementById('qz-q-text').value.trim(),
-      p_options: options,
-      p_correct_index: Number.parseInt(document.getElementById('qz-q-correct').value || '0', 10) || 0,
+      p_options: validated.options,
+      p_correct_index: validated.correctIndex,
       p_explanation: document.getElementById('qz-q-exp').value.trim(),
-      p_sync_scope: document.getElementById('qz-q-scope').value,
+      p_sync_scope: validated.questionType !== 'mcq' ? 'solo_only' : document.getElementById('qz-q-scope').value,
       p_sort_order: Number.parseInt(document.getElementById('qz-q-sort').value || '10', 10) || 10,
       p_is_visible: document.getElementById('qz-q-visible').checked,
+      p_question_type: validated.questionType,
+      p_puzzle_payload: validated.puzzlePayload,
+      p_min_version_code: validated.minVersionCode,
     });
     if (error) throw error;
-    showToast('تم حفظ السؤال السحابي بنجاح ✅');
+    showToast('تم حفظ السؤال / اللغز السحابي بنجاح ✅');
     broadcastWebControlPing('ALL');
     resetQuestionForm();
     await Promise.all([loadQuizContent(), refreshOverview(), refreshAudit()]);
@@ -204,6 +219,7 @@ export function mountQuiz(container) {
     document.getElementById('qz-cat-color').value = e.target.value.toUpperCase();
   });
 
+  mountPuzzleStudio();
   mountBulkImporter(document.getElementById('bulk-json-importer-mount'), {
     onCategoriesMutated: loadQuizContent,
   });

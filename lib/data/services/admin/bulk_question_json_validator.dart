@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../../models/control/admin_player_dossier_models.dart';
+import 'bulk_puzzle_payload_validator.dart';
 
 /// Top-level Isolate function compressing a JSON-serializable pack Map into
 /// raw Gzip bytes via `dart:io` `gzip.encode`.
@@ -20,6 +21,16 @@ BulkQuestionValidationResult parseAndValidateBulkJsonIsolate(
   String rawJsonText,
 ) {
   return BulkQuestionJsonValidator.parseAndValidateJsonString(rawJsonText);
+}
+
+/// Category-aware Isolate entry point for Plan 24 (`puzzle_oasis` 0-option rules).
+BulkQuestionValidationResult parseAndValidateBulkJsonForCategoryIsolate(
+  ({String rawJsonText, String targetCategoryId}) input,
+) {
+  return BulkQuestionJsonValidator.parseAndValidateJsonString(
+    input.rawJsonText,
+    targetCategoryId: input.targetCategoryId,
+  );
 }
 
 /// Optional category metadata extracted from a bulk JSON pack file.
@@ -88,14 +99,15 @@ class BulkQuestionJsonValidator {
   /// Parses and validates raw JSON text (either `{ levels: {...} }` or `[...]`).
   /// Strips leading UTF-8 BOM (`\uFEFF`) commonly emitted by Windows editors.
   static BulkQuestionValidationResult parseAndValidateJsonString(
-    String rawJsonText,
-  ) {
+    String rawJsonText, {
+    String targetCategoryId = '',
+  }) {
     try {
       final sanitized = rawJsonText.startsWith('\uFEFF')
           ? rawJsonText.substring(1)
           : rawJsonText;
       final decoded = jsonDecode(sanitized);
-      return validateDecoded(decoded);
+      return validateDecoded(decoded, targetCategoryId: targetCategoryId);
     } catch (e) {
       return BulkQuestionValidationResult(
         normalizedQuestions: const [],
@@ -107,11 +119,15 @@ class BulkQuestionJsonValidator {
     }
   }
 
-  static BulkQuestionValidationResult validateDecoded(dynamic rawData) {
+  static BulkQuestionValidationResult validateDecoded(
+    dynamic rawData, {
+    String targetCategoryId = '',
+  }) {
     final errors = <String>[];
     final warnings = <String>[];
     final normalized = <Map<String, dynamic>>[];
     BulkQuestionPackMeta? meta;
+    final fallbackCatId = targetCategoryId.trim().toLowerCase();
 
     void pushCandidate(dynamic rawItem, int fallbackLevel, int indexInLevel) {
       if (rawItem is! Map) {
@@ -126,17 +142,26 @@ class BulkQuestionJsonValidator {
           _toInt(item['levelNumber'] ?? item['level_number']) ?? fallbackLevel;
       final qText =
           (item['question'] ?? item['question_text'] ?? '').toString().trim();
+      final qType = (item['questionType'] ?? item['question_type'] ?? 'mcq')
+          .toString()
+          .trim()
+          .toLowerCase();
+      final rawPayload = item['puzzlePayload'] ?? item['puzzle_payload'];
       final rawOptions = item['options'] is List ? item['options'] as List : [];
       final cleanOptions =
           rawOptions.map((o) => (o ?? '').toString().trim()).toList();
       final correct = _toInt(
             item['correct'] ?? item['correctIndex'] ?? item['correct_index'],
           ) ??
-          -1;
+          (qType == 'mcq' ? -1 : 0);
       final explanation = (item['explanation'] ?? '').toString().trim();
       final sortOrder =
           _toInt(item['sortOrder'] ?? item['sort_order']) ??
               (100 + indexInLevel);
+      final minVer = _toInt(
+            item['minVersionCode'] ?? item['min_version_code'],
+          ) ??
+          (qType == 'mcq' ? 1 : 29);
       final rawScope =
           (item['syncScope'] ?? item['sync_scope'] ?? 'solo_only')
               .toString()
@@ -161,13 +186,60 @@ class BulkQuestionJsonValidator {
         errors.add('نص السؤال قصير جداً للمعرّف $rawId.');
         return;
       }
-      if (cleanOptions.length != 4 || cleanOptions.any((o) => o.isEmpty)) {
-        errors.add('السؤال $rawId يجب أن يحتوي على 4 خيارات غير فارغة تماماً.');
+      if (!BulkPuzzlePayloadValidator.validQuestionTypes.contains(qType)) {
+        errors.add('نوع السؤال "$qType" غير مدعوم للمعرّف $rawId.');
         return;
       }
-      if (correct < 0 || correct > 3) {
+
+      Map<String, dynamic> payloadMap = const <String, dynamic>{};
+      if (qType == 'mcq') {
+        if (cleanOptions.length != 4 || cleanOptions.any((o) => o.isEmpty)) {
+          errors.add(
+            'السؤال $rawId يجب أن يحتوي على 4 خيارات غير فارغة تماماً.',
+          );
+          return;
+        }
+      } else {
+        if (rawPayload is! Map || rawPayload.isEmpty) {
+          errors.add(
+            'السؤال التفاعلي $rawId ($qType) يتطلب كائن puzzlePayload غير فارغ.',
+          );
+          return;
+        }
+        payloadMap = Map<String, dynamic>.from(rawPayload);
+        final effectiveCat =
+            (meta?.categoryId.isNotEmpty == true ? meta!.categoryId : fallbackCatId)
+                .toLowerCase();
+        final isOasisCat = effectiveCat == 'puzzle_oasis';
+        if (!isOasisCat) {
+          if (cleanOptions.length != 4 || cleanOptions.any((o) => o.isEmpty)) {
+            errors.add(
+              'السؤال التفاعلي $rawId يجب أن يحتوي على 4 خيارات MCQ احتياطية غير فارغة (لحماية النسخ القديمة).',
+            );
+            return;
+          }
+        } else if (cleanOptions.isNotEmpty &&
+            cleanOptions.length != 2 &&
+            cleanOptions.length != 4) {
+          errors.add(
+            'السؤال التفاعلي $rawId في واحة الألغاز يجب أن يحمل 0 أو 2 أو 4 خيارات احتياطية.',
+          );
+          return;
+        }
+        if (!BulkPuzzlePayloadValidator.validate(
+          rawId: rawId,
+          questionType: qType,
+          payload: payloadMap,
+          errors: errors,
+        )) {
+          return;
+        }
+      }
+
+      final maxCorrectIdx = cleanOptions.isNotEmpty ? cleanOptions.length - 1 : 0;
+      if (correct < 0 || correct > maxCorrectIdx) {
         errors.add(
-          'فهرس الإجابة الصحيحة ($correct) غير صالح للسؤال $rawId (المسموح 0..3).',
+          'فهرس الإجابة الصحيحة ($correct) غير صالح للسؤال $rawId (المسموح 0..$maxCorrectIdx).',
         );
         return;
       }
@@ -182,9 +254,15 @@ class BulkQuestionJsonValidator {
         'options': cleanOptions,
         'correct_index': correct,
         'explanation': explanation,
-        'sync_scope': rawScope == 'all_with_fallback'
-            ? 'all_with_fallback'
-            : 'solo_only',
+        'question_type': qType,
+        'puzzle_payload': payloadMap,
+        'min_version_code':
+            minVer < (qType == 'mcq' ? 1 : 29) ? (qType == 'mcq' ? 1 : 29) : minVer,
+        'sync_scope': qType != 'mcq'
+            ? 'solo_only'
+            : (rawScope == 'all_with_fallback'
+                ? 'all_with_fallback'
+                : 'solo_only'),
         'sort_order': sortOrder,
         'is_visible': rawVisible != false,
       });
@@ -249,9 +327,39 @@ class BulkQuestionJsonValidator {
           pushCandidate(list[i], lvlNum, i);
         }
       }
+    } else if (rawData is Map && rawData['stages'] is List) {
+      final map = Map<String, dynamic>.from(rawData);
+      final stages = map['stages'] as List;
+      meta = BulkQuestionPackMeta(
+        categoryId: (map['categoryId'] ?? map['category_id'] ?? 'puzzle_oasis')
+            .toString()
+            .trim()
+            .toLowerCase(),
+        categoryName: (map['packTitle'] ??
+                map['categoryName'] ??
+                'واحة الألغاز والمعرفة')
+            .toString()
+            .trim(),
+        description: (map['description'] ?? '').toString().trim(),
+        colorHex: (map['colorHex'] ?? '#D97706').toString().trim(),
+        iconName: 'auto_awesome_rounded',
+        totalLevels: stages.isNotEmpty ? stages.length.clamp(1, 100) : null,
+        questionsPerLevel: 4,
+        levelDrawMode: 'fixed',
+      );
+      for (var sIdx = 0; sIdx < stages.length; sIdx++) {
+        final rawStage = stages[sIdx];
+        if (rawStage is! Map) continue;
+        final lvlNum = _toInt(rawStage['index']) ?? (sIdx + 1);
+        final qs = rawStage['questions'];
+        if (qs is! List) continue;
+        for (var qIdx = 0; qIdx < qs.length; qIdx++) {
+          pushCandidate(qs[qIdx], lvlNum, qIdx);
+        }
+      }
     } else {
       errors.add(
-        'صيغة JSON غير مدعومة: يجب أن يحتوي الملف على كائن به حقل "levels" أو مصفوفة أسئلة.',
+        'صيغة JSON غير مدعومة: يجب أن يحتوي الملف على كائن به حقل "levels" أو "stages" أو مصفوفة أسئلة.',
       );
     }
 

@@ -7,20 +7,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/puzzle_oasis_models.dart';
+import '../models/question_model.dart';
+import 'cms_cache_service.dart';
 import 'daily_challenge_service.dart';
 import 'profile_service.dart';
+import 'question/question_cms_merger.dart';
+import 'question/question_pack_cache_service.dart';
 
 /// Local-first, zero-data-loss & cloud-synced service for
-/// «واحة الألغاز والكلمات الإسلامية» (Plan 22 / M41).
+/// «واحة الألغاز والمعرفة» (Plan 22 / M41 + Plan 24 / M48 Cloud Stages).
 class PuzzleOasisService extends ChangeNotifier {
-  PuzzleOasisService._internal();
+  PuzzleOasisService._internal() {
+    CmsCacheService.instance.registerOnBundleApplied(() {
+      if (_packLoaded) {
+        _rebuildMergedStages(
+          packData: QuestionPackCacheService.instance
+              .getCachedPackInMemory(oasisCategoryId),
+        );
+        notifyListeners();
+        unawaited(refreshCloudStages());
+      }
+    });
+  }
   static final PuzzleOasisService instance = PuzzleOasisService._internal();
 
+  static const String oasisCategoryId = 'puzzle_oasis';
   static const String _packAssetPath = 'assets/puzzles/oasis_core_pack.json';
   static const String _prefsKeyPrefix = 'oasis_progress_v1_';
   static const int masteryUpgradeBonusDinars = 15;
   static const int dailyBonusDinars = 25;
 
+  List<OasisStage> _baseStages = const [];
   List<OasisStage> _stages = const [];
   OasisProfileState _state = const OasisProfileState();
   String? _loadedProfileKey;
@@ -56,6 +73,11 @@ class PuzzleOasisService extends ChangeNotifier {
   Future<void> init({bool forceReload = false}) async {
     if (!_packLoaded || forceReload) {
       await _loadPack();
+    } else {
+      _rebuildMergedStages(
+        packData: QuestionPackCacheService.instance
+            .getCachedPackInMemory(oasisCategoryId),
+      );
     }
     final key = _activeProfileKey();
     if (_loadedProfileKey != key || forceReload) {
@@ -63,6 +85,7 @@ class PuzzleOasisService extends ChangeNotifier {
       await _loadLocalState(key);
       notifyListeners();
     }
+    unawaited(refreshCloudStages());
   }
 
   Future<void> _loadPack() async {
@@ -75,11 +98,168 @@ class PuzzleOasisService extends ChangeNotifier {
           .where((s) => s.id.isNotEmpty && s.questions.isNotEmpty)
           .toList()
         ..sort((a, b) => a.index.compareTo(b.index));
-      _stages = List.unmodifiable(list);
+      _baseStages = List.unmodifiable(list);
       _packLoaded = true;
+      _rebuildMergedStages(
+        packData: QuestionPackCacheService.instance
+            .getCachedPackInMemory(oasisCategoryId),
+      );
     } catch (e) {
       debugPrint('PuzzleOasisService: failed loading pack: $e');
+      _baseStages = const [];
       _stages = const [];
+    }
+  }
+
+  /// Hydrates any published Gzip CDN `puzzle_oasis` pack and merges cloud
+  /// CMS questions/overrides on top of bundled `oasis_core_pack.json` stages.
+  Future<void> refreshCloudStages() async {
+    if (!_packLoaded) {
+      await _loadPack();
+    }
+    Map<String, dynamic>? packData = QuestionPackCacheService.instance
+        .getCachedPackInMemory(oasisCategoryId);
+    final oasisCat =
+        CmsCacheService.instance.snapshot.quizCategories[oasisCategoryId];
+    if (oasisCat != null &&
+        oasisCat.packVersion > 0 &&
+        oasisCat.packStoragePath.isNotEmpty) {
+      packData =
+          await QuestionPackCacheService.instance.ensurePackLoaded(oasisCat) ??
+              packData;
+    }
+    _rebuildMergedStages(packData: packData);
+    notifyListeners();
+  }
+
+  void _rebuildMergedStages({Map<String, dynamic>? packData}) {
+    final cms = CmsCacheService.instance;
+    final snapshot = cms.snapshot;
+    final hiddenQIds = QuestionCmsMerger.collectHiddenQuestionIds(
+      oasisCategoryId,
+      snapshot: snapshot,
+      packData: packData,
+    );
+
+    final cloudByStage = <int, List<Question>>{};
+
+    // 1. Hydrate published Gzip pack levels (`levels["19"] = [...]`)
+    final rawPackLevels = packData?['levels'];
+    if (rawPackLevels is Map) {
+      for (final entry in rawPackLevels.entries) {
+        final lvl = int.tryParse(entry.key.toString().trim());
+        if (lvl == null || lvl < 1 || lvl > 100) continue;
+        final rawList = entry.value;
+        if (rawList is! List) continue;
+        final bucket = cloudByStage.putIfAbsent(lvl, () => <Question>[]);
+        for (final item in rawList) {
+          if (item is! Map) continue;
+          final q = QuestionCmsMerger.mapQuestionEntry(
+            Map<String, dynamic>.from(item),
+            categoryId: oasisCategoryId,
+            levelNumber: lvl,
+          );
+          if (q.id.isNotEmpty && !hiddenQIds.contains(q.id)) {
+            bucket.add(q);
+          }
+        }
+      }
+    }
+
+    // 2. Overlay live `CmsCacheSnapshot.quizQuestions` (`category_id == 'puzzle_oasis'`)
+    final dynOasisQs = snapshot.quizQuestions.values
+        .where((q) => q.categoryId == oasisCategoryId && q.isVisible)
+        .toList()
+      ..sort((a, b) {
+        final cmp = a.sortOrder.compareTo(b.sortOrder);
+        return cmp != 0 ? cmp : a.id.compareTo(b.id);
+      });
+    for (final dq in dynOasisQs) {
+      if (hiddenQIds.contains(dq.id)) continue;
+      final mapped = QuestionCmsMerger.mapDynamicQuestion(dq);
+      final bucket =
+          cloudByStage.putIfAbsent(dq.levelNumber, () => <Question>[]);
+      final existingIdx = bucket.indexWhere((x) => x.id == mapped.id);
+      if (existingIdx >= 0) {
+        bucket[existingIdx] = mapped;
+      } else {
+        bucket.add(mapped);
+      }
+    }
+
+    final baseByIndex = <int, OasisStage>{
+      for (final s in _baseStages) s.index: s,
+    };
+    final allIndices = <int>{...baseByIndex.keys, ...cloudByStage.keys}.toList()
+      ..sort();
+
+    final merged = <OasisStage>[];
+    for (final idx in allIndices) {
+      if (cms.isLevelHidden(oasisCategoryId, idx)) continue;
+      final base = baseByIndex[idx];
+      final cloudList = cloudByStage[idx] ?? const <Question>[];
+
+      if (base != null) {
+        final combined = base.questions
+            .where((q) => !hiddenQIds.contains(q.id))
+            .toList();
+        for (final cq in cloudList) {
+          final matchIdx = combined.indexWhere((x) => x.id == cq.id);
+          if (matchIdx >= 0) {
+            combined[matchIdx] = cq;
+          } else {
+            combined.add(cq);
+          }
+        }
+        if (combined.isEmpty) continue;
+        merged.add(
+          OasisStage(
+            id: base.id,
+            index: base.index,
+            title: base.title,
+            subtitle: base.subtitle,
+            primaryMode: base.primaryMode,
+            rewardDinars: base.rewardDinars,
+            iconName: base.iconName,
+            questions: List.unmodifiable(combined),
+          ),
+        );
+      } else if (cloudList.isNotEmpty) {
+        final mode = cloudList.first.questionType;
+        merged.add(
+          OasisStage(
+            id: 'oasis_cloud_$idx',
+            index: idx,
+            title: 'واحة ${mode.arabicLabel} ($idx)',
+            subtitle: 'مرحلة سحابية متجددة ☁️ • ${cloudList.length} ألغاز تفاعلية',
+            primaryMode: mode,
+            rewardDinars: 30,
+            iconName: _iconForMode(mode),
+            questions: List.unmodifiable(cloudList),
+          ),
+        );
+      }
+    }
+
+    _stages = List.unmodifiable(merged.isNotEmpty ? merged : _baseStages);
+  }
+
+  static String _iconForMode(QuestionType mode) {
+    switch (mode) {
+      case QuestionType.wordWheel:
+        return 'donut_large';
+      case QuestionType.miniCrossword:
+        return 'grid_on';
+      case QuestionType.letterTiles:
+        return 'apps';
+      case QuestionType.sequenceOrder:
+        return 'reorder';
+      case QuestionType.matchPairs:
+        return 'compare_arrows';
+      case QuestionType.trueFalseSwipe:
+        return 'swipe';
+      case QuestionType.mcq:
+        return 'extension';
     }
   }
 

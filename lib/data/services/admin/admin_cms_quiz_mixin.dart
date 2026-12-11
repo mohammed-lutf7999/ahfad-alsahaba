@@ -168,24 +168,40 @@ mixin AdminCmsQuizMixin on AdminServiceBase {
     String syncScope = 'solo_only',
     int sortOrder = 100,
     bool isVisible = true,
+    String questionType = 'mcq',
+    Map<String, dynamic> puzzlePayload = const {},
+    int minVersionCode = 1,
   }) async {
-    if (options.length != 4 || options.any((o) => o.trim().isEmpty)) {
-      throw ArgumentError('يجب توفير 4 خيارات غير فارغة للسؤال');
-    }
-    if (correctIndex < 0 || correctIndex > 3) {
-      throw ArgumentError('رقم الإجابة الصحيحة يجب أن يكون بين 0 و 3');
+    final cleanCat = categoryId.trim().toLowerCase();
+    final cleanType = questionType.trim().toLowerCase();
+    final isInteractive = cleanType != 'mcq';
+    if (!isInteractive || cleanCat != 'puzzle_oasis') {
+      if (options.length != 4 || options.any((o) => o.trim().isEmpty)) {
+        throw ArgumentError('يجب توفير 4 خيارات غير فارغة للسؤال');
+      }
+      if (correctIndex < 0 || correctIndex > 3) {
+        throw ArgumentError('رقم الإجابة الصحيحة يجب أن يكون بين 0 و 3');
+      }
+    } else if (options.isNotEmpty &&
+        options.length != 2 &&
+        options.length != 4) {
+      throw ArgumentError('لغز واحة الألغاز يقبل 0 أو 2 أو 4 خيارات');
     }
     final params = <String, dynamic>{
       'p_id': (id == null || id.trim().isEmpty) ? null : id.trim(),
-      'p_category_id': categoryId.trim().toLowerCase(),
+      'p_category_id': cleanCat,
       'p_level_number': levelNumber.clamp(1, 100),
       'p_question_text': questionText.trim(),
       'p_options': options.map((e) => e.trim()).toList(),
-      'p_correct_index': correctIndex,
+      'p_correct_index': options.isEmpty ? 0 : correctIndex,
       'p_explanation': explanation.trim(),
-      'p_sync_scope': syncScope,
+      'p_sync_scope': isInteractive ? 'solo_only' : syncScope,
       'p_sort_order': sortOrder,
       'p_is_visible': isVisible,
+      'p_question_type': cleanType,
+      'p_puzzle_payload': puzzlePayload,
+      'p_min_version_code':
+          isInteractive && minVersionCode < 29 ? 29 : minVersionCode,
     };
     if (quizQuestionUpserterOverride != null) {
       return quizQuestionUpserterOverride!(params);

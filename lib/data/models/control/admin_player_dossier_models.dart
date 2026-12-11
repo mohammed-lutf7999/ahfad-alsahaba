@@ -128,6 +128,7 @@ class AdminPlayerDetail {
   final PlayerPermissions permissions;
   final Map<String, dynamic>? diwanModeration;
   final Map<String, dynamic>? conquestSummary;
+  final Map<String, dynamic>? oasisSummary;
   final Map<String, dynamic>? dailyHabitSummary;
   final Map<String, dynamic>? socialSummary;
   final bool viewerIsOwner;
@@ -143,6 +144,7 @@ class AdminPlayerDetail {
     this.permissions = const PlayerPermissions(),
     this.diwanModeration,
     this.conquestSummary,
+    this.oasisSummary,
     this.dailyHabitSummary,
     this.socialSummary,
     this.viewerIsOwner = false,
@@ -212,6 +214,9 @@ class AdminPlayerDetail {
           : null,
       conquestSummary: json['conquest_summary'] is Map
           ? Map<String, dynamic>.from(json['conquest_summary'] as Map)
+          : null,
+      oasisSummary: json['oasis_summary'] is Map
+          ? Map<String, dynamic>.from(json['oasis_summary'] as Map)
           : null,
       dailyHabitSummary: json['daily_habit_summary'] is Map
           ? Map<String, dynamic>.from(json['daily_habit_summary'] as Map)

@@ -1,4 +1,8 @@
 import { escapeHtml } from '../core/ui_utils.js';
+import {
+  formatQuestionTypeBadge,
+  summarizeQuestionAnswerHtml,
+} from './puzzle_studio_view.js';
 
 export function buildQuestionBrowserTemplate() {
   return `
@@ -125,14 +129,13 @@ export function renderBrowserQuestionsHtml(questions, selectedSet) {
     .map((q) => {
       const vis = q.is_visible !== false;
       const checked = selectedSet.has(q.id) ? 'checked' : '';
-      const opts = Array.isArray(q.options) ? q.options : [];
-      const ans = opts[q.correct_index] ?? '';
       return `
         <article class="record-card">
           <div class="record-top">
             <div class="record-actions">
               <input type="checkbox" data-qb-select="${escapeHtml(q.id)}" ${checked} />
               <span class="badge-pill">${escapeHtml(q.category_id)} • م${escapeHtml(q.level_number)}</span>
+              <span class="code-tag">${escapeHtml(formatQuestionTypeBadge(q.question_type))}</span>
               <span class="code-tag">${escapeHtml(q.id)}</span>
             </div>
             <div class="record-actions">
@@ -142,7 +145,7 @@ export function renderBrowserQuestionsHtml(questions, selectedSet) {
             </div>
           </div>
           <strong>${escapeHtml(q.question_text)}</strong>
-          <div class="muted-text">✅ الصحيح (${escapeHtml(q.correct_index)}): ${escapeHtml(ans)}</div>
+          <div class="muted-text">${summarizeQuestionAnswerHtml(q)}</div>
         </article>
       `;
     })

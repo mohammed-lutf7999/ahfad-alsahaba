@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 07_admin_moderation_and_permissions.sql (الإشراف، حظر وصلاحيات اللاعبين، طاقم الإدارة، وسجل التدقيق)
--- Source: supabase/migrations/001..029 (37 migrations)
+-- Source: supabase/migrations/001..030 (38 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 5 tables | 5 RLS policies | 3 indexes | 0 triggers | 32 functions
 -- ============================================================================
@@ -660,10 +660,10 @@ $$;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public._write_admin_audit_log(TEXT, TEXT, TEXT, TEXT, JSONB) TO service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public._write_admin_audit_log FROM PUBLIC, anon; -- via DO block
 
--- Function: public.admin_get_player_detail | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 3 | security_definer: True | search_path: True
+-- Function: public.admin_get_player_detail | latest: 030_cms_puzzle_studio_and_oasis_cloud.sql | redefinitions: 4 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_get_player_detail(
-    p_user_id UUID DEFAULT NULL,
-    p_player_code TEXT DEFAULT NULL
+    p_user_id UUID DEFAULT NULL::UUID,
+    p_player_code TEXT DEFAULT NULL::TEXT
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -683,6 +683,7 @@ DECLARE
     v_permissions JSONB := NULL;
     v_diwan_mod JSONB := NULL;
     v_conquest JSONB := NULL;
+    v_oasis JSONB := NULL;
     v_social JSONB := NULL;
     v_daily_habit JSONB := '{}'::jsonb;
     v_friends_cnt INTEGER := 0;
@@ -773,7 +774,6 @@ BEGIN
         WHERE dm.user_id = v_uid
         LIMIT 1;
 
-        -- Conquest Map 2.5D summary
         SELECT jsonb_build_object(
             'highest_chapter_unlocked', COALESCE(ccp.highest_chapter_unlocked, 1),
             'total_stars', COALESCE(ccp.total_campaign_stars, 0),
@@ -789,7 +789,25 @@ BEGIN
         WHERE ccp.user_id = v_uid
         LIMIT 1;
 
-        -- Social & moderation activity summary
+        SELECT jsonb_build_object(
+            'highest_unlocked_stage', COALESCE(pop.highest_unlocked_stage, 1),
+            'total_stars', COALESCE(pop.total_stars, 0),
+            'completed_stages_count', (
+                SELECT COUNT(*)::integer
+                FROM jsonb_each(COALESCE(pop.completed_stages, '{}'::jsonb)) kv
+                WHERE jsonb_typeof(kv.value) = 'object'
+                  AND COALESCE((kv.value->>'stars')::integer, 0) >= 1
+            ),
+            'total_puzzles_solved', COALESCE(pop.total_puzzles_solved, 0),
+            'daily_puzzle_streak', COALESCE(pop.daily_puzzle_streak, 0),
+            'last_daily_puzzle_date', pop.last_daily_puzzle_date,
+            'updated_at', pop.updated_at
+        )
+        INTO v_oasis
+        FROM public.puzzle_oasis_progress pop
+        WHERE pop.user_id = v_uid
+        LIMIT 1;
+
         SELECT COUNT(*)::integer INTO v_friends_cnt
         FROM public.friendships f
         WHERE f.status = 'accepted'
@@ -842,6 +860,7 @@ BEGIN
         'permissions', v_permissions,
         'diwan_moderation', v_diwan_mod,
         'conquest_summary', v_conquest,
+        'oasis_summary', v_oasis,
         'daily_habit_summary', v_daily_habit,
         'social_summary', v_social,
         'viewer_is_owner', public._is_user_owner(auth.uid())
@@ -856,6 +875,8 @@ $$;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_get_player_detail FROM PUBLIC, anon; -- via DO block
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_get_player_detail(UUID, TEXT) FROM PUBLIC, anon;
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_get_player_detail(UUID, TEXT) TO authenticated, service_role;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] REVOKE ALL ON FUNCTION public.admin_get_player_detail(UUID, TEXT) FROM PUBLIC, anon;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] GRANT EXECUTE ON FUNCTION public.admin_get_player_detail(UUID, TEXT) TO authenticated, service_role;
 
 -- Function: public.admin_grant_player_compensation | latest: 017_inbox_and_resource_health.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_grant_player_compensation(
@@ -1980,18 +2001,18 @@ $$;
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_upsert_player_permissions(UUID, BOOLEAN, INTEGER, TEXT, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT) FROM PUBLIC, anon;
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_player_permissions(UUID, BOOLEAN, INTEGER, TEXT, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT) TO authenticated, service_role;
 
--- Function: public.admin_upsert_player_permissions_v2 | latest: 027b_sovereign_control_and_social_chat_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+-- Function: public.admin_upsert_player_permissions_v2 | latest: 030_cms_puzzle_studio_and_oasis_cloud.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.admin_upsert_player_permissions_v2(
     p_user_id UUID,
     p_is_banned BOOLEAN DEFAULT FALSE,
-    p_ban_hours INTEGER DEFAULT NULL,
-    p_ban_reason TEXT DEFAULT '',
+    p_ban_hours INTEGER DEFAULT NULL::INTEGER,
+    p_ban_reason TEXT DEFAULT ''::TEXT,
     p_can_use_online BOOLEAN DEFAULT TRUE,
     p_can_use_diwan BOOLEAN DEFAULT TRUE,
     p_can_use_guilds BOOLEAN DEFAULT TRUE,
-    p_can_host_live_arenas BOOLEAN DEFAULT NULL,
-    p_notes TEXT DEFAULT '',
-    p_feature_overrides JSONB DEFAULT NULL
+    p_can_host_live_arenas BOOLEAN DEFAULT NULL::BOOLEAN,
+    p_notes TEXT DEFAULT ''::TEXT,
+    p_feature_overrides JSONB DEFAULT NULL::JSONB
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -2013,7 +2034,7 @@ DECLARE
         'conquest_map', 'islamic_library', 'viral_share_cards', 'floating_zikr_capsule',
         'home_widget', 'local_multiplayer', 'global_leaderboard',
         'friendships', 'guild_chat', 'private_chat', 'private_chat_free_text',
-        'bypass_maintenance'
+        'bypass_maintenance', 'puzzle_oasis', 'multi_mode_puzzles'
     ];
     v_clean_overrides JSONB := NULL;
     v_k TEXT;
@@ -2043,7 +2064,6 @@ BEGIN
         v_reason := '';
     END IF;
 
-    -- Strictly sanitize feature_overrides: keep ONLY whitelisted keys with strict boolean values
     IF p_feature_overrides IS NOT NULL AND jsonb_typeof(p_feature_overrides) = 'object' THEN
         v_clean_overrides := '{}'::jsonb;
         FOR v_k, v_v IN SELECT kv.key, kv.value FROM jsonb_each(p_feature_overrides) kv LOOP
@@ -2121,6 +2141,8 @@ $$;
 -- Effective permission history for public.admin_upsert_player_permissions_v2:
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] REVOKE ALL ON FUNCTION public.admin_upsert_player_permissions_v2(UUID, BOOLEAN, INTEGER, TEXT, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT, JSONB) FROM PUBLIC, anon;
 --   [027b_sovereign_control_and_social_chat_rpcs.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_player_permissions_v2(UUID, BOOLEAN, INTEGER, TEXT, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT, JSONB) TO authenticated, service_role;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] REVOKE ALL ON FUNCTION public.admin_upsert_player_permissions_v2( UUID, BOOLEAN, INTEGER, TEXT, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT, JSONB ) FROM PUBLIC, anon;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_player_permissions_v2( UUID, BOOLEAN, INTEGER, TEXT, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, TEXT, JSONB ) TO authenticated, service_role;
 
 -- Function: public.check_is_admin | latest: 015_app_control_and_messages.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.check_is_admin()

@@ -553,7 +553,8 @@ class CmsCacheSnapshot {
   ///        `pack_version`, `pack_storage_path`, and pack-pruned `quizQuestions`.
   /// - `3`: 024 cache with `availability_status`, `coming_soon_message`,
   ///        `level_overrides`, `hidden_question_ids`, and `pack_needs_republish`.
-  static const int currentCacheSchemaVersion = 3;
+  /// - `4`: 030 cache with additive `oasis_category` & `oasis_questions` support.
+  static const int currentCacheSchemaVersion = 4;
 
   final int cmsVersion;
   final int cacheSchemaVersion;
@@ -629,17 +630,38 @@ class CmsCacheSnapshot {
         }
       }
     }
+    final rawOasisCat = json['oasis_category'];
+    if (rawOasisCat is Map) {
+      final parsed = DynamicQuizCategoryData.fromJson(
+        Map<String, dynamic>.from(rawOasisCat),
+      );
+      if (parsed.id.isNotEmpty) catMap[parsed.id] = parsed;
+    }
+
+    bool isValidCachedQuestion(DynamicQuizQuestionData parsed) {
+      if (parsed.id.isEmpty) return false;
+      final optLen = parsed.options.length;
+      if (optLen == 4) return true;
+      if (parsed.categoryId == 'puzzle_oasis' &&
+          parsed.questionType != 'mcq' &&
+          (optLen == 0 || optLen == 2)) {
+        return true;
+      }
+      return false;
+    }
 
     final qMap = <String, DynamicQuizQuestionData>{};
-    final rawQs = json['quiz_questions'];
-    if (rawQs is List) {
-      for (final item in rawQs) {
-        if (item is Map) {
-          final parsed = DynamicQuizQuestionData.fromJson(
-            Map<String, dynamic>.from(item),
-          );
-          if (parsed.id.isNotEmpty && parsed.options.length == 4) {
-            qMap[parsed.id] = parsed;
+    for (final listKey in const ['quiz_questions', 'oasis_questions']) {
+      final rawQs = json[listKey];
+      if (rawQs is List) {
+        for (final item in rawQs) {
+          if (item is Map) {
+            final parsed = DynamicQuizQuestionData.fromJson(
+              Map<String, dynamic>.from(item),
+            );
+            if (isValidCachedQuestion(parsed)) {
+              qMap[parsed.id] = parsed;
+            }
           }
         }
       }
