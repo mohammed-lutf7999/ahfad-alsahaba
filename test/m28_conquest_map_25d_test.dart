@@ -684,10 +684,10 @@ void main() {
 
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec.contains('assets_raw'), isFalse);
-      expect(pubspec.contains('version: 1.5.1+30'), isTrue);
+      expect(pubspec.contains('version: 1.5.2+31'), isTrue);
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-      expect(gradle.contains('versionCode = 30'), isTrue);
-      expect(gradle.contains('versionName = "1.5.1"'), isTrue);
+      expect(gradle.contains('versionCode = 31'), isTrue);
+      expect(gradle.contains('versionName = "1.5.2"'), isTrue);
       expect(pubspec.contains('assets/shaders/fog_of_war.frag'), isTrue);
       expect(pubspec.contains('assets/shaders/water_shimmer.frag'), isTrue);
       expect(pubspec.contains('assets/shaders/day_night_grade.frag'), isTrue);

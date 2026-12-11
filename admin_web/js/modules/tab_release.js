@@ -142,7 +142,7 @@ export function hydrateReleaseForm(rc) {
   document.getElementById('rc-maintenance-message').value = rc.maintenance_message ?? '';
   document.getElementById('rc-min-version').value = rc.min_version_code ?? 1;
   document.getElementById('rc-latest-version').value = rc.latest_version_code ?? 30;
-  document.getElementById('rc-latest-name').value = rc.latest_version_name ?? '1.5.1';
+  document.getElementById('rc-latest-name').value = rc.latest_version_name ?? '1.5.2';
   document.getElementById('rc-update-url').value = rc.update_url ?? '';
   document.getElementById('rc-update-title').value = rc.update_title ?? 'تحديث جديد متاح';
   document.getElementById('rc-update-message').value = rc.update_message ?? '';

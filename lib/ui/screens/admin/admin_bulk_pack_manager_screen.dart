@@ -11,13 +11,7 @@ import 'bulk/bulk_json_source_picker.dart';
 import 'bulk/bulk_pack_publish_card.dart';
 import 'widgets/admin_ui_kit.dart';
 
-/// Full-parity mobile admin screen for Plan 20:
-/// - JSON-only bulk question importer (`FileType.any` SAF-safe OR clipboard)
-/// - Off-UI-thread Isolate JSON parsing & validation via `compute`
-/// - Existing category (preserving custom config) OR new category creation
-/// - Flexible levels (`1–100`), questions/level (`1–100`), & `fixed`/`rotating_pool`
-/// - Native `dart:io` Gzip compression (Isolate) & CDN Storage pack publishing
-/// - Zero network calls on screen open (reads categories from `CmsCacheService`)
+/// Full-parity mobile admin bulk importer & Gzip CDN publisher (Plan 20 + 24).
 class AdminBulkPackManagerScreen extends StatefulWidget {
   const AdminBulkPackManagerScreen({super.key});
 
@@ -40,6 +34,7 @@ class _AdminBulkPackManagerScreenState
   String _drawMode = 'fixed';
   bool _isBusy = false;
   String _sourceLabel = '';
+  String? _lastRawJsonText;
   String _progressLog = '';
   BulkQuestionValidationResult? _validation;
 
@@ -84,7 +79,11 @@ class _AdminBulkPackManagerScreenState
       });
     }
     try {
-      final result = await compute(parseAndValidateBulkJsonIsolate, rawText);
+      _lastRawJsonText = rawText;
+      final result = await compute(
+        parseAndValidateBulkJsonForCategoryIsolate,
+        (rawJsonText: rawText, targetCategoryId: _activeCategoryId()),
+      );
       if (!mounted) return;
       setState(() {
         _sourceLabel = label;
@@ -370,6 +369,10 @@ class _AdminBulkPackManagerScreenState
                 final cat = _categories.where((c) => c.id == v).firstOrNull;
                 if (cat != null) _hydrateConfigFromCategory(cat);
               });
+              final cached = _lastRawJsonText;
+              if (cached != null && _sourceLabel.isNotEmpty) {
+                _applyParsedJson(cached, _sourceLabel);
+              }
             },
             onDrawModeChanged: (v) => setState(() => _drawMode = v),
           ),

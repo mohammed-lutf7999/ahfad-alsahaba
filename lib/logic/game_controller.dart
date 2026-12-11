@@ -172,9 +172,13 @@ class GameController extends ChangeNotifier {
 
     for (final entry in cms.quizCategories.entries) {
       final cloudCat = entry.value;
-      // Conquest Campaign chapters (`campaign_ch1..ch4`) live exclusively on
-      // the 2.5D Conquest Map and must NEVER leak into classic CategoriesScreen.
-      if (cloudCat.id.startsWith('campaign_')) continue;
+      // Conquest Campaign chapters (`campaign_ch1..ch10`) and Puzzle Oasis
+      // (`puzzle_oasis`) live on dedicated screens and must NEVER leak into
+      // classic CategoriesScreen.
+      if (cloudCat.id.startsWith('campaign_') ||
+          cloudCat.id == 'puzzle_oasis') {
+        continue;
+      }
       final base = mergedById[cloudCat.id];
       final resolvedLevels = cloudCat.totalLevels;
       mergedById[cloudCat.id] = Category(
@@ -207,6 +211,7 @@ class GameController extends ChangeNotifier {
         .where(
           (c) =>
               !c.id.startsWith('campaign_') &&
+              c.id != 'puzzle_oasis' &&
               c.isVisible &&
               c.availabilityStatus != 'hidden',
         )

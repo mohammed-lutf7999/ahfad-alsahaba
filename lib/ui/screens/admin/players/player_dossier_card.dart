@@ -63,6 +63,13 @@ class PlayerDossierCard extends StatelessWidget {
                   value:
                       '🗺️ ف${detail.conquestSummary!['highest_chapter_unlocked'] ?? 1} (${detail.conquestSummary!['total_stars'] ?? 0}⭐)',
                 ),
+              if (detail.oasisSummary != null)
+                _MiniStatChip(
+                  key: const Key('dossier_oasis_summary_chip'),
+                  label: 'واحة الألغاز',
+                  value:
+                      '🧩 ${detail.oasisSummary!['total_stars'] ?? 0}⭐ • ${detail.oasisSummary!['completed_stages_count'] ?? 0}م',
+                ),
               if (detail.dailyHabitSummary != null &&
                   detail.dailyHabitSummary!.isNotEmpty)
                 _MiniStatChip(
@@ -83,6 +90,21 @@ class PlayerDossierCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (detail.oasisSummary != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              '🧩 واحة الألغاز والمعرفة: مرحلة ${detail.oasisSummary!['highest_unlocked_stage'] ?? 1}'
+              ' • ⭐ ${detail.oasisSummary!['total_stars'] ?? 0} نجمة'
+              ' • ${detail.oasisSummary!['total_puzzles_solved'] ?? 0} لغز محلول'
+              ' • 🔥 سلسلة ${detail.oasisSummary!['daily_puzzle_streak'] ?? 0} يوم',
+              key: const Key('dossier_oasis_summary_line'),
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                color: Colors.white70,
+                fontSize: 11.5,
+              ),
+            ),
+          ],
           if (detail.viewerIsOwner &&
               detail.userId != null &&
               onOpenOwnerChats != null) ...[
@@ -192,7 +214,7 @@ class _MiniStatChip extends StatelessWidget {
   final String label;
   final String value;
 
-  const _MiniStatChip({required this.label, required this.value});
+  const _MiniStatChip({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

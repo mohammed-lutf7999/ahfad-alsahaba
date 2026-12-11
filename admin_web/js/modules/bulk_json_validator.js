@@ -142,11 +142,12 @@ export function validatePuzzlePayload(rawId, qType, payload, errors) {
   return true;
 }
 
-export function validateAndNormalizeJson(rawData) {
+export function validateAndNormalizeJson(rawData, { targetCategoryId = '' } = {}) {
   const errors = [];
   const warnings = [];
   const normalized = [];
   let meta = null;
+  const fallbackCatId = String(targetCategoryId || '').trim().toLowerCase();
 
   const pushCandidate = (item, fallbackLevel, indexInLevel) => {
     if (!item || typeof item !== 'object') {
@@ -191,7 +192,8 @@ export function validateAndNormalizeJson(rawData) {
         errors.push(`السؤال التفاعلي ${rawId} (${qType}) يتطلب كائن puzzlePayload صالح.`);
         return;
       }
-      const isOasisCat = (meta?.categoryId || '').toLowerCase() === 'puzzle_oasis';
+      const effectiveCat = (meta?.categoryId || fallbackCatId).toLowerCase();
+      const isOasisCat = effectiveCat === 'puzzle_oasis';
       if (!isOasisCat) {
         if (cleanOptions.length !== 4 || cleanOptions.some((o) => o.length === 0)) {
           errors.push(`السؤال التفاعلي ${rawId} يجب أن يحتوي على 4 خيارات MCQ احتياطية غير فارغة (لحماية النسخ القديمة).`);
@@ -257,8 +259,24 @@ export function validateAndNormalizeJson(rawData) {
       }
       list.forEach((item, idx) => pushCandidate(item, lvlNum, idx));
     }
+  } else if (rawData && typeof rawData === 'object' && Array.isArray(rawData.stages)) {
+    meta = {
+      categoryId: String(rawData.categoryId || rawData.category_id || 'puzzle_oasis').trim().toLowerCase(),
+      categoryName: String(rawData.packTitle || rawData.categoryName || 'واحة الألغاز والمعرفة').trim(),
+      description: String(rawData.description || '').trim(),
+      colorHex: String(rawData.colorHex || '#D97706').trim(),
+      iconName: 'auto_awesome_rounded',
+      totalLevels: rawData.stages.length || null,
+      questionsPerLevel: 4,
+      levelDrawMode: 'fixed',
+    };
+    rawData.stages.forEach((stage, sIdx) => {
+      const lvlNum = Number(stage?.index ?? sIdx + 1);
+      const qs = Array.isArray(stage?.questions) ? stage.questions : [];
+      qs.forEach((item, qIdx) => pushCandidate(item, lvlNum, qIdx));
+    });
   } else {
-    errors.push('صيغة JSON غير مدعومة: يجب أن يحتوي الملف على كائن به حقل "levels" أو مصفوفة أسئلة.');
+    errors.push('صيغة JSON غير مدعومة: يجب أن يحتوي الملف على كائن به حقل "levels" أو "stages" أو مصفوفة أسئلة.');
   }
 
   const seenIds = new Set();

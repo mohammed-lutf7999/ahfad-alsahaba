@@ -1,12 +1,12 @@
 # ⚔️ معركة أحفاد الصحابة (Battle of Sahaba)
-> **تطبيق مسابقات إسلامية وأطلس فتوحات وألغاز معرفية تفاعلية متعددة الأنماط | Islamic Trivia, Grand Historical Atlas & Multi-Mode Puzzle Battle — الإصدار `1.5.1+30`**
+> **تطبيق مسابقات إسلامية وأطلس فتوحات وألغاز معرفية تفاعلية متعددة الأنماط | Islamic Trivia, Grand Historical Atlas & Multi-Mode Puzzle Battle — الإصدار `1.5.2+31`**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.32.8-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.8.1-0175C2?logo=dart)](https://dart.dev)
 [![Target Android](https://img.shields.io/badge/Target_SDK-36_(Android_16_Edge--to--Edge)-green.svg)](https://developer.android.com)
-[![Tests](https://img.shields.io/badge/Tests-333%2F333_Passed_(100%25)-brightgreen.svg)](#)
-[![Database](https://img.shields.io/badge/Supabase-37_Live_Migrations_(029a)-blue.svg)](#)
-[![Admin Web](https://img.shields.io/badge/Admin_Web-41_ES_Modules_Live-purple.svg)](https://ahfad-alsahaba-adminweb.vercel.app)
+[![Tests](https://img.shields.io/badge/Tests-350%2F350_Passed_(100%25)-brightgreen.svg)](#)
+[![Database](https://img.shields.io/badge/Supabase-38_Live_Migrations_(030)-blue.svg)](#)
+[![Admin Web](https://img.shields.io/badge/Admin_Web-44_ES_Modules_Live-purple.svg)](https://ahfad-alsahaba-adminweb.vercel.app)
 [![Developer](https://img.shields.io/badge/Developer-Eng._Mohammed_Lutf-gold.svg)](#)
 
 ---
@@ -39,20 +39,20 @@
   * **الإشعارات اليومية بالتوقيت المحلي (`5` مواعيد + الجمعة):** بأيقونة `drawable/ic_stat_notification` محمية من R8 وقواعد `Gson TypeToken` لـ R8 Full Mode وتعافي ذاتي عند تغيّر المنطقة الزمنية، بالإضافة لودجت أندرويد «مخطوطة اليوم» وبطاقات المشاركة الملكية.
 * **🛡️ المنظومة الاجتماعية والرقابة الأخلاقية (`Plan 10/11/17` — `027a/027b/027c`)**:
   * **ديوان الأحفاد `v2`** (ردود، تفاعلات، إعلان مثبّت، وموسوعة أخلاق ديناميكية بقائمة بيضاء)، **دردشة الكتائب ومعركة الجمعة**، **الصداقات والمحادثات الخاصة (`14d/30d TTL`, `0` اتصالات خاملة)**، **البطولات الحية (`100` مشارك)**، **البريد الملكي**، و**وضع المعلم الحكيم**.
-* **🎛️ منظومة التحكم السيادي ولوحة الويب (`admin_web/` — `41` وحدة ES Modules على Vercel)**:
-  * `26` علماً سيادياً (`+puzzle_oasis`, `+multi_mode_puzzles`)، التحديث الاختياري المزدوج (`Play Core + Remote Config`)، مدقّق JSON الجماعي للألغاز وتقاطعات الكلمات المتقاطعة، مصفوفة صلاحيات فردية ثلاثية الحالة + `4` قوالب، `bypass_maintenance`، مختبر الجمل الأخلاقي، ومركز رقابة المالك الحصري للمحادثات الخاصة والكتائب داخل التطبيق والويب بدون أي `service_role`.
+* **🎛️ منظومة التحكم السيادي ولوحة الويب (`admin_web/` — `44` وحدة ES Modules على Vercel)**:
+  * **استوديو الألغاز المرئي (`Puzzle Studio`)** للأنماط التفاعلية الـ `6` بمعاينة حية ثنائية الأبعاد وتوسعة سحابية فورية لمراحل «واحة الألغاز والمعرفة» وفصول الأطلس العشرة، `26` علماً سيادياً (`+puzzle_oasis`, `+multi_mode_puzzles`)، التحديث الاختياري المزدوج (`Play Core + Remote Config`)، مدقّق JSON الجماعي للألغاز وتقاطعات الكلمات المتقاطعة بالويب والجوال، ملخص الواحة في ملف اللاعب، مصفوفة صلاحيات فردية ثلاثية الحالة + `4` قوالب، `bypass_maintenance`، مختبر الجمل الأخلاقي، ومركز رقابة المالك الحصري بدون أي `service_role`.
 * **📱 معايير الجودة والتوافق مع Google Play 2025–2026**:
-  * توافق تام مع `Target SDK 36` و`Android 15/16 Edge-to-Edge` والشاشات الضيقة (`360dp`)، صوتيات `100%` خالية من المعازف + نبض حسي أصلي `HapticService`، دمج تقدم الضيوف بـ `GREATEST`، وحجم تنزيل فعلي فائق الرشاقة (`AAB = 48.50 MB` / `arm64 APK = 24.30 MB`).
+  * توافق تام مع `Target SDK 36` و`Android 15/16 Edge-to-Edge` والشاشات الضيقة (`360dp`)، صوتيات `100%` خالية من المعازف + نبض حسي أصلي `HapticService`، دمج تقدم الضيوف بـ `GREATEST`، وحجم تنزيل فعلي فائق الرشاقة (`AAB = 48.86 MB` / `arm64 APK = 24.71 MB`).
 
 ---
 
 ## 🛠️ البنية التقنية (Tech Stack)
 
-* **إطار العمل (Framework)**: Flutter SDK 3.32.8 / Dart SDK 3.8.1 (`367` ملفاً • `0` God Files • `UI_OVER_400 = 0`)
-* **قاعدة البيانات والسحابة (Backend)**: Supabase (PostgreSQL 15 + `37` ترحيلاً حياً حتى `029a` + `38` جدولاً محمياً بـ `RLS` + `142` دالة بـ `0 Overloads` + `Realtime Broadcast & REST httpSend`)
+* **إطار العمل (Framework)**: Flutter SDK 3.32.8 / Dart SDK 3.8.1 (`369` ملفاً • `0` God Files • `UI_OVER_400 = 0`)
+* **قاعدة البيانات والسحابة (Backend)**: Supabase (PostgreSQL 15 + `38` ترحيلاً حياً حتى `030` + `38` جدولاً محمياً بـ `RLS` + `142` دالة بـ `0 Overloads` + `Realtime Broadcast & REST httpSend`)
 * **المصادقة والتحديث (Auth & Play Core)**: Google Sign-In, `supabase_flutter`, `in_app_update` (`DynamicInAppUpdateService`), `package_info_plus`
 * **التخزين المحلي والملفات (Local & Offline)**: `SharedPreferences` + `Gzip CDN (.json.gz)` + `Delta Cache`
-* **لوحة الإدارة الويب (`admin_web/`)**: Static HTML5 RTL / CSS3 / `41` وحدة `Native ES Modules` (`JS_OVER_350 = 0`) منشورة حياً على Vercel + `serve.py` لـ Windows
+* **لوحة الإدارة الويب (`admin_web/`)**: Static HTML5 RTL / CSS3 / `44` وحدة `Native ES Modules` (`JS_OVER_350 = 0`) منشورة حياً على Vercel + `serve.py` لـ Windows
 
 ---
 

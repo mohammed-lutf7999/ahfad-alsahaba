@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 05_dynamic_cms_library_and_quiz.sql (المحتوى الديناميكي CMS، المكتبة، بنك الأسئلة، وحزم Gzip CDN)
--- Source: supabase/migrations/001..029 (37 migrations)
+-- Source: supabase/migrations/001..030 (38 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 5 tables | 5 RLS policies | 6 indexes | 5 triggers | 30 functions
 -- ============================================================================
@@ -2896,7 +2896,7 @@ $$;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.admin_upsert_store_item(TEXT, TEXT, TEXT, TEXT, INTEGER, INTEGER, INTEGER, TEXT, BOOLEAN, INTEGER, JSONB) TO authenticated, service_role;
 --   [024a_level_question_management_schema_and_security.sql] REVOKE ALL ON FUNCTION public.admin_upsert_store_item FROM PUBLIC, anon; -- via DO block
 
--- Function: public.get_cms_bundle | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 1 | security_definer: True | search_path: True
+-- Function: public.get_cms_bundle | latest: 030_cms_puzzle_studio_and_oasis_cloud.sql | redefinitions: 2 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.get_cms_bundle(
     p_client_cms_version BIGINT DEFAULT 0,
     p_owned_item_ids TEXT[] DEFAULT ARRAY[]::TEXT[]
@@ -2973,14 +2973,20 @@ BEGIN
     SELECT COALESCE(jsonb_agg(to_jsonb(qc) ORDER BY qc.sort_order, qc.id), '[]'::jsonb)
     INTO v_quiz_cats
     FROM public.quiz_categories qc
-    WHERE (v_is_incremental AND qc.cms_revision > v_client_ver)
-       OR (NOT v_is_incremental AND qc.is_visible = TRUE);
+    WHERE qc.id <> 'puzzle_oasis'
+      AND (
+          (v_is_incremental AND qc.cms_revision > v_client_ver)
+          OR (NOT v_is_incremental AND qc.is_visible = TRUE)
+      );
 
     SELECT COALESCE(jsonb_agg(to_jsonb(qq) ORDER BY qq.category_id, qq.level_number, qq.sort_order, qq.id), '[]'::jsonb)
     INTO v_quiz_questions
     FROM public.quiz_questions qq
-    WHERE (v_is_incremental AND qq.cms_revision > v_client_ver)
-       OR (NOT v_is_incremental AND qq.is_visible = TRUE);
+    WHERE qq.category_id <> 'puzzle_oasis'
+      AND (
+          (v_is_incremental AND qq.cms_revision > v_client_ver)
+          OR (NOT v_is_incremental AND qq.is_visible = TRUE)
+      );
 
     RETURN jsonb_build_object(
         'changed', TRUE,
@@ -2998,8 +3004,10 @@ $$;
 -- Effective permission history for public.get_cms_bundle:
 --   [016_dynamic_cms_store_and_hardening.sql] REVOKE ALL ON FUNCTION public.get_cms_bundle(BIGINT, TEXT[]) FROM PUBLIC;
 --   [016_dynamic_cms_store_and_hardening.sql] GRANT EXECUTE ON FUNCTION public.get_cms_bundle(BIGINT, TEXT[]) TO anon, authenticated, service_role;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] REVOKE ALL ON FUNCTION public.get_cms_bundle(BIGINT, TEXT[]) FROM PUBLIC;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] GRANT EXECUTE ON FUNCTION public.get_cms_bundle(BIGINT, TEXT[]) TO anon, authenticated, service_role;
 
--- Function: public.get_cms_bundle_v2 | latest: 026_library_bulk_cms.sql | redefinitions: 4 | security_definer: True | search_path: True
+-- Function: public.get_cms_bundle_v2 | latest: 030_cms_puzzle_studio_and_oasis_cloud.sql | redefinitions: 5 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.get_cms_bundle_v2(
     p_client_cms_version BIGINT DEFAULT 0,
     p_owned_item_ids TEXT[] DEFAULT ARRAY[]::TEXT[]
@@ -3024,6 +3032,8 @@ DECLARE
     v_deleted_lib_ids JSONB := '[]'::jsonb;
     v_quiz_cats JSONB := '[]'::jsonb;
     v_quiz_questions JSONB := '[]'::jsonb;
+    v_oasis_cat JSONB := NULL;
+    v_oasis_questions JSONB := '[]'::jsonb;
 BEGIN
     SELECT
         COALESCE(cfg.cms_version, 1),
@@ -3066,8 +3076,6 @@ BEGIN
         )
     );
 
-    -- Return ALL library sections on full sync (including `is_visible = FALSE`)
-    -- so hidden built-in sections stay hidden on brand-new installs too.
     SELECT COALESCE(jsonb_agg(to_jsonb(ls) ORDER BY ls.sort_order, ls.id), '[]'::jsonb)
     INTO v_lib_sections
     FROM public.library_sections ls
@@ -3134,9 +3142,6 @@ BEGIN
               )
         ) combined;
     ELSE
-        -- Full sync: send visible rows in full and hidden rows as compact stubs
-        -- so hidden built-in items (`s1`, `d2`, etc.) stay hidden on fresh installs
-        -- without wasting bandwidth on hidden article bodies.
         SELECT COALESCE(
             jsonb_agg(
                 CASE
@@ -3161,9 +3166,7 @@ BEGIN
         FROM public.library_items li;
     END IF;
 
-    -- Return ALL categories on full sync (including hidden ones with explicit
-    -- is_visible=false & availability_status='hidden') so built-in defaults
-    -- hidden by admin stay hidden on fresh installs & schema upgrades.
+    -- Non-Oasis quiz categories (safe for v1.3.1–v1.5.1 CategoriesScreen & Conquest)
     SELECT COALESCE(
         jsonb_agg(
             (
@@ -3206,19 +3209,79 @@ BEGIN
     )
     INTO v_quiz_cats
     FROM public.quiz_categories qc
-    WHERE (NOT v_is_incremental)
-       OR (v_is_incremental AND qc.cms_revision > v_client_ver);
+    WHERE qc.id <> 'puzzle_oasis'
+      AND (
+          (NOT v_is_incremental)
+          OR (v_is_incremental AND qc.cms_revision > v_client_ver)
+      );
 
-    -- For non-Gzip categories (`pack_version = 0`):
-    --  * Full sync: return all visible questions.
-    --  * Incremental sync: return delta questions PLUS all currently visible
-    --    questions of any changed non-Gzip category (`qc.cms_revision > v_client_ver`)
-    --    so hard-deleted questions are cleanly purged on client mergeBundle().
     SELECT COALESCE(jsonb_agg(to_jsonb(qq) ORDER BY qq.category_id, qq.level_number, qq.sort_order, qq.id), '[]'::jsonb)
     INTO v_quiz_questions
     FROM public.quiz_questions qq
     LEFT JOIN public.quiz_categories qc ON qc.id = qq.category_id
-    WHERE COALESCE(qc.pack_version, 0) = 0
+    WHERE qq.category_id <> 'puzzle_oasis'
+      AND COALESCE(qc.pack_version, 0) = 0
+      AND (
+          (NOT v_is_incremental AND qq.is_visible = TRUE)
+          OR (
+              v_is_incremental
+              AND (
+                  qq.cms_revision > v_client_ver
+                  OR (qq.is_visible = TRUE AND qc.cms_revision > v_client_ver)
+              )
+          )
+      );
+
+    -- Dedicated additive Oasis channel for v1.5.2+31 (`PuzzleOasisService`)
+    SELECT (
+        to_jsonb(qc)
+        || jsonb_build_object(
+            'is_visible', (qc.is_visible AND qc.availability_status <> 'hidden'),
+            'availability_status', CASE
+                WHEN NOT qc.is_visible THEN 'hidden'
+                ELSE qc.availability_status
+            END,
+            'is_locked', (qc.is_locked OR qc.availability_status = 'coming_soon'),
+            'pack_needs_republish', (
+                COALESCE(qc.pack_version, 0) > 0
+                AND qc.questions_updated_at IS NOT NULL
+                AND qc.questions_updated_at > COALESCE(qc.pack_published_at, 'epoch'::timestamptz)
+            ),
+            'hidden_question_ids', COALESCE(
+                (
+                    SELECT to_jsonb(ARRAY(
+                        SELECT DISTINCT hid
+                        FROM (
+                            SELECT UNNEST(COALESCE(qc.hidden_local_question_ids, ARRAY[]::TEXT[])) AS hid
+                            UNION
+                            SELECT qq.id AS hid
+                            FROM public.quiz_questions qq
+                            WHERE qq.category_id = qc.id
+                              AND qq.is_visible = FALSE
+                        ) merged_hidden
+                        WHERE BTRIM(COALESCE(hid, '')) <> ''
+                        ORDER BY hid
+                    ))
+                ),
+                '[]'::jsonb
+            )
+        )
+    )
+    INTO v_oasis_cat
+    FROM public.quiz_categories qc
+    WHERE qc.id = 'puzzle_oasis'
+      AND (
+          (NOT v_is_incremental)
+          OR (v_is_incremental AND qc.cms_revision > v_client_ver)
+      )
+    LIMIT 1;
+
+    SELECT COALESCE(jsonb_agg(to_jsonb(qq) ORDER BY qq.level_number, qq.sort_order, qq.id), '[]'::jsonb)
+    INTO v_oasis_questions
+    FROM public.quiz_questions qq
+    LEFT JOIN public.quiz_categories qc ON qc.id = qq.category_id
+    WHERE qq.category_id = 'puzzle_oasis'
+      AND COALESCE(qc.pack_version, 0) = 0
       AND (
           (NOT v_is_incremental AND qq.is_visible = TRUE)
           OR (
@@ -3240,7 +3303,9 @@ BEGIN
         'library_items', v_lib_items,
         'deleted_library_item_ids', v_deleted_lib_ids,
         'quiz_categories', v_quiz_cats,
-        'quiz_questions', v_quiz_questions
+        'quiz_questions', v_quiz_questions,
+        'oasis_category', v_oasis_cat,
+        'oasis_questions', v_oasis_questions
     );
 END;
 $$;
@@ -3253,6 +3318,8 @@ $$;
 --   [024c_level_question_management_hardening.sql] GRANT EXECUTE ON FUNCTION public.get_cms_bundle_v2(BIGINT, TEXT[]) TO anon, authenticated, service_role;
 --   [026_library_bulk_cms.sql] REVOKE ALL ON FUNCTION public.get_cms_bundle_v2(BIGINT, TEXT[]) FROM PUBLIC;
 --   [026_library_bulk_cms.sql] GRANT EXECUTE ON FUNCTION public.get_cms_bundle_v2(BIGINT, TEXT[]) TO anon, authenticated, service_role;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] REVOKE ALL ON FUNCTION public.get_cms_bundle_v2(BIGINT, TEXT[]) FROM PUBLIC;
+--   [030_cms_puzzle_studio_and_oasis_cloud.sql] GRANT EXECUTE ON FUNCTION public.get_cms_bundle_v2(BIGINT, TEXT[]) TO anon, authenticated, service_role;
 
 -- Function: public.trg_fn_cms_auto_revision | latest: 016_dynamic_cms_store_and_hardening.sql | redefinitions: 1 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.trg_fn_cms_auto_revision()

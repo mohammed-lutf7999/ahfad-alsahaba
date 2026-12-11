@@ -63,7 +63,7 @@ void main() {
     test(
       'CmsCacheSnapshot v3 parses availability_status, level_overrides, hidden_question_ids & pack_needs_republish',
       () {
-        expect(CmsCacheSnapshot.currentCacheSchemaVersion, equals(3));
+        expect(CmsCacheSnapshot.currentCacheSchemaVersion, equals(4));
 
         final snap = CmsCacheSnapshot.fromJson({
           'cms_version': 42,

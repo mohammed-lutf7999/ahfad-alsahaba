@@ -2,10 +2,11 @@ import { refreshAudit, refreshOverview } from '../core/app_bus.js';
 import { BULK_CHUNK_SIZE, QUESTION_PACKS_BUCKET } from '../core/config.js';
 import { broadcastWebControlPing } from '../core/rest_broadcast.js';
 import { getSupabase } from '../core/supabase_client.js';
-import { escapeHtml, showToast } from '../core/ui_utils.js';
+import { showToast } from '../core/ui_utils.js';
 import {
   buildBulkImporterTemplate,
   renderBulkValidationReport,
+  renderCategoryOptionGroupsHtml,
 } from './bulk_json_importer_view.js';
 import {
   compressJsonToGzipBytes,
@@ -15,6 +16,7 @@ import {
 
 const state = {
   mounted: false,
+  lastRawJson: null,
   parsedQuestions: [],
   parsedMeta: null,
   validationErrors: [],
@@ -76,12 +78,22 @@ export function syncBulkCategories(categories) {
   const dst = document.getElementById('bulk-existing-cat');
   if (!dst || !Array.isArray(categories) || categories.length === 0) return;
   const prev = dst.value;
-  dst.innerHTML = categories
-    .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.id)})</option>`)
-    .join('');
+  dst.innerHTML = renderCategoryOptionGroupsHtml(categories);
   if (prev && categories.some((c) => c.id === prev)) {
     dst.value = prev;
   }
+}
+
+function revalidateCurrentRawJson() {
+  if (!state.lastRawJson) return;
+  const { normalized, meta, errors, warnings } = validateAndNormalizeJson(state.lastRawJson, {
+    targetCategoryId: getActiveCategoryId(),
+  });
+  state.parsedQuestions = normalized;
+  state.parsedMeta = meta;
+  state.validationErrors = errors;
+  state.validationWarnings = warnings;
+  renderValidationSummary();
 }
 
 export function refreshBulkActiveConfig() {
@@ -260,10 +272,12 @@ export function mountBulkImporter(mountEl, { onCategoriesMutated } = {}) {
     existingWrap.classList.toggle('hidden', isNew);
     newFields.classList.toggle('hidden', !isNew);
     if (!isNew && existingSelect.value) hydrateConfigForCategory(existingSelect.value);
+    revalidateCurrentRawJson();
   });
 
   existingSelect.addEventListener('change', () => {
     if (existingSelect.value) hydrateConfigForCategory(existingSelect.value);
+    revalidateCurrentRawJson();
   });
 
   document.getElementById('bulk-json-file').addEventListener('change', async (ev) => {
@@ -271,7 +285,10 @@ export function mountBulkImporter(mountEl, { onCategoriesMutated } = {}) {
     if (!file) return;
     try {
       const raw = JSON.parse(stripUtf8Bom(await file.text()));
-      const { normalized, meta, errors, warnings } = validateAndNormalizeJson(raw);
+      state.lastRawJson = raw;
+      const { normalized, meta, errors, warnings } = validateAndNormalizeJson(raw, {
+        targetCategoryId: getActiveCategoryId(),
+      });
       state.parsedQuestions = normalized;
       state.parsedMeta = meta;
       state.validationErrors = errors;

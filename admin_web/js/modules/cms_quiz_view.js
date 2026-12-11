@@ -1,4 +1,9 @@
 import { escapeHtml, safeHexColor } from '../core/ui_utils.js';
+import {
+  buildPuzzleStudioTemplateHtml,
+  formatQuestionTypeBadge,
+  summarizeQuestionAnswerHtml,
+} from './puzzle_studio_view.js';
 
 export function buildQuizTemplate() {
   return `
@@ -93,9 +98,10 @@ export function buildQuizTemplate() {
             </div>
           </div>
           <div class="form-group">
-            <label class="field-label" for="qz-q-text">نص السؤال</label>
-            <textarea id="qz-q-text" class="input" rows="2" placeholder="اكتب السؤال بوضوح..." required></textarea>
+            <label class="field-label" for="qz-q-text">نص السؤال / عنوان اللغز</label>
+            <textarea id="qz-q-text" class="input" rows="2" placeholder="اكتب السؤال أو التوجيه المعرفي بوضوح..." required></textarea>
           </div>
+          ${buildPuzzleStudioTemplateHtml()}
           <div class="form-row">
             <div class="form-group">
               <label class="field-label" for="qz-opt-0">الخيار الأول (0)</label>
@@ -205,13 +211,12 @@ export function renderQuizQuestionsHtml(questions) {
   return questions
     .map((q) => {
       const vis = q.is_visible !== false;
-      const opts = Array.isArray(q.options) ? q.options : [];
-      const ansText = opts[q.correct_index] ?? '';
       return `
         <article class="record-card">
           <div class="record-top">
             <div class="record-actions">
               <span class="badge-pill">${escapeHtml(q.category_id)} • م${escapeHtml(q.level_number)}</span>
+              <span class="code-tag">${escapeHtml(formatQuestionTypeBadge(q.question_type))}</span>
               <span class="code-tag">${escapeHtml(q.sync_scope || 'solo_only')}</span>
             </div>
             <div class="record-actions">
@@ -224,7 +229,7 @@ export function renderQuizQuestionsHtml(questions) {
             </div>
           </div>
           <strong>${escapeHtml(q.question_text)}</strong>
-          <div class="muted-text">✅ الصحيح (${escapeHtml(q.correct_index)}): ${escapeHtml(ansText)}</div>
+          <div class="muted-text">${summarizeQuestionAnswerHtml(q)}</div>
         </article>
       `;
     })

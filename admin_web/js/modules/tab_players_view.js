@@ -144,6 +144,7 @@ export function renderPlayerDossierHtml(d, name) {
   const inv = Array.isArray(d?.inventory) ? d.inventory : [];
   const matches = Array.isArray(d?.recent_matches) ? d.recent_matches : [];
   const conquest = d?.conquest_summary || null;
+  const oasis = d?.oasis_summary || null;
   const habit = d?.daily_habit_summary || {};
   const social = d?.social_summary || null;
   const overrides = d?.permissions?.feature_overrides || {};
@@ -166,6 +167,10 @@ export function renderPlayerDossierHtml(d, name) {
     ? `فصل ${escapeHtml(conquest.highest_chapter_unlocked ?? 1)} • ⭐ ${escapeHtml(conquest.total_stars ?? 0)} نجمة • ${escapeHtml(conquest.completed_stages_count ?? 0)} مرحلة • 🎁 ${escapeHtml(conquest.claimed_chests_count ?? 0)} صناديق`
     : 'لم يبدأ حملة الفتوحات بعد';
 
+  const oasisHtml = oasis
+    ? `مرحلة ${escapeHtml(oasis.highest_unlocked_stage ?? 1)} • ⭐ ${escapeHtml(oasis.total_stars ?? 0)} نجمة • ${escapeHtml(oasis.completed_stages_count ?? 0)} مرحلة مكتملة • 🧩 ${escapeHtml(oasis.total_puzzles_solved ?? 0)} لغز • 🔥 سلسلة ${escapeHtml(oasis.daily_puzzle_streak ?? 0)} يوم`
+    : 'لم يبدأ واحة الألغاز والمعرفة بعد';
+
   const habitHtml = Object.keys(habit).length
     ? `🔥 سلسلة ${escapeHtml(habit.streak ?? 0)} (أفضل ${escapeHtml(habit.best_streak ?? 0)}) • ${escapeHtml(habit.total_days ?? 0)} يوماً • 🎁 ${escapeHtml(habit.weekly_chests ?? 0)} أسبوعي`
     : 'لا يوجد ملخص مزامَن بعد';
@@ -186,6 +191,7 @@ export function renderPlayerDossierHtml(d, name) {
       <div class="stat-chip"><span class="muted-text">السلسلة</span><strong>🔥 ${escapeHtml(prog.win_streak ?? 0)}</strong></div>
     </div>
     <div class="mb-xs"><strong>🗺️ خريطة الفتوحات:</strong> <span class="muted-text">${conquestHtml}</span></div>
+    <div class="mb-xs"><strong>🧩 واحة الألغاز والمعرفة:</strong> <span class="muted-text">${oasisHtml}</span></div>
     <div class="mb-xs"><strong>📅 تحدي اليوم ومهام الأسبوع:</strong> <span class="muted-text">${habitHtml}</span></div>
     <div class="mb-xs"><strong>💬 النشاط الاجتماعي:</strong> <span class="muted-text">${socialHtml}</span></div>
     <div class="mb-xs"><strong>🎛️ التخصيصات الفردية النشطة:</strong><div class="record-actions mt-xs">${overrideBadges}</div></div>

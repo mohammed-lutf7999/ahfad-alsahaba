@@ -960,10 +960,10 @@ class NotificationService {
       channelName: azkarChannelName,
       channelDescription: azkarChannelDescription,
       importance: Importance.max,
-      title: '🕌 جمعة مباركة',
+      title: '🕌 الجمعة الطيبة',
       body:
           'تقبل الله منا ومنكم صالح الأعمال بادر للأجر وأكثر من الدعاء والصلاة على النبي فاليوم جمعة',
-      summaryText: 'جمعة مباركة',
+      summaryText: 'الجمعة الطيبة',
       scheduledDate: target,
       payload: AppRoutes.library,
       matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
