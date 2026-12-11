@@ -4,8 +4,9 @@ description: >-
   Generates and auto-validates authentic UTF-8 hierarchical JSON content packs for
   Ahfad Al-Sahaba admin_web CMS — supporting 3-level Library packs (Section ->
   sub_sections -> items for azkar, stories, duas, hadith, wisdom, jokes, quran, or
-  custom sections) and Quiz question packs (023/024). Activate whenever the user asks
-  to create, expand, or update Library or Quiz JSON content files.
+  custom sections) and Quiz / Interactive Puzzle packs (023/024/028a/030 — classic
+  categories, `puzzle_oasis`, and `campaign_ch1..ch10`). Activate whenever the user
+  asks to create, expand, or update Library, Quiz, Atlas, or Oasis JSON content files.
 ---
 
 # Ahfad Al-Sahaba CMS Content JSON Generator
@@ -63,9 +64,13 @@ ALWAYS structure Library content hierarchically using `sub_sections` so players 
   `castle_rounded`, `emoji_events_rounded`.
 - **Limits:** `title >= 2` chars, `content >= 3` chars, max `500` total items per file, zero duplicate IDs.
 
-## 2. Quiz & Interactive Multi-Mode Puzzle JSON Packs (`Migration 023/024/028a`)
-- Format: `{ "categoryId", "categoryName", "description", "colorHex", "iconName", "totalLevels", "questionsPerLevel", "levelDrawMode": "fixed"|"rotating_pool", "levels": { "1": [ ... ] } }`.
-- Base MCQ Question fields: `id` (`^[a-zA-Z0-9_-]{3,80}$`), `question` (`>=3`), `options` (`4` non-empty strings — ALWAYS retain as safe remote fallback!), `correct` (`0..3`), `explanation` (non-empty).
+## 2. Quiz, Grand Atlas & Puzzle Oasis JSON Packs (`Migration 023/024/028a/030`)
+- Standard Pack Format: `{ "categoryId", "categoryName", "description", "colorHex", "iconName", "totalLevels", "questionsPerLevel", "levelDrawMode": "fixed"|"rotating_pool", "levels": { "1": [ ... ] } }` (also supports Oasis `{ "stages": [ { "index": 19, "questions": [ ... ] } ] }` or flat `[ ... ]` arrays).
+- Seeded Target Categories (`030`):
+  - Classic Quiz: `quran`, `hadith`, `fiqh`, `seerah`, `history`, `aqeedah` (plus any custom category).
+  - Grand Islamic Atlas (`10` chapters): `campaign_ch1` .. `campaign_ch10` (MUST include `4` non-empty fallback MCQ `options` on every interactive puzzle for legacy backward compatibility).
+  - Knowledge & Word Oasis: `puzzle_oasis` (allows `options: []` (`0` options), `2`, or `4` options on interactive puzzles; spans Sciences, Space, Geography, Arabic Literature, Logic/General Knowledge, and Islamic History).
+- Base MCQ Question fields: `id` (`^[a-zA-Z0-9_-]{3,80}$`), `question` (`>=3`), `options` (`4` non-empty strings outside `puzzle_oasis`; `0/2/4` inside `puzzle_oasis`), `correct` (`0..3`), `explanation` (non-empty).
 - **Optional Interactive Puzzle Extension (`v1.5.0+29` / `028a`):** Add `questionType`, `puzzlePayload`, and `minVersionCode: 29` to turn any solo or Conquest Map question into an interactive puzzle:
   1. `word_wheel`: `{"targetWord": "حراء", "wheelLetters": ["ح","ر","ا","ء","ن","م"], "acceptedAnswers": ["حراء"], "bonusWords": ["حر"]}` — target MUST be formable from `wheelLetters`.
   2. `mini_crossword`: `{"rows": 5, "cols": 5, "entries": [{"id": "e1", "word": "بدر", "clue": "...", "row": 0, "col": 0, "isAcross": true}]}` — every intersection `(r, c)` MUST match after Arabic normalization.
