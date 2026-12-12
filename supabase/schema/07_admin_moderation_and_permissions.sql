@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 07_admin_moderation_and_permissions.sql (الإشراف، حظر وصلاحيات اللاعبين، طاقم الإدارة، وسجل التدقيق)
--- Source: supabase/migrations/001..030 (38 migrations)
+-- Source: supabase/migrations/001..034 (42 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 5 tables | 5 RLS policies | 3 indexes | 0 triggers | 32 functions
 -- ============================================================================
@@ -104,11 +104,10 @@ CREATE POLICY "Admins manage diwan moderation"
     USING (public.check_is_admin())
     WITH CHECK (public.check_is_admin());
 
--- Policy: "Reporters see own reports" ON public.diwan_reports (latest: 018_diwan_live_chat.sql)
-CREATE POLICY "Reporters see own reports"
-    ON public.diwan_reports FOR SELECT
-    TO authenticated
-    USING (auth.uid() = reporter_id OR public.check_is_admin());
+-- Policy: "Reporters see own reports" ON public.diwan_reports (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Reporters see own reports"
+    ON public.diwan_reports
+    USING ((SELECT auth.uid()) = reporter_id OR (SELECT public.check_is_admin()));
 
 -- Policy: "Admins manage player permissions" ON public.player_permissions (latest: 021_admin_moderation_permissions_and_guards.sql)
 CREATE POLICY "Admins manage player permissions"
@@ -117,11 +116,10 @@ CREATE POLICY "Admins manage player permissions"
     USING (public.check_is_admin())
     WITH CHECK (public.check_is_admin());
 
--- Policy: "Players read own permissions" ON public.player_permissions (latest: 021_admin_moderation_permissions_and_guards.sql)
-CREATE POLICY "Players read own permissions"
-    ON public.player_permissions FOR SELECT
-    TO authenticated
-    USING (auth.uid() = user_id OR public.check_is_admin());
+-- Policy: "Players read own permissions" ON public.player_permissions (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Players read own permissions"
+    ON public.player_permissions
+    USING ((SELECT auth.uid()) = user_id OR (SELECT public.check_is_admin()));
 
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES

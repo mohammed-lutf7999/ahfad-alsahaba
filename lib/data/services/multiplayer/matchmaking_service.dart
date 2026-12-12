@@ -136,9 +136,19 @@ class MatchmakingService {
     }
   }
 
-  /// Cancels/closes a specific match if opponent disconnected or user left VS screen.
+  /// Cancels/closes a specific pre-game match via `cancel_waiting_match` RPC
+  /// (with graceful fallback to legacy status update for pre-033 servers).
   Future<void> cancelMatch(String matchId) async {
     stopHeartbeat();
+    try {
+      await _client.rpc(
+        'cancel_waiting_match',
+        params: {'p_match_id': matchId},
+      );
+      return;
+    } catch (_) {
+      // Fallback for pre-033 servers
+    }
     try {
       await _client
           .from('matches')

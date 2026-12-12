@@ -45,6 +45,8 @@ class NearbyService extends ChangeNotifier {
   
   // Callbacks
   Function(ChallengeMessage)? onMessageReceived;
+  void Function(String endpointId, ChallengeMessage message)?
+      onMessageFromEndpoint;
   Function(String endpointId, String endpointName)? onPlayerConnected;
   Function(String endpointId)? onPlayerDisconnected;
   
@@ -254,6 +256,20 @@ class NearbyService extends ChangeNotifier {
 
   /// معالجة بدء الاتصال
   void _onConnectionInitiated(String endpointId, ConnectionInfo info) async {
+    // فرض الحد الأقصى للاعبين عند العمل كمضيف
+    if (_currentConfig != null &&
+        (_connectedPlayers.length + 1) >= _currentConfig!.maxPlayers) {
+      debugPrint(
+        '🚫 Rejecting ${info.endpointName}: room full (${_currentConfig!.maxPlayers})',
+      );
+      try {
+        await _nearby.rejectConnection(endpointId);
+      } catch (e) {
+        debugPrint('Nearby rejectConnection notice: $e');
+      }
+      return;
+    }
+
     // حفظ اسم اللاعب مؤقتاً للاستخدام عند نجاح الاتصال
     _pendingConnections[endpointId] = info.endpointName;
     debugPrint('⚡ Connection initiated with: ${info.endpointName} (ID: $endpointId)');
@@ -310,6 +326,7 @@ class NearbyService extends ChangeNotifier {
         // استخدام utf8 لفك التشفير لدعم اللغة العربية
         final data = utf8.decode(payload.bytes!);
         final message = ChallengeMessage.decode(data);
+        onMessageFromEndpoint?.call(endpointId, message);
         onMessageReceived?.call(message);
       } catch (e) {
         debugPrint('Payload decode error from $endpointId: $e');

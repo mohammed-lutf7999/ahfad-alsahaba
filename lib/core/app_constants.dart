@@ -65,8 +65,8 @@ class AppConstants {
   // App & Developer info
   static const String appName = 'معركة أحفاد الصحابة';
   static const String storeTitle = 'معركة أحفاد الصحابة: مسابقات';
-  static const String appVersion = '1.5.2';
-  static const int appBuildNumber = 30;
+  static const String appVersion = '1.5.3';
+  static const int appBuildNumber = 32;
   static const String playStorePackageId = 'com.ahfad.alsahaba.battle';
   static const String playStoreWebUrl =
       'https://play.google.com/store/apps/details?id=$playStorePackageId';

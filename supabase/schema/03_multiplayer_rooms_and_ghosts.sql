@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 03_multiplayer_rooms_and_ghosts.sql (المطابقة التنافسية، المباريات، الغرف الخاصة، وأشباح الصحابة)
--- Source: supabase/migrations/001..030 (38 migrations)
+-- Source: supabase/migrations/001..034 (42 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 4 tables | 7 RLS policies | 9 indexes | 0 triggers | 13 functions
+-- Summary: 4 tables | 9 RLS policies | 9 indexes | 2 triggers | 16 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -146,31 +146,55 @@ ALTER TABLE public.ghost_recordings
 -- Policy: "System creates participants" ON public.match_participants (latest: 004_multiplayer_fix.sql)
 CREATE POLICY "System creates participants" ON match_participants FOR INSERT WITH CHECK (true);
 
--- Policy: "Users can see participants in their match" ON public.match_participants (latest: 003_multiplayer_schema.sql)
-create policy "Users can see participants in their match" on match_participants for select using (
-  exists (
-    select 1 from matches m 
-    where m.id = match_participants.match_id 
-    and (m.player1_id = auth.uid() or m.player2_id = auth.uid())
-  )
-);
+-- Policy: "Users can see participants in their match" ON public.match_participants (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Users can see participants in their match"
+    ON public.match_participants
+    USING (
+        EXISTS (
+            SELECT 1
+            FROM public.matches m
+            WHERE m.id = match_participants.match_id
+              AND (m.player1_id = (SELECT auth.uid()) OR m.player2_id = (SELECT auth.uid()))
+        )
+    );
 
--- Policy: "Users can update their own progress" ON public.match_participants (latest: 003_multiplayer_schema.sql)
-create policy "Users can update their own progress" on match_participants for update using (auth.uid() = user_id);
+-- Policy: "Users can update their own progress" ON public.match_participants (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Users can update their own progress"
+    ON public.match_participants
+    USING ((SELECT auth.uid()) = user_id);
 
--- Policy: "Users can see their matches" ON public.matches (latest: 003_multiplayer_schema.sql)
-create policy "Users can see their matches" on matches for select using (auth.uid() = player1_id or auth.uid() = player2_id);
+-- Policy: "System updates matches" ON public.matches (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "System updates matches"
+    ON public.matches
+    USING ((SELECT auth.uid()) = player1_id OR (SELECT auth.uid()) = player2_id);
 
--- Policy: "Users can delete themselves" ON public.matchmaking_queue (latest: 003_multiplayer_schema.sql)
-create policy "Users can delete themselves" on matchmaking_queue for delete using (auth.uid() = user_id);
+-- Policy: "Users can see their matches" ON public.matches (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Users can see their matches"
+    ON public.matches
+    USING ((SELECT auth.uid()) = player1_id OR (SELECT auth.uid()) = player2_id);
 
--- Policy: "Users can insert themselves" ON public.matchmaking_queue (latest: 003_multiplayer_schema.sql)
-create policy "Users can insert themselves" on matchmaking_queue for insert with check (auth.uid() = user_id);
+-- Policy: "Users can delete themselves" ON public.matchmaking_queue (latest: 027e_online_matchmaking_and_completion_barrier.sql)
+ALTER POLICY "Users can delete themselves"
+      ON public.matchmaking_queue
+      TO authenticated
+      USING ((SELECT auth.uid()) = user_id);
+
+-- Policy: "Users can insert themselves" ON public.matchmaking_queue (latest: 027e_online_matchmaking_and_completion_barrier.sql)
+ALTER POLICY "Users can insert themselves"
+      ON public.matchmaking_queue
+      TO authenticated
+      WITH CHECK ((SELECT auth.uid()) = user_id);
+
+-- Policy: "Users can update queue heartbeat" ON public.matchmaking_queue (latest: 027e_online_matchmaking_and_completion_barrier.sql)
+ALTER POLICY "Users can update queue heartbeat"
+      ON public.matchmaking_queue
+      TO authenticated
+      USING ((SELECT auth.uid()) = user_id)
+      WITH CHECK ((SELECT auth.uid()) = user_id);
 
 -- Policy: "Users can view their own queue entry" ON public.matchmaking_queue (latest: 027e_online_matchmaking_and_completion_barrier.sql)
-CREATE POLICY "Users can view their own queue entry"
+ALTER POLICY "Users can view their own queue entry"
       ON public.matchmaking_queue
-      FOR SELECT
       TO authenticated
       USING ((SELECT auth.uid()) = user_id);
 
@@ -217,6 +241,22 @@ WHERE source_match_id IS NOT NULL AND user_id IS NOT NULL;
 -- Index: idx_ghost_user ON public.ghost_recordings (origin: 013_ghost_replay_engine.sql)
 CREATE INDEX IF NOT EXISTS idx_ghost_user 
 ON public.ghost_recordings(user_id);
+
+-- ----------------------------------------------------------------------------
+-- 4. ACTIVE TRIGGERS
+-- ----------------------------------------------------------------------------
+
+-- Trigger: trg_a_guard_match_participants_update ON public.match_participants (latest: 033_anti_tamper_economic_guards_and_rpcs.sql)
+CREATE TRIGGER trg_a_guard_match_participants_update
+            BEFORE UPDATE ON public.match_participants
+            FOR EACH ROW
+            EXECUTE FUNCTION public.trg_fn_guard_match_participants_update();
+
+-- Trigger: trg_a_guard_matches_update ON public.matches (latest: 033_anti_tamper_economic_guards_and_rpcs.sql)
+CREATE TRIGGER trg_a_guard_matches_update
+            BEFORE UPDATE ON public.matches
+            FOR EACH ROW
+            EXECUTE FUNCTION public.trg_fn_guard_matches_update();
 
 -- ----------------------------------------------------------------------------
 -- 5. LATEST EFFECTIVE FUNCTIONS & RPCs
@@ -280,6 +320,38 @@ $function$;
 --   [024a_level_question_management_schema_and_security.sql] GRANT EXECUTE ON FUNCTION public.cancel_private_room(UUID, UUID) TO anon, authenticated, service_role;
 --   [027d_hotfix_private_rooms_and_invite_codes.sql] REVOKE ALL ON FUNCTION public.cancel_private_room(uuid, uuid) FROM PUBLIC, anon;
 --   [027d_hotfix_private_rooms_and_invite_codes.sql] GRANT EXECUTE ON FUNCTION public.cancel_private_room(uuid, uuid) TO authenticated, service_role;
+
+-- Function: public.cancel_waiting_match | latest: 033_anti_tamper_economic_guards_and_rpcs.sql | redefinitions: 1 | security_definer: True | search_path: True
+CREATE OR REPLACE FUNCTION public.cancel_waiting_match(
+    p_match_id UUID
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_uid UUID := auth.uid();
+    v_updated INTEGER := 0;
+BEGIN
+    IF v_uid IS NULL OR p_match_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    UPDATE public.matches m
+    SET status = 'cancelled'
+    WHERE m.id = p_match_id
+      AND m.status IN ('waiting', 'matched', 'ready')
+      AND (m.player1_id = v_uid OR m.player2_id = v_uid);
+    GET DIAGNOSTICS v_updated = ROW_COUNT;
+
+    RETURN v_updated > 0;
+END;
+$$;
+-- Effective permission history for public.cancel_waiting_match:
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] REVOKE ALL ON FUNCTION public.cancel_waiting_match(UUID) FROM PUBLIC, anon;
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] GRANT EXECUTE ON FUNCTION public.cancel_waiting_match(UUID) TO authenticated, service_role;
 
 -- Function: public.confirm_ready | latest: 027f_security_hardening_anon_and_ghost_cleanup.sql | redefinitions: 3 | security_definer: True | search_path: True
 CREATE OR REPLACE FUNCTION public.confirm_ready(
@@ -1199,7 +1271,7 @@ $function$;
 --   [027e_online_matchmaking_and_completion_barrier.sql] REVOKE ALL ON FUNCTION public.finish_match(uuid, uuid) FROM PUBLIC, anon;
 --   [027e_online_matchmaking_and_completion_barrier.sql] GRANT EXECUTE ON FUNCTION public.finish_match(uuid, uuid) TO authenticated, service_role;
 
--- Function: public.generate_match_question_ids | latest: 014_ghost_world_class_hardening.sql | redefinitions: 1 | security_definer: False | search_path: False
+-- Function: public.generate_match_question_ids | latest: 014_ghost_world_class_hardening.sql | redefinitions: 1 | security_definer: False | search_path: True
 CREATE OR REPLACE FUNCTION public.generate_match_question_ids()
 RETURNS TEXT[]
 LANGUAGE sql
@@ -1215,6 +1287,8 @@ AS $$
     ) AS picked
   );
 $$;
+-- Effective ALTER FUNCTION notes for public.generate_match_question_ids:
+--   [032_advisors_rls_initplan_and_search_path_fix.sql] ALTER FUNCTION public.generate_match_question_ids() SET search_path = public, auth;
 -- Effective permission history for public.generate_match_question_ids:
 --   [014_ghost_world_class_hardening.sql] GRANT EXECUTE ON FUNCTION public.generate_match_question_ids() TO authenticated, anon;
 
@@ -1621,3 +1695,69 @@ $function$;
 --   [014_ghost_world_class_hardening.sql] GRANT EXECUTE ON FUNCTION public.submit_answer(UUID, UUID, INT, BOOLEAN, INT) TO authenticated, anon;
 --   [027e_online_matchmaking_and_completion_barrier.sql] REVOKE ALL ON FUNCTION public.submit_answer(uuid, uuid, integer, boolean, integer) FROM PUBLIC, anon;
 --   [027e_online_matchmaking_and_completion_barrier.sql] GRANT EXECUTE ON FUNCTION public.submit_answer(uuid, uuid, integer, boolean, integer) TO authenticated, service_role;
+
+-- Function: public.trg_fn_guard_match_participants_update | latest: 033_anti_tamper_economic_guards_and_rpcs.sql | redefinitions: 1 | security_definer: False | search_path: True
+CREATE OR REPLACE FUNCTION public.trg_fn_guard_match_participants_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+BEGIN
+    IF current_user IN ('postgres', 'supabase_admin', 'service_role') THEN
+        RETURN NEW;
+    END IF;
+
+    NEW.current_score := LEAST(
+        125,
+        GREATEST(
+            COALESCE(OLD.current_score, 0),
+            LEAST(COALESCE(NEW.current_score, COALESCE(OLD.current_score, 0)), COALESCE(OLD.current_score, 0) + 25)
+        )
+    );
+    NEW.current_question_index := LEAST(
+        5,
+        GREATEST(COALESCE(OLD.current_question_index, 0), COALESCE(NEW.current_question_index, 0))
+    );
+    NEW.finished_at := OLD.finished_at;
+    NEW.forfeited := OLD.forfeited;
+    RETURN NEW;
+END;
+$$;
+-- Effective permission history for public.trg_fn_guard_match_participants_update:
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] REVOKE ALL ON FUNCTION public.trg_fn_guard_match_participants_update() FROM PUBLIC;
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] GRANT EXECUTE ON FUNCTION public.trg_fn_guard_match_participants_update() TO authenticated, service_role;
+
+-- Function: public.trg_fn_guard_matches_update | latest: 033_anti_tamper_economic_guards_and_rpcs.sql | redefinitions: 1 | security_definer: False | search_path: True
+CREATE OR REPLACE FUNCTION public.trg_fn_guard_matches_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+BEGIN
+    IF current_user IN ('postgres', 'supabase_admin', 'service_role') THEN
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status IN ('waiting', 'matched', 'ready')
+       AND NEW.status IN ('finished', 'cancelled')
+       AND NEW.winner_id IS NOT DISTINCT FROM OLD.winner_id
+       AND NEW.player1_id IS NOT DISTINCT FROM OLD.player1_id
+       AND NEW.player2_id IS NOT DISTINCT FROM OLD.player2_id
+       AND NEW.question_ids IS NOT DISTINCT FROM OLD.question_ids
+       AND NEW.seed IS NOT DISTINCT FROM OLD.seed
+       AND NEW.is_ghost_match IS NOT DISTINCT FROM OLD.is_ghost_match
+       AND NEW.is_friendly IS NOT DISTINCT FROM OLD.is_friendly THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Direct modification of active/completed match fields is forbidden; use match RPCs'
+        USING ERRCODE = '42501';
+END;
+$$;
+-- Effective permission history for public.trg_fn_guard_matches_update:
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] REVOKE ALL ON FUNCTION public.trg_fn_guard_matches_update() FROM PUBLIC;
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] GRANT EXECUTE ON FUNCTION public.trg_fn_guard_matches_update() TO authenticated, service_role;

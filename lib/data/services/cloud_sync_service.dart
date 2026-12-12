@@ -88,7 +88,97 @@ class CloudSyncService {
     return (profile.coins - pendingConquestCoins).clamp(0, 1 << 30);
   }
 
+  /// Builds the parameter payload for the atomic `sync_solo_progress_v2` RPC.
+  @visibleForTesting
+  static Map<String, dynamic> buildSoloSyncRpcParams(
+    PlayerProfile profile, {
+    required int syncSafeCoins,
+    required bool syncStarters,
+  }) {
+    return <String, dynamic>{
+      'p_display_name': profile.name,
+      'p_avatar_index': profile.avatarIndex,
+      'p_total_score': profile.totalScore,
+      'p_high_score': profile.highScore,
+      'p_category_progress': profile.categoryProgress,
+      'p_level_stars': profile.levelStars,
+      'p_level_scores': profile.levelScores,
+      'p_achievement_progress': profile.achievementProgress.map(
+        (k, v) => MapEntry(k, v.toJson()),
+      ),
+      'p_current_streak': profile.currentStreak,
+      'p_total_days_played': profile.totalDaysPlayed,
+      'p_coins': syncSafeCoins,
+      'p_win_streak': profile.winStreak,
+      'p_equipped_theme': profile.equippedTheme,
+      'p_equipped_frame': profile.equippedFrame,
+      'p_player_title': profile.effectiveTitle,
+      'p_sync_starters': syncStarters,
+    };
+  }
+
+  /// Applies authoritative server values returned by `sync_solo_progress_v2`
+  /// back into [profile] without losing monotonic progress or provisional Conquest coins.
+  @visibleForTesting
+  static void applySoloSyncResponse(
+    PlayerProfile profile,
+    Map<String, dynamic> rpcRes, {
+    int pendingUnreconciledConquestCoins = 0,
+  }) {
+    final serverTotal = (rpcRes['total_score'] as num?)?.toInt();
+    if (serverTotal != null && serverTotal > profile.totalScore) {
+      profile.totalScore = serverTotal;
+    }
+
+    final serverHigh = (rpcRes['high_score'] as num?)?.toInt();
+    if (serverHigh != null && serverHigh > profile.highScore) {
+      profile.highScore = serverHigh;
+    }
+
+    final serverTrophies = (rpcRes['trophies'] as num?)?.toInt();
+    if (serverTrophies != null) {
+      profile.trophies = ArenaModel.clampTrophies(serverTrophies);
+    }
+
+    final serverGems = (rpcRes['gems'] as num?)?.toInt();
+    if (serverGems != null && serverGems >= 0) {
+      profile.gems = serverGems;
+    }
+
+    final serverWinStreak = (rpcRes['win_streak'] as num?)?.toInt();
+    if (serverWinStreak != null && serverWinStreak >= 0) {
+      profile.winStreak = serverWinStreak;
+    }
+
+    final serverCoins = (rpcRes['coins'] as num?)?.toInt();
+    if (serverCoins != null &&
+        serverCoins >= 0 &&
+        pendingUnreconciledConquestCoins == 0) {
+      profile.coins = serverCoins;
+    }
+
+    final serverTheme = rpcRes['equipped_theme']?.toString().trim();
+    if (serverTheme != null && serverTheme.isNotEmpty) {
+      profile.equippedTheme = serverTheme;
+    }
+
+    final serverFrame = rpcRes['equipped_frame']?.toString().trim();
+    if (serverFrame != null && serverFrame.isNotEmpty) {
+      profile.equippedFrame = serverFrame;
+    }
+  }
+
+  static bool _isMissingRpcError(Object error, String rpcName) {
+    if (error is PostgrestException) {
+      return error.code == 'PGRST202' ||
+          error.message.contains(rpcName) ||
+          error.message.contains('Could not find the function');
+    }
+    return false;
+  }
+
   /// Sync complete profile data (including 100-Level Mastery, Economy & Inventory) to cloud.
+  /// Primary path uses the atomic server-authoritative `sync_solo_progress_v2` RPC (`034`).
   /// Set [syncInventory] to `false` when completing a game round where no inventory items changed.
   Future<bool> syncProfileToCloud(
     PlayerProfile profile, {
@@ -100,123 +190,205 @@ class CloudSyncService {
     }
 
     try {
-      debugPrint('CloudSync: Syncing profile to cloud...');
-
-      // Check if record exists in `user_progress`
-      final existing = await _supabase
-          .from('user_progress')
-          .select()
-          .eq('user_id', _userId!)
-          .maybeSingle()
-          .timeout(_networkTimeout);
-
-      if (existing != null) {
-        final cloudScore = (existing['total_score'] as num?)?.toInt() ?? 0;
-        final cloudHighScore = (existing['high_score'] as num?)?.toInt() ?? 0;
-
-        // Reconcile strictly monotonic fields (`total_score` & `high_score`) with GREATEST
-        // so server-awarded points are never overwritten, while allowing non-monotonic fields
-        // (`coins`, `gems`, `win_streak`) to reflect legitimate deductions/resets.
-        if (cloudScore > profile.totalScore) {
-          profile.totalScore = cloudScore;
-        }
-        if (cloudHighScore > profile.highScore) {
-          profile.highScore = cloudHighScore;
-        }
-      }
-
-      final levelInfo = profile.levelInfo;
-
-      final baseData = <String, dynamic>{
-        'user_id': _userId,
-        'display_name': profile.name,
-        'avatar_index': profile.avatarIndex,
-        'total_score': profile.totalScore,
-        'high_score': profile.highScore,
-        'category_progress': jsonEncode(profile.categoryProgress),
-        'level_stars': jsonEncode(profile.levelStars),
-        'level_scores': jsonEncode(profile.levelScores),
-        'achievement_progress': jsonEncode(
-          profile.achievementProgress.map((k, v) => MapEntry(k, v.toJson())),
-        ),
-        'current_streak': profile.currentStreak,
-        'total_days_played': profile.totalDaysPlayed,
-        'updated_at': DateTime.now().toIso8601String(),
-      };
-
+      debugPrint('CloudSync: Syncing profile via sync_solo_progress_v2...');
       final syncSafeCoins = await computeSyncSafeCoins(profile);
+      final pendingConquestCoins =
+          ConquestCampaignService.instance.pendingUnreconciledCoins;
 
-      final fullData = <String, dynamic>{
-        ...baseData,
-        'player_level': levelInfo.level,
-        'player_title': profile.effectiveTitle,
-        'current_level_xp': levelInfo.currentLevelXp,
-        'next_level_xp': levelInfo.nextLevelXp,
-        'coins': syncSafeCoins,
-        'gems': profile.gems,
-        'win_streak': profile.winStreak,
-        'equipped_theme': profile.equippedTheme,
-        'equipped_frame': profile.equippedFrame,
-      };
+      try {
+        final rpcRaw = await _supabase
+            .rpc(
+              'sync_solo_progress_v2',
+              params: buildSoloSyncRpcParams(
+                profile,
+                syncSafeCoins: syncSafeCoins,
+                syncStarters: syncInventory,
+              ),
+            )
+            .timeout(_networkTimeout);
 
-      if (existing != null) {
-        try {
-          await _supabase
-              .from('user_progress')
-              .update(fullData)
-              .eq('user_id', _userId!)
-              .timeout(_networkTimeout);
-        } on PostgrestException {
-          await _supabase
-              .from('user_progress')
-              .update(baseData)
-              .eq('user_id', _userId!)
-              .timeout(_networkTimeout);
+        if (rpcRaw is Map) {
+          applySoloSyncResponse(
+            profile,
+            Map<String, dynamic>.from(rpcRaw),
+            pendingUnreconciledConquestCoins: pendingConquestCoins,
+          );
+        }
+
+        if (syncInventory) {
+          await _syncConsumedPowerupsToCloud(profile.unlockedItemIds);
+        }
+
+        debugPrint(
+          'CloudSync: Atomic RPC sync succeeded (score: ${profile.totalScore}, level: ${profile.levelInfo.level}, coins: ${profile.coins})',
+        );
+        return true;
+      } catch (rpcErr) {
+        if (!_isMissingRpcError(rpcErr, 'sync_solo_progress_v2')) {
+          rethrow;
         }
         debugPrint(
-          'CloudSync: Updated cloud progress (score: ${profile.totalScore}, level: ${levelInfo.level}, coins: ${profile.coins})',
+          'CloudSync: sync_solo_progress_v2 unavailable, using legacy fallback',
         );
-      } else {
-        try {
-          await _supabase
-              .from('user_progress')
-              .insert(fullData)
-              .timeout(_networkTimeout);
-        } on PostgrestException {
-          await _supabase
-              .from('user_progress')
-              .insert(baseData)
-              .timeout(_networkTimeout);
-        }
-        debugPrint('CloudSync: Created new cloud progress record');
       }
 
-      // Run inventory sync (if needed) and leaderboard update concurrently
-      await Future.wait([
-        if (syncInventory) _syncInventoryToCloud(profile.unlockedItemIds),
-        _updateLeaderboard(profile),
-      ]);
-
-      return true;
+      return await _syncProfileLegacy(
+        profile,
+        syncInventory: syncInventory,
+        syncSafeCoins: syncSafeCoins,
+      );
     } catch (e) {
       debugPrint('CloudSync Error: $e');
       return false;
     }
   }
 
-  /// Syncs locally unlocked store items to `public.user_inventory` in a single batch upsert,
-  /// and removes consumed tactical power-ups in a single batch delete.
-  Future<void> _syncInventoryToCloud(List<String> unlockedItemIds) async {
+  /// Legacy pre-034 direct REST sync fallback (retained only for pre-034 servers).
+  Future<bool> _syncProfileLegacy(
+    PlayerProfile profile, {
+    required bool syncInventory,
+    required int syncSafeCoins,
+  }) async {
+    // Check if record exists in `user_progress`
+    final existing = await _supabase
+        .from('user_progress')
+        .select()
+        .eq('user_id', _userId!)
+        .maybeSingle()
+        .timeout(_networkTimeout);
+
+    if (existing != null) {
+      final cloudScore = (existing['total_score'] as num?)?.toInt() ?? 0;
+      final cloudHighScore = (existing['high_score'] as num?)?.toInt() ?? 0;
+
+      if (cloudScore > profile.totalScore) {
+        profile.totalScore = cloudScore;
+      }
+      if (cloudHighScore > profile.highScore) {
+        profile.highScore = cloudHighScore;
+      }
+    }
+
+    final levelInfo = profile.levelInfo;
+
+    final baseData = <String, dynamic>{
+      'user_id': _userId,
+      'display_name': profile.name,
+      'avatar_index': profile.avatarIndex,
+      'total_score': profile.totalScore,
+      'high_score': profile.highScore,
+      'category_progress': jsonEncode(profile.categoryProgress),
+      'level_stars': jsonEncode(profile.levelStars),
+      'level_scores': jsonEncode(profile.levelScores),
+      'achievement_progress': jsonEncode(
+        profile.achievementProgress.map((k, v) => MapEntry(k, v.toJson())),
+      ),
+      'current_streak': profile.currentStreak,
+      'total_days_played': profile.totalDaysPlayed,
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+
+    final fullData = <String, dynamic>{
+      ...baseData,
+      'player_level': levelInfo.level,
+      'player_title': profile.effectiveTitle,
+      'current_level_xp': levelInfo.currentLevelXp,
+      'next_level_xp': levelInfo.nextLevelXp,
+      'coins': syncSafeCoins,
+      'gems': profile.gems,
+      'win_streak': profile.winStreak,
+      'equipped_theme': profile.equippedTheme,
+      'equipped_frame': profile.equippedFrame,
+    };
+
+    if (existing != null) {
+      try {
+        await _supabase
+            .from('user_progress')
+            .update(fullData)
+            .eq('user_id', _userId!)
+            .timeout(_networkTimeout);
+      } on PostgrestException {
+        await _supabase
+            .from('user_progress')
+            .update(baseData)
+            .eq('user_id', _userId!)
+            .timeout(_networkTimeout);
+      }
+      debugPrint(
+        'CloudSync: Updated cloud progress (score: ${profile.totalScore}, level: ${levelInfo.level}, coins: ${profile.coins})',
+      );
+    } else {
+      try {
+        await _supabase
+            .from('user_progress')
+            .insert(fullData)
+            .timeout(_networkTimeout);
+      } on PostgrestException {
+        await _supabase
+            .from('user_progress')
+            .insert(baseData)
+            .timeout(_networkTimeout);
+      }
+      debugPrint('CloudSync: Created new cloud progress record');
+    }
+
+    await Future.wait([
+      if (syncInventory) _syncInventoryToCloud(profile.unlockedItemIds),
+      _updateLeaderboard(profile),
+    ]);
+
+    return true;
+  }
+
+  /// Removes consumed tactical power-ups from `public.user_inventory` (RLS-scoped to auth.uid()).
+  Future<void> _syncConsumedPowerupsToCloud(
+    List<String> unlockedItemIds,
+  ) async {
     if (!_isAuthenticated || _userId == null) return;
 
     try {
       final uniqueIds = unlockedItemIds
           .where((id) => id.trim().isNotEmpty)
-          .toSet()
+          .toSet();
+
+      const consumablePowerups = [
+        'powerup_shield',
+        'powerup_insight',
+        'powerup_xp_banner',
+      ];
+      final consumedPowerups = consumablePowerups
+          .where((id) => !uniqueIds.contains(id))
           .toList();
 
-      if (uniqueIds.isNotEmpty) {
-        final rows = uniqueIds
+      if (consumedPowerups.isNotEmpty) {
+        await _supabase
+            .from('user_inventory')
+            .delete()
+            .eq('user_id', _userId!)
+            .inFilter('item_id', consumedPowerups)
+            .timeout(_networkTimeout);
+      }
+    } catch (e) {
+      debugPrint('CloudSync: Consumed power-up sync notice: $e');
+    }
+  }
+
+  /// Ensures default free starter items exist in `public.user_inventory`
+  /// (paid/exclusive items are written strictly by server RPCs `purchase_store_item`
+  /// and `claim_conquest_chest`) and removes consumed tactical power-ups.
+  Future<void> _syncInventoryToCloud(List<String> unlockedItemIds) async {
+    if (!_isAuthenticated || _userId == null) return;
+
+    try {
+      const freeStarterItems = {'theme_andalusian_gold', 'item_frame_wood'};
+      final uniqueIds = unlockedItemIds
+          .where((id) => id.trim().isNotEmpty)
+          .toSet();
+      final starterIdsToSync = uniqueIds.intersection(freeStarterItems).toList();
+
+      if (starterIdsToSync.isNotEmpty) {
+        final rows = starterIdsToSync
             .map((itemId) => {
                   'user_id': _userId,
                   'item_id': itemId,

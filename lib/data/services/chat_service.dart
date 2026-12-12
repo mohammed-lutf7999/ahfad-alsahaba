@@ -34,9 +34,12 @@ class ChatService extends ChangeNotifier {
   ChatService._();
 
   final List<ChatMessageModel> _messages = [];
+  final Set<String> _blockedUserIds = {};
   RealtimeChannel? _channel;
+  Timer? _reconnectTimer;
   String? _activeChannelName;
   bool _isLoading = false;
+  bool _isRefreshingSilently = false;
   bool _isSending = false;
   String? _lastError;
   DateTime? _lastSentAt;
@@ -60,11 +63,20 @@ class ChatService extends ChangeNotifier {
   bool allowRealtimeInTests = false;
 
   List<ChatMessageModel> get messages => List.unmodifiable(_messages);
+  Set<String> get blockedUserIds => Set.unmodifiable(_blockedUserIds);
   bool get isLoading => _isLoading;
   bool get isSending => _isSending;
   String? get lastError => _lastError;
   bool get hasActiveChannel => _channel != null;
+  bool get hasPendingReconnectTimer => _reconnectTimer?.isActive ?? false;
   String? get activeChannelName => _activeChannelName;
+
+  @visibleForTesting
+  void setBlockedUserIdsForTesting(Iterable<String> ids) {
+    _blockedUserIds
+      ..clear()
+      ..addAll(ids.where((e) => e.trim().isNotEmpty));
+  }
 
   DateTime _now() => nowProvider?.call() ?? DateTime.now().toUtc();
 
@@ -99,10 +111,14 @@ class ChatService extends ChangeNotifier {
     isAuthenticatedOverride = null;
     nowProvider = null;
     allowRealtimeInTests = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _messages.clear();
+    _blockedUserIds.clear();
     _channel = null;
     _activeChannelName = null;
     _isLoading = false;
+    _isRefreshingSilently = false;
     _isSending = false;
     _lastError = null;
     _lastSentAt = null;
@@ -112,6 +128,7 @@ class ChatService extends ChangeNotifier {
   Future<void> clearLocalState() async {
     await closeChannel();
     _messages.clear();
+    _blockedUserIds.clear();
     _lastError = null;
     _lastSentAt = null;
     notifyListeners();
@@ -156,6 +173,7 @@ class ChatService extends ChangeNotifier {
       _messages
         ..clear()
         ..addAll(rawList.map(ChatMessageModel.fromJson));
+      unawaited(_hydrateBlockedUsers());
       _subscribeRealtime(normalized);
     } catch (e) {
       _lastError = e is PostgrestException
@@ -166,6 +184,44 @@ class ChatService extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> _hydrateBlockedUsers() async {
+    if (messagesFetcherOverride != null || !isCurrentUserAuthenticated) return;
+    final client = _safeClient();
+    final uid = currentUserId;
+    if (client == null || uid == null) return;
+    try {
+      final rows = await client
+          .from('user_blocks')
+          .select('blocked_id')
+          .eq('blocker_id', uid)
+          .timeout(const Duration(seconds: 4));
+      _blockedUserIds.clear();
+      for (final r in rows) {
+        final bid = r['blocked_id']?.toString();
+        if (bid != null && bid.isNotEmpty) _blockedUserIds.add(bid);
+      }
+      if (_blockedUserIds.isNotEmpty) {
+        final before = _messages.length;
+        _messages.removeWhere((m) => _blockedUserIds.contains(m.userId));
+        if (_messages.length != before) notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('ChatService hydrateBlockedUsers notice: $e');
+    }
+  }
+
+  /// Processes an incoming Realtime `chat_messages` INSERT/UPDATE record while
+  /// silently ignoring messages from users blocked by the current player.
+  @visibleForTesting
+  bool handleIncomingRealtimeRecord(Map<String, dynamic> record) {
+    if (record.isEmpty) return false;
+    final msg = ChatMessageModel.fromJson(Map<String, dynamic>.from(record));
+    if (msg.id.isEmpty) return false;
+    if (_blockedUserIds.contains(msg.userId)) return false;
+    _upsertMessage(msg);
+    return true;
   }
 
   void _subscribeRealtime(String channelName) {
@@ -191,13 +247,8 @@ class ChatService extends ChangeNotifier {
               column: 'channel',
               value: channelName,
             ),
-            callback: (payload) {
-              final record = payload.newRecord;
-              if (record.isEmpty) return;
-              _upsertMessage(
-                ChatMessageModel.fromJson(Map<String, dynamic>.from(record)),
-              );
-            },
+            callback: (payload) =>
+                handleIncomingRealtimeRecord(payload.newRecord),
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.update,
@@ -208,13 +259,8 @@ class ChatService extends ChangeNotifier {
               column: 'channel',
               value: channelName,
             ),
-            callback: (payload) {
-              final record = payload.newRecord;
-              if (record.isEmpty) return;
-              _upsertMessage(
-                ChatMessageModel.fromJson(Map<String, dynamic>.from(record)),
-              );
-            },
+            callback: (payload) =>
+                handleIncomingRealtimeRecord(payload.newRecord),
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.delete,
@@ -228,10 +274,99 @@ class ChatService extends ChangeNotifier {
               }
             },
           )
-          .subscribe();
+          .subscribe((status, error) {
+            if (_activeChannelName != channelName) return;
+            if (status == RealtimeSubscribeStatus.subscribed) {
+              _reconnectTimer?.cancel();
+              _reconnectTimer = null;
+            } else if (status == RealtimeSubscribeStatus.channelError ||
+                status == RealtimeSubscribeStatus.timedOut ||
+                status == RealtimeSubscribeStatus.closed) {
+              debugPrint(
+                'ChatService Realtime status=$status ($channelName): $error',
+              );
+              _scheduleReconnect(channelName);
+            }
+          });
       _channel = ch;
     } catch (e) {
       debugPrint('ChatService Realtime subscribe notice: $e');
+      _scheduleReconnect(channelName);
+    }
+  }
+
+  void _scheduleReconnect(String channelName) {
+    if (_activeChannelName != channelName) return;
+    if (_reconnectTimer?.isActive ?? false) return;
+    _reconnectTimer = Timer(const Duration(seconds: 3), () {
+      _reconnectTimer = null;
+      if (_activeChannelName != channelName) return;
+      unawaited(refreshOnResume(forceResubscribe: true));
+    });
+  }
+
+  /// Temporarily detaches the Realtime socket while the app is backgrounded or
+  /// navigating into a live match, keeping `_activeChannelName` for resume.
+  Future<void> pauseRealtime() async {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    final ch = _channel;
+    _channel = null;
+    if (ch == null) return;
+    try {
+      await _safeClient()?.removeChannel(ch);
+    } catch (e) {
+      debugPrint('ChatService pauseRealtime notice: $e');
+    }
+  }
+
+  /// Silently catches up any messages missed while backgrounded or after a
+  /// transient network drop, and re-attaches the Realtime socket if needed.
+  Future<void> refreshOnResume({bool forceResubscribe = false}) async {
+    final channelName = _activeChannelName;
+    if (channelName == null || _isRefreshingSilently) return;
+    _isRefreshingSilently = true;
+    try {
+      if (forceResubscribe) {
+        await pauseRealtime();
+      }
+      List<Map<String, dynamic>> rawList = const [];
+      if (messagesFetcherOverride != null) {
+        rawList = await messagesFetcherOverride!(
+          channel: channelName,
+          limit: 40,
+        ).timeout(const Duration(seconds: 6));
+      } else {
+        final client = _safeClient();
+        if (client != null) {
+          final res = await client.rpc(
+            'get_diwan_messages',
+            params: {'p_channel': channelName, 'p_limit': 40},
+          ).timeout(const Duration(seconds: 6));
+          if (res is List) {
+            rawList = res
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          }
+        }
+      }
+      if (_activeChannelName != channelName) return;
+      _messages
+        ..clear()
+        ..addAll(
+          rawList
+              .map(ChatMessageModel.fromJson)
+              .where((m) => !_blockedUserIds.contains(m.userId)),
+        );
+      if (_channel == null) {
+        _subscribeRealtime(channelName);
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('ChatService refreshOnResume notice: $e');
+    } finally {
+      _isRefreshingSilently = false;
     }
   }
 
@@ -251,6 +386,8 @@ class ChatService extends ChangeNotifier {
 
   /// Detaches the Realtime WebSocket channel immediately when leaving chat.
   Future<void> closeChannel() async {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     final ch = _channel;
     _channel = null;
     _activeChannelName = null;
@@ -431,6 +568,7 @@ class ChatService extends ChangeNotifier {
         'toggle_user_block',
         params: {'p_target_user_id': targetUserId},
       ).timeout(const Duration(seconds: 5));
+      _blockedUserIds.add(targetUserId);
       _messages.removeWhere((m) => m.userId == targetUserId);
       notifyListeners();
       return true;

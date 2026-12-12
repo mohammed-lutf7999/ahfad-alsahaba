@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 06_diwan_guilds_and_live_arenas.sql (ديوان الأحفاد، فلتر الأخلاق، الكتائب، والبطولات الجماعية الحية)
--- Source: supabase/migrations/001..030 (38 migrations)
+-- Source: supabase/migrations/001..034 (42 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 12 tables | 12 RLS policies | 25 indexes | 0 triggers | 31 functions
+-- Summary: 12 tables | 13 RLS policies | 25 indexes | 0 triggers | 31 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -46,6 +46,8 @@ ALTER TABLE public.chat_messages
 ALTER TABLE public.chat_messages
     ADD CONSTRAINT chat_messages_message_kind_check
     CHECK (message_kind IN ('text', 'challenge_invite', 'guild_recruit', 'victory_share'));
+--   [031_fix_chat_realtime_rls_and_replica_identity.sql]
+ALTER TABLE public.chat_messages REPLICA IDENTITY FULL;
 
 -- Table: public.guild_members (origin: 019_guilds_and_live_arenas.sql)
 CREATE TABLE IF NOT EXISTS public.guild_members (
@@ -211,6 +213,8 @@ CREATE TABLE IF NOT EXISTS public.private_messages (
 -- Effective ALTERs for public.private_messages:
 --   [027a_sovereign_control_and_social_chat_schema.sql]
 ALTER TABLE public.private_messages ENABLE ROW LEVEL SECURITY;
+--   [031_fix_chat_realtime_rls_and_replica_identity.sql]
+ALTER TABLE public.private_messages REPLICA IDENTITY FULL;
 
 -- Table: public.user_blocks (origin: 027a_sovereign_control_and_social_chat_schema.sql)
 CREATE TABLE IF NOT EXISTS public.user_blocks (
@@ -229,26 +233,30 @@ ALTER TABLE public.user_blocks ENABLE ROW LEVEL SECURITY;
 -- 2. ACTIVE RLS POLICIES
 -- ----------------------------------------------------------------------------
 
--- Policy: "Read diwan messages last 24h" ON public.chat_messages (latest: 027a_sovereign_control_and_social_chat_schema.sql)
-CREATE POLICY "Read diwan messages last 24h"
-    ON public.chat_messages FOR SELECT
-    TO anon, authenticated
+-- Policy: "Anon read public diwan last 24h" ON public.chat_messages (latest: 031_fix_chat_realtime_rls_and_replica_identity.sql)
+CREATE POLICY "Anon read public diwan last 24h"
+            ON public.chat_messages FOR SELECT
+            TO anon
+            USING (
+                created_at >= NOW() - INTERVAL '24 hours'
+                AND channel NOT LIKE 'guild_%'
+            );
+
+-- Policy: "Read diwan messages last 24h" ON public.chat_messages (latest: 031_fix_chat_realtime_rls_and_replica_identity.sql)
+ALTER POLICY "Read diwan messages last 24h"
+    ON public.chat_messages
+    TO authenticated
     USING (
         created_at >= NOW() - INTERVAL '24 hours'
         AND (
             channel NOT LIKE 'guild_%'
-            OR (
-                (SELECT auth.uid()) IS NOT NULL
-                AND (
-                    EXISTS (
-                        SELECT 1
-                        FROM public.guild_members gm
-                        WHERE gm.user_id = (SELECT auth.uid())
-                          AND ('guild_' || gm.guild_id::text) = channel
-                    )
-                    OR public._is_user_owner((SELECT auth.uid()))
-                )
+            OR EXISTS (
+                SELECT 1
+                FROM public.guild_members gm
+                WHERE gm.user_id = (SELECT auth.uid())
+                  AND ('guild_' || gm.guild_id::text) = channel
             )
+            OR (SELECT public._check_is_owner())
         )
     );
 
@@ -300,45 +308,46 @@ CREATE POLICY "Users read own friendships"
         OR public.check_is_admin()
     );
 
--- Policy: "Participants or owner read private conversations" ON public.private_conversations (latest: 027a_sovereign_control_and_social_chat_schema.sql)
-CREATE POLICY "Participants or owner read private conversations"
-    ON public.private_conversations FOR SELECT
+-- Policy: "Participants or owner read private conversations" ON public.private_conversations (latest: 031_fix_chat_realtime_rls_and_replica_identity.sql)
+ALTER POLICY "Participants or owner read private conversations"
+    ON public.private_conversations
     TO authenticated
     USING (
         user_a_id = (SELECT auth.uid())
         OR user_b_id = (SELECT auth.uid())
-        OR public._is_user_owner((SELECT auth.uid()))
+        OR (SELECT public._check_is_owner())
     );
 
--- Policy: "Reporters or owner read private reports" ON public.private_message_reports (latest: 027a_sovereign_control_and_social_chat_schema.sql)
-CREATE POLICY "Reporters or owner read private reports"
-    ON public.private_message_reports FOR SELECT
+-- Policy: "Reporters or owner read private reports" ON public.private_message_reports (latest: 031_fix_chat_realtime_rls_and_replica_identity.sql)
+ALTER POLICY "Reporters or owner read private reports"
+    ON public.private_message_reports
     TO authenticated
     USING (
         reporter_id = (SELECT auth.uid())
-        OR public._is_user_owner((SELECT auth.uid()))
+        OR (SELECT public._check_is_owner())
     );
 
--- Policy: "Participants or owner read active private messages" ON public.private_messages (latest: 027a_sovereign_control_and_social_chat_schema.sql)
-CREATE POLICY "Participants or owner read active private messages"
-    ON public.private_messages FOR SELECT
+-- Policy: "Participants or owner read active private messages" ON public.private_messages (latest: 031_fix_chat_realtime_rls_and_replica_identity.sql)
+ALTER POLICY "Participants or owner read active private messages"
+    ON public.private_messages
     TO authenticated
     USING (
         (expires_at > NOW() OR (preserved_until IS NOT NULL AND preserved_until > NOW()))
         AND (
-            public._is_user_owner((SELECT auth.uid()))
-            OR (
-                is_deleted_by_admin = FALSE
-                AND (sender_id = (SELECT auth.uid()) OR receiver_id = (SELECT auth.uid()))
-            )
+            sender_id = (SELECT auth.uid())
+            OR receiver_id = (SELECT auth.uid())
+            OR (SELECT public._check_is_owner())
         )
     );
 
--- Policy: "Users read own blocks" ON public.user_blocks (latest: 027a_sovereign_control_and_social_chat_schema.sql)
-CREATE POLICY "Users read own blocks"
-    ON public.user_blocks FOR SELECT
+-- Policy: "Users read own blocks" ON public.user_blocks (latest: 031_fix_chat_realtime_rls_and_replica_identity.sql)
+ALTER POLICY "Users read own blocks"
+    ON public.user_blocks
     TO authenticated
-    USING (blocker_id = (SELECT auth.uid()) OR public._is_user_owner((SELECT auth.uid())));
+    USING (
+        blocker_id = (SELECT auth.uid())
+        OR (SELECT public._check_is_owner())
+    );
 
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES

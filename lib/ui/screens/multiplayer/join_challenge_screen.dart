@@ -19,9 +19,10 @@ class JoinChallengeScreen extends StatefulWidget {
 class _JoinChallengeScreenState extends State<JoinChallengeScreen>
     with TickerProviderStateMixin {
   late AnimationController _searchController;
-  Timer? _connectCheckTimer;
+  Timer? _connectTimeoutTimer;
   bool _isSearching = false;
   bool _isConnecting = false;
+  bool _hasNavigated = false;
 
   @override
   void initState() {
@@ -36,21 +37,41 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
 
   @override
   void dispose() {
-    _connectCheckTimer?.cancel();
+    _connectTimeoutTimer?.cancel();
     _searchController.dispose();
     nearby.NearbyService.instance.removeListener(_onNearbyStateChanged);
     super.dispose();
   }
 
   void _onNearbyStateChanged() {
-    if (!mounted) return;
-    setState(() {});
+    if (!mounted || _hasNavigated) return;
     final connectionState = nearby.NearbyService.instance.connectionState;
     debugPrint('🔄 Nearby state changed: $connectionState');
-    if (connectionState == nearby.ConnectionState.connected && !_isConnecting) {
+
+    if (connectionState == nearby.ConnectionState.connected) {
+      _connectTimeoutTimer?.cancel();
+      _connectTimeoutTimer = null;
+      _hasNavigated = true;
       debugPrint('✅ Connected! Navigating to waiting room...');
       _navigateToWaitingRoom();
+      return;
     }
+
+    if (_isConnecting &&
+        connectionState == nearby.ConnectionState.disconnected) {
+      _connectTimeoutTimer?.cancel();
+      _connectTimeoutTimer = null;
+      setState(() => _isConnecting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذر إتمام الاتصال بالتحدي، حاول مرة أخرى'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {});
   }
 
   Future<void> _startSearch() async {
@@ -67,6 +88,7 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
   }
 
   Future<void> _joinChallenge(nearby.DiscoveredChallenge challenge) async {
+    if (_isConnecting || _hasNavigated) return;
     setState(() => _isConnecting = true);
     SoundService().playClick();
     debugPrint('🔗 Attempting to join challenge: ${challenge.hostName}');
@@ -77,19 +99,35 @@ class _JoinChallengeScreenState extends State<JoinChallengeScreen>
     );
     debugPrint('🔗 Connection request result: $success');
 
-    if (success && mounted) {
-      _connectCheckTimer?.cancel();
-      _connectCheckTimer = Timer(const Duration(milliseconds: 500), () {
-        if (!mounted) return;
+    if (!mounted || _hasNavigated) return;
+
+    if (nearby.NearbyService.instance.connectionState ==
+        nearby.ConnectionState.connected) {
+      _connectTimeoutTimer?.cancel();
+      _hasNavigated = true;
+      _navigateToWaitingRoom();
+      return;
+    }
+
+    if (success) {
+      _connectTimeoutTimer?.cancel();
+      _connectTimeoutTimer = Timer(const Duration(seconds: 15), () {
+        if (!mounted || _hasNavigated) return;
         if (nearby.NearbyService.instance.connectionState ==
             nearby.ConnectionState.connected) {
-          debugPrint('✅ Connected successfully! Navigating to waiting room...');
+          _hasNavigated = true;
           _navigateToWaitingRoom();
         } else {
-          debugPrint('⏳ Waiting for connection to complete...');
+          setState(() => _isConnecting = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('انتهت مهلة الاتصال، تأكد من قرب الجهازين وحاول مجدداً'),
+              backgroundColor: Colors.orange,
+            ),
+          );
         }
       });
-    } else if (!success && mounted) {
+    } else {
       setState(() => _isConnecting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

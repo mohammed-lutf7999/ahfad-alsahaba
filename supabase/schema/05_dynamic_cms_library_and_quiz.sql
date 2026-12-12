@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 05_dynamic_cms_library_and_quiz.sql (المحتوى الديناميكي CMS، المكتبة، بنك الأسئلة، وحزم Gzip CDN)
--- Source: supabase/migrations/001..030 (38 migrations)
+-- Source: supabase/migrations/001..034 (42 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 5 tables | 5 RLS policies | 6 indexes | 5 triggers | 30 functions
 -- ============================================================================
@@ -185,11 +185,10 @@ ON public.quiz_questions
 FOR SELECT
 USING (is_visible = TRUE OR public.check_is_admin());
 
--- Policy: "Admins read library tombstones" ON public.library_item_tombstones (latest: 026_library_bulk_cms.sql)
-CREATE POLICY "Admins read library tombstones"
-ON public.library_item_tombstones
-FOR SELECT
-USING (public.check_is_admin());
+-- Policy: "Admins read library tombstones" ON public.library_item_tombstones (latest: 027f_security_hardening_anon_and_ghost_cleanup.sql)
+ALTER POLICY "Admins read library tombstones"
+      ON public.library_item_tombstones
+      TO authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES

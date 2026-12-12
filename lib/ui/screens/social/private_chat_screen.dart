@@ -34,7 +34,8 @@ class PrivateChatScreen extends StatefulWidget {
   State<PrivateChatScreen> createState() => _PrivateChatScreenState();
 }
 
-class _PrivateChatScreenState extends State<PrivateChatScreen> {
+class _PrivateChatScreenState extends State<PrivateChatScreen>
+    with WidgetsBindingObserver {
   final FriendsAndDmService _dm = FriendsAndDmService.instance;
   final TextEditingController _ctrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
@@ -45,11 +46,22 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _dm.addListener(_onDmUpdated);
     AppControlService.instance.addListener(_onControlUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _dm.openConversation(widget.otherUserId);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_dm.refreshActiveConversationOnResume());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_dm.pauseRealtime());
+    }
   }
 
   void _onControlUpdated() {
@@ -80,6 +92,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dm.removeListener(_onDmUpdated);
     AppControlService.instance.removeListener(_onControlUpdated);
     _ctrl.dispose();
@@ -115,9 +128,12 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
       setState(() => _inlineError = res.error ?? 'تعذر إرسال دعوة النزال');
       return;
     }
-    Navigator.of(context).push(
+    await _dm.pauseRealtime();
+    if (!mounted) return;
+    await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => PrivateRoomLobbyScreen(roomResult: res)),
     );
+    if (mounted) unawaited(_dm.refreshActiveConversationOnResume());
   }
 
   Future<void> _sendGuildInvite() async {
@@ -148,13 +164,16 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     if (code == null || _joiningRoom) return;
     setState(() => _joiningRoom = true);
     try {
+      await _dm.pauseRealtime();
+      if (!mounted) return;
       final err = await joinChatChallengeRoom(
         context,
         roomCode: code,
         fallbackOpponentName: widget.otherDisplayName,
       );
-      if (mounted && err != null) {
-        setState(() => _inlineError = err);
+      if (mounted) {
+        if (err != null) setState(() => _inlineError = err);
+        unawaited(_dm.refreshActiveConversationOnResume());
       }
     } finally {
       if (mounted) setState(() => _joiningRoom = false);

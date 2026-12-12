@@ -25,9 +25,11 @@ class FriendsAndDmService extends ChangeNotifier {
   PrivateThreadMeta _activeThreadMeta = const PrivateThreadMeta();
   String? _activeOtherUserId;
   RealtimeChannel? _dmChannel;
+  Timer? _reconnectTimer;
 
   bool _isLoadingHub = false;
   bool _isLoadingThread = false;
+  bool _isRefreshingThreadSilently = false;
   bool _isSending = false;
   String? _lastError;
   DateTime? _lastSentAt;
@@ -65,6 +67,7 @@ class FriendsAndDmService extends ChangeNotifier {
   bool get isSending => _isSending;
   String? get lastError => _lastError;
   bool get hasActiveRealtimeChannel => _dmChannel != null;
+  bool get hasPendingReconnectTimer => _reconnectTimer?.isActive ?? false;
 
   int get totalUnreadCount =>
       _conversations.fold<int>(0, (sum, c) => sum + c.unreadCount) +
@@ -108,8 +111,11 @@ class FriendsAndDmService extends ChangeNotifier {
     _activeThreadMeta = const PrivateThreadMeta();
     _activeOtherUserId = null;
     _dmChannel = null;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _isLoadingHub = false;
     _isLoadingThread = false;
+    _isRefreshingThreadSilently = false;
     _isSending = false;
     _lastError = null;
     _lastSentAt = null;
@@ -340,6 +346,30 @@ class FriendsAndDmService extends ChangeNotifier {
     }
   }
 
+  /// Processes an incoming Realtime `private_messages` INSERT or UPDATE record.
+  @visibleForTesting
+  void handleIncomingRealtimeRecord(
+    Map<String, dynamic> record, {
+    bool isUpdate = false,
+  }) {
+    if (record.isEmpty) return;
+    final item = PrivateMessageItem.fromJson(Map<String, dynamic>.from(record));
+    if (item.id.isEmpty) return;
+    if (item.isDeletedByAdmin) {
+      if (isUpdate) {
+        _activeMessages.removeWhere((m) => m.id == item.id);
+        notifyListeners();
+      }
+      return;
+    }
+    _upsertActiveMessage(item);
+    if (!isUpdate &&
+        item.receiverId == currentUserId &&
+        _activeOtherUserId != null) {
+      unawaited(_markConversationRead(_activeOtherUserId!));
+    }
+  }
+
   void _subscribeConversationRealtime(String conversationKey) {
     if (threadFetcherOverride != null) return;
     if (_isRunningUnderFlutterTest()) return;
@@ -359,17 +389,10 @@ class FriendsAndDmService extends ChangeNotifier {
               column: 'conversation_key',
               value: conversationKey,
             ),
-            callback: (payload) {
-              if (payload.newRecord.isEmpty) return;
-              final item = PrivateMessageItem.fromJson(
-                Map<String, dynamic>.from(payload.newRecord),
-              );
-              if (item.isDeletedByAdmin) return;
-              _upsertActiveMessage(item);
-              if (item.receiverId == currentUserId && _activeOtherUserId != null) {
-                unawaited(_markConversationRead(_activeOtherUserId!));
-              }
-            },
+            callback: (payload) => handleIncomingRealtimeRecord(
+              payload.newRecord,
+              isUpdate: false,
+            ),
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.update,
@@ -380,23 +403,126 @@ class FriendsAndDmService extends ChangeNotifier {
               column: 'conversation_key',
               value: conversationKey,
             ),
-            callback: (payload) {
-              if (payload.newRecord.isEmpty) return;
-              final item = PrivateMessageItem.fromJson(
-                Map<String, dynamic>.from(payload.newRecord),
-              );
-              if (item.isDeletedByAdmin) {
-                _activeMessages.removeWhere((m) => m.id == item.id);
-                notifyListeners();
-              } else {
-                _upsertActiveMessage(item);
-              }
-            },
+            callback: (payload) => handleIncomingRealtimeRecord(
+              payload.newRecord,
+              isUpdate: true,
+            ),
           )
-          .subscribe();
+          .subscribe((status, error) {
+            if (_activeThreadMeta.conversationKey != conversationKey ||
+                _activeOtherUserId == null) {
+              return;
+            }
+            if (status == RealtimeSubscribeStatus.subscribed) {
+              _reconnectTimer?.cancel();
+              _reconnectTimer = null;
+            } else if (status == RealtimeSubscribeStatus.channelError ||
+                status == RealtimeSubscribeStatus.timedOut ||
+                status == RealtimeSubscribeStatus.closed) {
+              debugPrint(
+                'FriendsAndDmService Realtime status=$status: $error',
+              );
+              _scheduleReconnect(conversationKey);
+            }
+          });
       _dmChannel = ch;
     } catch (e) {
       debugPrint('FriendsAndDmService realtime subscribe notice: $e');
+      _scheduleReconnect(conversationKey);
+    }
+  }
+
+  void _scheduleReconnect(String conversationKey) {
+    if (_activeOtherUserId == null ||
+        _activeThreadMeta.conversationKey != conversationKey) {
+      return;
+    }
+    if (_reconnectTimer?.isActive ?? false) return;
+    _reconnectTimer = Timer(const Duration(seconds: 3), () {
+      _reconnectTimer = null;
+      if (_activeOtherUserId == null ||
+          _activeThreadMeta.conversationKey != conversationKey) {
+        return;
+      }
+      unawaited(refreshActiveConversationOnResume(forceResubscribe: true));
+    });
+  }
+
+  /// Temporarily detaches the DM WebSocket while backgrounded or inside a match,
+  /// conserving Supabase Free Plan concurrent connection slots.
+  Future<void> pauseRealtime() async {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    final ch = _dmChannel;
+    _dmChannel = null;
+    if (ch == null) return;
+    try {
+      await _safeClient()?.removeChannel(ch);
+    } catch (e) {
+      debugPrint('FriendsAndDmService pauseRealtime notice: $e');
+    }
+  }
+
+  /// Silently catches up missed private messages on app resume / network recovery
+  /// and restores the Realtime subscription without flashing a loading spinner.
+  Future<void> refreshActiveConversationOnResume({
+    bool forceResubscribe = false,
+  }) async {
+    final otherUserId = _activeOtherUserId;
+    if (otherUserId == null || _isRefreshingThreadSilently) return;
+    _isRefreshingThreadSilently = true;
+    try {
+      if (forceResubscribe) {
+        await pauseRealtime();
+      }
+      Map<String, dynamic>? raw;
+      if (threadFetcherOverride != null) {
+        raw = await threadFetcherOverride!(otherUserId)
+            .timeout(const Duration(seconds: 6));
+      } else {
+        final client = _safeClient();
+        if (client != null) {
+          final res = await client.rpc(
+            'get_private_conversation_messages',
+            params: {'p_other_user_id': otherUserId, 'p_limit': 50},
+          ).timeout(const Duration(seconds: 6));
+          if (res is Map) raw = Map<String, dynamic>.from(res);
+        }
+      }
+      if (_activeOtherUserId != otherUserId || raw == null) return;
+      final convKey = (raw['conversation_key'] ?? '').toString();
+      _activeThreadMeta = PrivateThreadMeta(
+        conversationKey: convKey,
+        isFriend: raw['is_friend'] as bool? ?? false,
+        isBlocked: raw['is_blocked'] as bool? ?? false,
+        isFrozen: raw['is_frozen'] as bool? ?? false,
+        frozenReason: (raw['frozen_reason'] ?? '').toString(),
+        canSendFreeText: raw['can_send_free_text'] as bool? ?? true,
+      );
+      final msgsRaw = raw['messages'];
+      _activeMessages
+        ..clear()
+        ..addAll(
+          msgsRaw is List
+              ? msgsRaw
+                  .whereType<Map>()
+                  .map(
+                    (m) =>
+                        PrivateMessageItem.fromJson(Map<String, dynamic>.from(m)),
+                  )
+              : const <PrivateMessageItem>[],
+        );
+      if (convKey.isNotEmpty) {
+        if (_dmChannel == null) {
+          _subscribeConversationRealtime(convKey);
+        }
+        unawaited(_markConversationRead(otherUserId));
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('FriendsAndDmService refreshOnResume notice: $e');
+    } finally {
+      _isRefreshingThreadSilently = false;
     }
   }
 
@@ -429,6 +555,8 @@ class FriendsAndDmService extends ChangeNotifier {
 
   /// Detaches the DM Realtime channel immediately when exiting `PrivateChatScreen`.
   Future<void> closeConversation() async {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     final ch = _dmChannel;
     _dmChannel = null;
     _activeOtherUserId = null;

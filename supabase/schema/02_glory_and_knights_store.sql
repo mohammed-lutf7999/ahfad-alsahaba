@@ -1,9 +1,9 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
--- Source: supabase/migrations/001..030 (38 migrations)
+-- Source: supabase/migrations/001..034 (42 migrations)
 -- Generator: python tools/export_supabase_schema.py
--- Summary: 4 tables | 9 RLS policies | 2 indexes | 2 triggers | 10 functions
+-- Summary: 4 tables | 9 RLS policies | 2 indexes | 3 triggers | 11 functions
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -82,44 +82,37 @@ ALTER TABLE public.puzzle_oasis_progress ENABLE ROW LEVEL SECURITY;
 -- 2. ACTIVE RLS POLICIES
 -- ----------------------------------------------------------------------------
 
--- Policy: "Visible or owned read store_items" ON public.store_items (latest: 016_dynamic_cms_store_and_hardening.sql)
-CREATE POLICY "Visible or owned read store_items"
-ON public.store_items
-FOR SELECT
-USING (
-    is_visible = TRUE
-    OR public.check_is_admin()
-    OR (
-        auth.uid() IS NOT NULL
-        AND EXISTS (
-            SELECT 1
-            FROM public.user_inventory ui
-            WHERE ui.user_id = auth.uid()
-              AND ui.item_id = store_items.id
+-- Policy: "Visible or owned read store_items" ON public.store_items (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Visible or owned read store_items"
+    ON public.store_items
+    USING (
+        is_visible = TRUE
+        OR (SELECT public.check_is_admin())
+        OR (
+            (SELECT auth.uid()) IS NOT NULL
+            AND EXISTS (
+                SELECT 1
+                FROM public.user_inventory ui
+                WHERE ui.user_id = (SELECT auth.uid())
+                  AND ui.item_id = store_items.id
+            )
         )
-    )
-);
+    );
 
--- Policy: "Owner delete user_inventory" ON public.user_inventory (latest: 009_glory_and_store.sql)
-CREATE POLICY "Owner delete user_inventory"
-ON public.user_inventory
-FOR DELETE
-TO authenticated
-USING (auth.uid() = user_id);
+-- Policy: "Owner delete user_inventory" ON public.user_inventory (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Owner delete user_inventory"
+    ON public.user_inventory
+    USING ((SELECT auth.uid()) = user_id);
 
--- Policy: "Owner insert user_inventory" ON public.user_inventory (latest: 009_glory_and_store.sql)
-CREATE POLICY "Owner insert user_inventory"
-ON public.user_inventory
-FOR INSERT
-TO authenticated
-WITH CHECK (auth.uid() = user_id);
+-- Policy: "Owner insert user_inventory" ON public.user_inventory (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Owner insert user_inventory"
+    ON public.user_inventory
+    WITH CHECK ((SELECT auth.uid()) = user_id);
 
--- Policy: "Owner read user_inventory" ON public.user_inventory (latest: 009_glory_and_store.sql)
-CREATE POLICY "Owner read user_inventory"
-ON public.user_inventory
-FOR SELECT
-TO authenticated
-USING (auth.uid() = user_id);
+-- Policy: "Owner read user_inventory" ON public.user_inventory (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Owner read user_inventory"
+    ON public.user_inventory
+    USING ((SELECT auth.uid()) = user_id);
 
 -- Policy: "Users can read own conquest progress" ON public.conquest_campaign_progress (latest: 025a_conquest_campaign_schema.sql)
 CREATE POLICY "Users can read own conquest progress"
@@ -187,11 +180,17 @@ CREATE TRIGGER trg_store_items_cms_rev
 BEFORE INSERT OR UPDATE ON public.store_items
 FOR EACH ROW EXECUTE FUNCTION public.trg_fn_cms_auto_revision();
 
+-- Trigger: trg_a_guard_user_inventory_insert ON public.user_inventory (latest: 033_anti_tamper_economic_guards_and_rpcs.sql)
+CREATE TRIGGER trg_a_guard_user_inventory_insert
+            BEFORE INSERT ON public.user_inventory
+            FOR EACH ROW
+            EXECUTE FUNCTION public.trg_fn_guard_user_inventory_insert();
+
 -- ----------------------------------------------------------------------------
 -- 5. LATEST EFFECTIVE FUNCTIONS & RPCs
 -- ----------------------------------------------------------------------------
 
--- Function: public.calculate_level_and_title | latest: 009_glory_and_store.sql | redefinitions: 1 | security_definer: False | search_path: False
+-- Function: public.calculate_level_and_title | latest: 009_glory_and_store.sql | redefinitions: 1 | security_definer: False | search_path: True
 CREATE OR REPLACE FUNCTION public.calculate_level_and_title(p_total_score INT)
 RETURNS TABLE (
     out_level INT,
@@ -236,6 +235,8 @@ BEGIN
         LEAST(1.0, GREATEST(0.0, (COALESCE(p_total_score, 0) - v_prev_xp)::FLOAT / GREATEST(1, v_target_xp - v_prev_xp)::FLOAT));
 END;
 $$;
+-- Effective ALTER FUNCTION notes for public.calculate_level_and_title:
+--   [032_advisors_rls_initplan_and_search_path_fix.sql] ALTER FUNCTION public.calculate_level_and_title(INTEGER) SET search_path = public, auth;
 -- Effective permission history for public.calculate_level_and_title:
 --   [009_glory_and_store.sql] GRANT EXECUTE ON FUNCTION public.calculate_level_and_title(INT) TO anon, authenticated, service_role;
 
@@ -980,3 +981,45 @@ END;
 $$;
 -- Effective permission history for public.trg_fn_guard_store_item_delete:
 --   [027f_security_hardening_anon_and_ghost_cleanup.sql] REVOKE ALL ON FUNCTION public.trg_fn_guard_store_item_delete() FROM PUBLIC, anon, authenticated;
+
+-- Function: public.trg_fn_guard_user_inventory_insert | latest: 033_anti_tamper_economic_guards_and_rpcs.sql | redefinitions: 1 | security_definer: False | search_path: True
+CREATE OR REPLACE FUNCTION public.trg_fn_guard_user_inventory_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, auth
+AS $$
+#variable_conflict use_column
+BEGIN
+    IF current_user IN ('postgres', 'supabase_admin', 'service_role') THEN
+        RETURN NEW;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.user_inventory ui
+        WHERE ui.user_id = NEW.user_id
+          AND ui.item_id = NEW.item_id
+    ) THEN
+        RETURN NEW;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.store_items si
+        WHERE si.id = NEW.item_id
+          AND si.is_visible = TRUE
+          AND COALESCE(si.price_coins, 0) = 0
+          AND COALESCE(si.price_gems, 0) = 0
+    ) THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Direct insertion of paid or locked store item (%) is forbidden; use purchase_store_item RPC',
+        NEW.item_id
+        USING ERRCODE = '42501';
+END;
+$$;
+-- Effective permission history for public.trg_fn_guard_user_inventory_insert:
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] REVOKE ALL ON FUNCTION public.trg_fn_guard_user_inventory_insert() FROM PUBLIC;
+--   [033_anti_tamper_economic_guards_and_rpcs.sql] GRANT EXECUTE ON FUNCTION public.trg_fn_guard_user_inventory_insert() TO authenticated, service_role;

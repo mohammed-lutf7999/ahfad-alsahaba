@@ -93,9 +93,14 @@ FUNCTION_DOMAIN: dict[str, str] = {
     "sync_daily_habit_summary": "01_profiles_and_leaderboard.sql",
     "trg_fn_sync_leaderboard_glory": "01_profiles_and_leaderboard.sql",
     "trg_fn_sync_user_progress_level": "01_profiles_and_leaderboard.sql",
+    "trg_fn_guard_leaderboard_write": "01_profiles_and_leaderboard.sql",
+    "trg_fn_guard_user_progress_write": "01_profiles_and_leaderboard.sql",
+    "sync_solo_progress_v2": "01_profiles_and_leaderboard.sql",
+    "sync_leaderboard_score_v2": "01_profiles_and_leaderboard.sql",
     "calculate_level_and_title": "02_glory_and_knights_store.sql",
     "purchase_store_item": "02_glory_and_knights_store.sql",
     "trg_fn_guard_store_item_delete": "02_glory_and_knights_store.sql",
+    "trg_fn_guard_user_inventory_insert": "02_glory_and_knights_store.sql",
     "get_conquest_progress": "02_glory_and_knights_store.sql",
     "record_conquest_stage_result": "02_glory_and_knights_store.sql",
     "claim_conquest_chest": "02_glory_and_knights_store.sql",
@@ -105,6 +110,9 @@ FUNCTION_DOMAIN: dict[str, str] = {
     "delete_own_puzzle_oasis_progress": "02_glory_and_knights_store.sql",
     "confirm_ready": "03_multiplayer_rooms_and_ghosts.sql",
     "cancel_matchmaking": "03_multiplayer_rooms_and_ghosts.sql",
+    "cancel_waiting_match": "03_multiplayer_rooms_and_ghosts.sql",
+    "trg_fn_guard_matches_update": "03_multiplayer_rooms_and_ghosts.sql",
+    "trg_fn_guard_match_participants_update": "03_multiplayer_rooms_and_ghosts.sql",
     "find_or_create_match": "03_multiplayer_rooms_and_ghosts.sql",
     "submit_answer": "03_multiplayer_rooms_and_ghosts.sql",
     "mark_player_finished": "03_multiplayer_rooms_and_ghosts.sql",
@@ -586,6 +594,24 @@ def _apply_ddl_statement(
     if m_cp:
         pname = m_cp.group(1)
         tname = m_cp.group(2).lower()
+        if tname in tables:
+            tables[tname].policies[pname.lower()] = PolicyRecord(
+                name=pname,
+                table_name=tname,
+                migration=mig_name,
+                sql=head,
+            )
+        return
+
+    # 4b. ALTER POLICY
+    m_ap = re.match(
+        r'ALTER\s+POLICY\s+"([^"]+)"\s+ON\s+(?:public\.)?([a-zA-Z0-9_]+)\b',
+        head,
+        re.I,
+    )
+    if m_ap:
+        pname = m_ap.group(1)
+        tname = m_ap.group(2).lower()
         if tname in tables:
             tables[tname].policies[pname.lower()] = PolicyRecord(
                 name=pname,

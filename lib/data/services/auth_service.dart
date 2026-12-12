@@ -179,23 +179,43 @@ class AuthService extends ChangeNotifier {
   Future<void> syncProfileToCloud() async {
     final user = currentUser;
     if (user == null) return;
-    
+
     try {
       // Get active local profile
       final activeProfile = ProfileService.instance.activeProfile;
-      
-      String displayName = activeProfile?.name ?? 
-                          user.userMetadata?['full_name'] ?? 
-                          user.userMetadata?['name'] ?? 
-                          'لاعب';
-      
-      int score = activeProfile?.totalScore ?? 0;
+
+      final String displayName = activeProfile?.name ??
+          user.userMetadata?['full_name'] ??
+          user.userMetadata?['name'] ??
+          'لاعب';
+
+      final int score = activeProfile?.totalScore ?? 0;
 
       await StartupBootstrap.ensureSupabaseReady();
       final client = _supabase;
       if (client == null) return;
 
-      // Check if user exists in leaderboard
+      try {
+        await client.rpc(
+          'sync_leaderboard_score_v2',
+          params: {
+            'p_score': score,
+            'p_display_name': displayName,
+            'p_equipped_frame': activeProfile?.equippedFrame,
+          },
+        ).timeout(const Duration(seconds: 8));
+        debugPrint(
+          'Profile synced to cloud via RPC: $displayName, score: $score',
+        );
+        return;
+      } on PostgrestException catch (rpcErr) {
+        if (rpcErr.code != 'PGRST202' &&
+            !rpcErr.message.contains('sync_leaderboard_score_v2')) {
+          rethrow;
+        }
+      }
+
+      // Pre-034 legacy fallback
       final existing = await client
           .from('leaderboard')
           .select('id, score')
@@ -203,7 +223,6 @@ class AuthService extends ChangeNotifier {
           .maybeSingle();
 
       if (existing != null) {
-        // Update profile data - keep higher score
         final currentScore = existing['score'] as int? ?? 0;
         await client
             .from('leaderboard')
@@ -215,7 +234,6 @@ class AuthService extends ChangeNotifier {
             })
             .eq('user_id', user.id);
       } else {
-        // Create new leaderboard entry
         await client.from('leaderboard').insert({
           'user_id': user.id,
           'display_name': displayName,
@@ -225,7 +243,7 @@ class AuthService extends ChangeNotifier {
           'country_code': 'XX',
         });
       }
-      
+
       debugPrint('Profile synced to cloud: $displayName, score: $score');
     } catch (e) {
       debugPrint('Failed to sync profile: $e');
@@ -242,17 +260,35 @@ class AuthService extends ChangeNotifier {
       await StartupBootstrap.ensureSupabaseReady();
       final client = _supabase;
       if (client == null) return false;
-      
-      // Get current score from cloud
+
+      try {
+        await client.rpc(
+          'sync_leaderboard_score_v2',
+          params: {
+            'p_score': newScore,
+            'p_display_name': activeProfile?.name ?? userDisplayName,
+            'p_equipped_frame': activeProfile?.equippedFrame,
+          },
+        ).timeout(const Duration(seconds: 8));
+        debugPrint('Score updated to cloud via RPC: $newScore');
+        return true;
+      } on PostgrestException catch (rpcErr) {
+        if (rpcErr.code != 'PGRST202' &&
+            !rpcErr.message.contains('sync_leaderboard_score_v2')) {
+          rethrow;
+        }
+      }
+
+      // Pre-034 legacy fallback
       final existing = await client
           .from('leaderboard')
           .select('score')
           .eq('user_id', user.id)
           .maybeSingle();
-      
+
       final cloudScore = existing?['score'] as int? ?? 0;
       final finalScore = newScore > cloudScore ? newScore : cloudScore;
-      
+
       await client
           .from('leaderboard')
           .upsert({
@@ -263,7 +299,7 @@ class AuthService extends ChangeNotifier {
             'score': finalScore,
             'updated_at': DateTime.now().toIso8601String(),
           }, onConflict: 'user_id');
-      
+
       debugPrint('Score updated to cloud: $finalScore');
       return true;
     } catch (e) {

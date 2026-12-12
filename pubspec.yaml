@@ -2,7 +2,7 @@ name: ahfad_alsahaba
 description: "أحفاد الصحابة: مسابقات إسلامية، قصص الصحابة، ألغاز قرآنية، وتحديات ثقافية"
 publish_to: 'none'
 
-version: 1.5.2+31
+version: 1.5.3+32
 
 environment:
   sdk: ^3.8.1

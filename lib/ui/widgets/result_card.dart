@@ -68,8 +68,16 @@ class _ResultCardState extends State<ResultCard> with SingleTickerProviderStateM
     );
   }
 
+  int _resolvedWrongAnswers() {
+    if (widget.player.correctAnswers + widget.player.wrongAnswers > 0) {
+      return widget.player.wrongAnswers;
+    }
+    return (widget.totalQuestions - widget.player.correctAnswers)
+        .clamp(0, widget.totalQuestions);
+  }
+
   Widget _buildWinnerCardContent() {
-    final wrongAnswers = widget.totalQuestions - widget.player.correctAnswers;
+    final wrongAnswers = _resolvedWrongAnswers();
     
     return Container(
       // margin removed here to be handled by parent or transform
@@ -189,7 +197,7 @@ class _ResultCardState extends State<ResultCard> with SingleTickerProviderStateM
 
   Widget _buildRankedCard() {
     final customTheme = AppCustomTheme.of(context);
-    final wrongAnswers = widget.totalQuestions - widget.player.correctAnswers;
+    final wrongAnswers = _resolvedWrongAnswers();
     final isSilver = widget.rank == 2;
     final isBronze = widget.rank == 3;
     final baseColor = isSilver ? const Color(0xFFE0E0E0) : (isBronze ? const Color(0xFFCD7F32) : Colors.white);

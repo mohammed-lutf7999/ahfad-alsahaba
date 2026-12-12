@@ -45,7 +45,9 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     _scaleController.forward();
     final result = ChallengeGameService.instance.result;
     final localPlayer = ChallengeGameService.instance.localPlayer;
-    final isWinner = result == null || localPlayer?.id == result.winnerId;
+    final isWinner = result == null ||
+        result.isDraw ||
+        localPlayer?.id == result.winnerId;
     if (isWinner) {
       unawaited(SoundService().playVictory());
       unawaited(HapticService.instance.victoryPulse());
@@ -68,7 +70,7 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     final result = ChallengeGameService.instance.result;
     final localPlayer = ChallengeGameService.instance.localPlayer;
     
-    if (result == null) {
+    if (result == null || result.players.isEmpty) {
       return Scaffold(
         backgroundColor: customTheme.deepBackground,
         body: SafeArea(
@@ -83,7 +85,8 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     
     final rankedPlayers = result.rankedPlayers;
     final winner = result.winner;
-    final isWinner = localPlayer?.id == result.winnerId;
+    final isDraw = result.isDraw;
+    final isWinner = !isDraw && localPlayer?.id == result.winnerId;
     final otherPlayers = rankedPlayers.where((p) => p.id != winner.id).toList();
     
     return PopScope(
@@ -103,7 +106,7 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
                   const SizedBox(height: 20),
                   
                   // Header
-                  _buildHeader(isWinner, customTheme),
+                  _buildHeader(isWinner, isDraw, customTheme),
                   
                   const SizedBox(height: 20),
                   
@@ -237,11 +240,19 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
     );
   }
 
-  Widget _buildHeader(bool isWinner, AppCustomTheme customTheme) {
+  Widget _buildHeader(bool isWinner, bool isDraw, AppCustomTheme customTheme) {
+    final title = isDraw
+        ? '🤝 تعادل مشرّف!'
+        : (isWinner ? '🎉 انتصار ساحق! 🎉' : '🔥 منافسة قوية!');
+    final subtitle = isDraw
+        ? 'منافسة متكافئة بين الجميع حتى اللحظة الأخيرة'
+        : (isWinner
+            ? 'لقد تفوقت على الجميع بجدارة'
+            : 'حظاً أوفر في المرة القادمة');
     return Column(
       children: [
         Text(
-          isWinner ? '🎉 انتصار ساحق! 🎉' : '🔥 منافسة قوية!',
+          title,
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
@@ -254,7 +265,7 @@ class _ChallengeResultScreenState extends State<ChallengeResultScreen>
         ),
         const SizedBox(height: 8),
         Text(
-          isWinner ? 'لقد تفوقت على الجميع بجدارة' : 'حظاً أوفر في المرة القادمة',
+          subtitle,
           style: TextStyle(
             fontSize: 14,
             color: customTheme.textMuted,

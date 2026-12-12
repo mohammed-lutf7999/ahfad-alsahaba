@@ -69,7 +69,7 @@ class LeaderboardService {
     }
   }
 
-  /// Submit or update user score with computed level, title, and arena metadata
+  /// Submit or update user score via server-authoritative `sync_leaderboard_score_v2` RPC (`034`).
   Future<bool> submitScore(
     int score, {
     String? displayName,
@@ -81,6 +81,28 @@ class LeaderboardService {
       final user = _supabase.auth.currentUser;
       if (user == null) return false;
 
+      final resolvedName =
+          displayName ?? user.userMetadata?['full_name'] ?? 'لاعب';
+
+      try {
+        await _supabase.rpc(
+          'sync_leaderboard_score_v2',
+          params: {
+            'p_score': score,
+            'p_display_name': resolvedName,
+            'p_country_code': countryCode,
+            'p_equipped_frame': equippedFrame,
+          },
+        ).timeout(const Duration(seconds: 8));
+        return true;
+      } on PostgrestException catch (rpcErr) {
+        if (rpcErr.code != 'PGRST202' &&
+            !rpcErr.message.contains('sync_leaderboard_score_v2')) {
+          rethrow;
+        }
+      }
+
+      // Pre-034 legacy fallback
       final existing = await _supabase
           .from('leaderboard')
           .select()
@@ -90,15 +112,17 @@ class LeaderboardService {
       final currentScore = (existing?['score'] as num?)?.toInt() ?? 0;
       final currentTrophies = (existing?['trophies'] as num?)?.toInt() ?? 1000;
       final bestScore = score > currentScore ? score : currentScore;
-      final resolvedTrophies = ArenaModel.clampTrophies(trophies ?? currentTrophies);
+      final resolvedTrophies =
+          ArenaModel.clampTrophies(trophies ?? currentTrophies);
 
       final levelInfo = PlayerLevelInfo.fromTotalScore(bestScore);
       final arenaInfo = ArenaModel.fromTrophies(resolvedTrophies);
 
       final fullPayload = <String, dynamic>{
         'score': bestScore,
-        'display_name': displayName ?? user.userMetadata?['full_name'] ?? 'لاعب',
-        'country_code': countryCode ?? (existing?['country_code'] as String?) ?? 'YE',
+        'display_name': resolvedName,
+        'country_code':
+            countryCode ?? (existing?['country_code'] as String?) ?? 'YE',
         'trophies': resolvedTrophies,
         'player_level': levelInfo.level,
         'player_title': levelInfo.title,

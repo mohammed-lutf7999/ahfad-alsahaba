@@ -22,11 +22,16 @@ class ChallengeMessage {
   };
 
   factory ChallengeMessage.fromJson(Map<String, dynamic> json) {
+    final rawType = (json['type'] as num?)?.toInt() ?? 0;
+    final safeIndex = rawType.clamp(0, MessageType.values.length - 1);
     return ChallengeMessage(
-      type: MessageType.values[json['type']],
-      senderId: json['senderId'],
-      data: Map<String, dynamic>.from(json['data']),
-      timestamp: DateTime.parse(json['timestamp']),
+      type: MessageType.values[safeIndex],
+      senderId: (json['senderId'] ?? '').toString(),
+      data: json['data'] is Map
+          ? Map<String, dynamic>.from(json['data'] as Map)
+          : <String, dynamic>{},
+      timestamp: DateTime.tryParse((json['timestamp'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 
@@ -122,23 +127,40 @@ class ChallengeMessage {
     );
   }
 
-  /// رسالة مزامنة النقاط (Host -> All)
-  factory ChallengeMessage.syncScores(String senderId, Map<String, int> scores) {
+  /// رسالة مزامنة النقاط والإحصاءات التفصيلية (Host -> All)
+  /// تحافظ على `scores` للتوافق الخلفي وتضيف `playerStats` للدقة الكاملة.
+  factory ChallengeMessage.syncScores(
+    String senderId,
+    Map<String, int> scores, {
+    Map<String, Map<String, dynamic>>? playerStats,
+  }) {
     return ChallengeMessage(
       type: MessageType.syncScores,
       senderId: senderId,
-      data: {'scores': scores},
+      data: {
+        'scores': scores,
+        if (playerStats != null) 'playerStats': playerStats,
+      },
     );
   }
 
-  /// رسالة انتهاء اللعبة (Host -> All)
-  factory ChallengeMessage.gameEnd(String senderId, Map<String, int> finalScores, String winnerId) {
+  /// رسالة انتهاء اللعبة مع الإحصاءات الكاملة لكل لاعب (Host -> All)
+  /// تحافظ على `finalScores` و`winnerId` للتوافق مع النسخ الأقدم.
+  factory ChallengeMessage.gameEnd(
+    String senderId,
+    Map<String, int> finalScores,
+    String winnerId, {
+    Map<String, Map<String, dynamic>>? playerStats,
+    bool isDraw = false,
+  }) {
     return ChallengeMessage(
       type: MessageType.gameEnd,
       senderId: senderId,
       data: {
         'finalScores': finalScores,
         'winnerId': winnerId,
+        if (playerStats != null) 'playerStats': playerStats,
+        'isDraw': isDraw,
       },
     );
   }

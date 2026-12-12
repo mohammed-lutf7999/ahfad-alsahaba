@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 08_push_tokens_and_maintenance.sql (رموز الإشعارات FCM، مراقبة صحة الموارد، والتنظيف الآلي)
--- Source: supabase/migrations/001..030 (38 migrations)
+-- Source: supabase/migrations/001..034 (42 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 1 tables | 1 RLS policies | 2 indexes | 0 triggers | 7 functions
 -- ============================================================================
@@ -29,12 +29,11 @@ ALTER TABLE public.player_push_tokens ENABLE ROW LEVEL SECURITY;
 -- 2. ACTIVE RLS POLICIES
 -- ----------------------------------------------------------------------------
 
--- Policy: "Users manage own push tokens" ON public.player_push_tokens (latest: 020_push_tokens_and_inbox_routing.sql)
-CREATE POLICY "Users manage own push tokens"
-    ON public.player_push_tokens FOR ALL
-    TO authenticated
-    USING (auth.uid() = user_id OR public.check_is_admin())
-    WITH CHECK (auth.uid() = user_id OR public.check_is_admin());
+-- Policy: "Users manage own push tokens" ON public.player_push_tokens (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+ALTER POLICY "Users manage own push tokens"
+    ON public.player_push_tokens
+    USING ((SELECT auth.uid()) = user_id OR (SELECT public.check_is_admin()))
+    WITH CHECK ((SELECT auth.uid()) = user_id OR (SELECT public.check_is_admin()));
 
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES

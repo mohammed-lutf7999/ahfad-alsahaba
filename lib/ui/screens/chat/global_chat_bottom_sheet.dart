@@ -37,7 +37,8 @@ class GlobalChatBottomSheet extends StatefulWidget {
   State<GlobalChatBottomSheet> createState() => _GlobalChatBottomSheetState();
 }
 
-class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
+class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet>
+    with WidgetsBindingObserver {
   final ChatService _chat = ChatService.instance;
   final TextEditingController _msgCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
@@ -49,11 +50,22 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _chat.addListener(_onChatUpdated);
     AppControlService.instance.addListener(_onControlUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _chat.openChannel(widget.channel);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_chat.refreshOnResume());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_chat.pauseRealtime());
+    }
   }
 
   void _onControlUpdated() {
@@ -84,6 +96,7 @@ class _GlobalChatBottomSheetState extends State<GlobalChatBottomSheet> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _chat.removeListener(_onChatUpdated);
     AppControlService.instance.removeListener(_onControlUpdated);
     _msgCtrl.dispose();

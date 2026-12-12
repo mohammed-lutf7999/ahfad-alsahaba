@@ -31,7 +31,8 @@ class GuildChatScreen extends StatefulWidget {
   State<GuildChatScreen> createState() => _GuildChatScreenState();
 }
 
-class _GuildChatScreenState extends State<GuildChatScreen> {
+class _GuildChatScreenState extends State<GuildChatScreen>
+    with WidgetsBindingObserver {
   final ChatService _chat = ChatService.instance;
   final TextEditingController _msgCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
@@ -45,11 +46,22 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _chat.addListener(_onChatUpdated);
     AppControlService.instance.addListener(_onControlUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _chat.openChannel(_channelKey);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_chat.refreshOnResume());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_chat.pauseRealtime());
+    }
   }
 
   void _onControlUpdated() {
@@ -80,6 +92,7 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _chat.removeListener(_onChatUpdated);
     AppControlService.instance.removeListener(_onControlUpdated);
     _msgCtrl.dispose();
@@ -115,11 +128,14 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
       setState(() => _inlineError = res.error ?? 'تعذر إطلاق التحدي في الكتيبة');
       return;
     }
-    Navigator.of(context).push(
+    await _chat.pauseRealtime();
+    if (!mounted) return;
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PrivateRoomLobbyScreen(roomResult: res),
       ),
     );
+    if (mounted) unawaited(_chat.refreshOnResume());
   }
 
   Future<void> _joinChallenge(ChatMessageModel msg) async {
@@ -127,14 +143,17 @@ class _GuildChatScreenState extends State<GuildChatScreen> {
     if (code == null || _isJoiningInvite) return;
     setState(() => _isJoiningInvite = true);
     try {
+      await _chat.pauseRealtime();
+      if (!mounted) return;
       final err = await joinChatChallengeRoom(
         context,
         roomCode: code,
         fallbackOpponentName: msg.displayName,
         fallbackAvatarIndex: msg.avatarIndex,
       );
-      if (mounted && err != null) {
-        setState(() => _inlineError = err);
+      if (mounted) {
+        if (err != null) setState(() => _inlineError = err);
+        unawaited(_chat.refreshOnResume());
       }
     } finally {
       if (mounted) setState(() => _isJoiningInvite = false);
