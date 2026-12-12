@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 02_glory_and_knights_store.sql (منظومة المجد الـ 100، متجر الفرسان، والمقتنيات)
--- Source: supabase/migrations/001..034 (42 migrations)
+-- Source: supabase/migrations/001..035 (43 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 9 RLS policies | 2 indexes | 3 triggers | 11 functions
 -- ============================================================================
@@ -104,10 +104,10 @@ ALTER POLICY "Owner delete user_inventory"
     ON public.user_inventory
     USING ((SELECT auth.uid()) = user_id);
 
--- Policy: "Owner insert user_inventory" ON public.user_inventory (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "Owner insert user_inventory" ON public.user_inventory (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "Owner insert user_inventory"
     ON public.user_inventory
-    WITH CHECK ((SELECT auth.uid()) = user_id);
+    WITH CHECK (FALSE);
 
 -- Policy: "Owner read user_inventory" ON public.user_inventory (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
 ALTER POLICY "Owner read user_inventory"

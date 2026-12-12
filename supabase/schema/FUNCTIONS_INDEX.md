@@ -1,7 +1,7 @@
 # 📚 الفهرس المرجعي الحي لجميع دوال وجداول وسياسات Supabase (`FUNCTIONS_INDEX.md`)
 
 > **توليد آلي حتمي عبر:** `python tools/export_supabase_schema.py` (لا تعدّل هذا الملف يدوياً!)
-> **مصدر الحقيقة:** `supabase/migrations/001` ← `034_sync_solo_progress_and_leaderboard_rpcs.sql` (**`42` ترحيلاً محصّناً غير قابل للتعديل**)
+> **مصدر الحقيقة:** `supabase/migrations/001` ← `035_stage3_rpc_only_direct_write_lockdown.sql` (**`43` ترحيلاً محصّناً غير قابل للتعديل**)
 > **الإجمالي الموثّق:** **`38` جدولاً** • **`50` سياسة RLS** • **`62` فهرساً** • **`14` مشغّلاً** • **`150` دالة/RPC** • **`0` توقيعات مكررة (`PGRST203`)**.
 
 ---

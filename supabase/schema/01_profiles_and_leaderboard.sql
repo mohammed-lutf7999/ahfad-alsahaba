@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 01_profiles_and_leaderboard.sql (ملفات اللاعبين، لوحة الشرف، ودليل اللاعبين)
--- Source: supabase/migrations/001..034 (42 migrations)
+-- Source: supabase/migrations/001..035 (43 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 3 tables | 8 RLS policies | 9 indexes | 4 triggers | 8 functions
 -- ============================================================================
@@ -108,15 +108,16 @@ ALTER POLICY "Users can delete own score"
     ON public.leaderboard
     USING ((SELECT auth.uid()) = user_id);
 
--- Policy: "Users can insert own score" ON public.leaderboard (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "Users can insert own score" ON public.leaderboard (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "Users can insert own score"
     ON public.leaderboard
-    WITH CHECK ((SELECT auth.uid()) = user_id);
+    WITH CHECK (FALSE);
 
--- Policy: "Users can update own score" ON public.leaderboard (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "Users can update own score" ON public.leaderboard (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "Users can update own score"
     ON public.leaderboard
-    USING ((SELECT auth.uid()) = user_id);
+    USING (FALSE)
+    WITH CHECK (FALSE);
 
 -- Policy: "Anyone can view user progress" ON public.user_progress (latest: 006_add_seed_column.sql)
 CREATE POLICY "Anyone can view user progress" ON public.user_progress FOR SELECT USING (true);
@@ -126,15 +127,16 @@ ALTER POLICY "Users can delete own progress"
     ON public.user_progress
     USING ((SELECT auth.uid()) = user_id);
 
--- Policy: "Users can insert own progress" ON public.user_progress (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "Users can insert own progress" ON public.user_progress (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "Users can insert own progress"
     ON public.user_progress
-    WITH CHECK ((SELECT auth.uid()) = user_id);
+    WITH CHECK (FALSE);
 
--- Policy: "Users can update own progress" ON public.user_progress (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "Users can update own progress" ON public.user_progress (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "Users can update own progress"
     ON public.user_progress
-    USING ((SELECT auth.uid()) = user_id);
+    USING (FALSE)
+    WITH CHECK (FALSE);
 
 -- ----------------------------------------------------------------------------
 -- 3. ACTIVE INDEXES

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AUTO-GENERATED CANONICAL SCHEMA REFERENCE — DO NOT EDIT MANUALLY!
 -- Domain: 03_multiplayer_rooms_and_ghosts.sql (المطابقة التنافسية، المباريات، الغرف الخاصة، وأشباح الصحابة)
--- Source: supabase/migrations/001..034 (42 migrations)
+-- Source: supabase/migrations/001..035 (43 migrations)
 -- Generator: python tools/export_supabase_schema.py
 -- Summary: 4 tables | 9 RLS policies | 9 indexes | 2 triggers | 16 functions
 -- ============================================================================
@@ -158,15 +158,17 @@ ALTER POLICY "Users can see participants in their match"
         )
     );
 
--- Policy: "Users can update their own progress" ON public.match_participants (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "Users can update their own progress" ON public.match_participants (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "Users can update their own progress"
     ON public.match_participants
-    USING ((SELECT auth.uid()) = user_id);
+    USING (FALSE)
+    WITH CHECK (FALSE);
 
--- Policy: "System updates matches" ON public.matches (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
+-- Policy: "System updates matches" ON public.matches (latest: 035_stage3_rpc_only_direct_write_lockdown.sql)
 ALTER POLICY "System updates matches"
     ON public.matches
-    USING ((SELECT auth.uid()) = player1_id OR (SELECT auth.uid()) = player2_id);
+    USING (FALSE)
+    WITH CHECK (FALSE);
 
 -- Policy: "Users can see their matches" ON public.matches (latest: 032_advisors_rls_initplan_and_search_path_fix.sql)
 ALTER POLICY "Users can see their matches"
